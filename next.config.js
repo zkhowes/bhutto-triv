@@ -1,5 +1,3 @@
-const path = require('path');
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   env: {
@@ -20,10 +18,6 @@ const nextConfig = {
         hostname: '*.public.blob.vercel-storage.com',
       },
     ],
-  },
-  webpack: (config) => {
-    config.resolve.alias['@'] = path.resolve(__dirname, 'src');
-    return config;
   },
 };
 

@@ -556,8 +556,8 @@ export default function GamePage() {
         <LeagueHeader
           leagueId={league.id}
           leagueName={league.name}
-          shareType="game"
-          shareEntityId={selectedRoundId ? `${game.id}?round=${selectedRoundId}` : game.id}
+          shareType={selectedRoundId ? "round" : "game"}
+          shareEntityId={selectedRoundId || game.id}
         />
 
         {/* Game Control */}

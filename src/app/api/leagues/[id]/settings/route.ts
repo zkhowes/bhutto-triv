@@ -2,11 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { parseLeagueSettingsUpdate } from "@/lib/league-settings";
 
-export async function PUT(
-  req: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function PUT(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -38,49 +37,11 @@ export async function PUT(
 
   const body = await req.json();
 
-  // Fields that can be changed anytime (even during a season)
-  const alwaysAllowedFields = [
-    "maxPlayers",
-    "autoSkipEnabled",
-    "quietHoursEnabled",
-    "quietHoursStart",
-    "quietHoursEnd",
-  ];
-  // Fields that require no active season
-  const seasonLockedFields = [
-    "gamesPerSeason",
-    "answerTimerSeconds",
-  ];
-  const allowedFields = [...alwaysAllowedFields, ...seasonLockedFields];
-
-  // Validate field types
-  const fieldValidators: Record<string, (v: unknown) => boolean> = {
-    maxPlayers: (v) => typeof v === "number" && Number.isInteger(v) && v >= 2 && v <= 10,
-    gamesPerSeason: (v) => typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 50,
-    answerTimerSeconds: (v) => typeof v === "number" && v >= 0 && v <= 600,
-    autoSkipEnabled: (v) => typeof v === "boolean",
-    quietHoursEnabled: (v) => typeof v === "boolean",
-    quietHoursStart: (v) => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 23,
-    quietHoursEnd: (v) => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 23,
-  };
-
-  const updateData: Record<string, unknown> = {};
-  for (const field of allowedFields) {
-    if (body[field] !== undefined) {
-      // Block season-locked fields during active season
-      if (activeSeason && seasonLockedFields.includes(field)) {
-        return NextResponse.json(
-          { error: "Settings can only be changed between seasons" },
-          { status: 400 }
-        );
-      }
-      const validator = fieldValidators[field];
-      if (validator && !validator(body[field])) {
-        return NextResponse.json({ error: `Invalid value for ${field}` }, { status: 400 });
-      }
-      updateData[field] = body[field];
-    }
+  const parsed = parseLeagueSettingsUpdate(body, Boolean(activeSeason));
+  if (parsed.error) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
+  const updateData = parsed.data;
 
   const league = await prisma.league.update({
     where: { id: leagueId },

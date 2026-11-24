@@ -6,6 +6,7 @@ import { useState, useEffect, useCallback } from "react";
 import NavBar from "@/components/layout/NavBar";
 import Link from "next/link";
 import Avatar from "@/components/ui/Avatar";
+import ShareButton from "@/components/ui/ShareButton";
 import { useRequireProfile } from "@/hooks/useRequireProfile";
 
 interface Player {
@@ -96,6 +97,7 @@ export default function CommissionerPage() {
   // fetch's status swap unmounting/re-rendering the buttons; explicit clear is a fallback.
   const [pendingRoundAction, setPendingRoundAction] = useState<string | null>(null);
   const [actionConfirmation, setActionConfirmation] = useState<{ message: string; tone: "success" | "error" } | null>(null);
+  const [savingSetting, setSavingSetting] = useState<string | null>(null);
 
   const showConfirmation = (message: string, tone: "success" | "error" = "success") => {
     setActionConfirmation({ message, tone });
@@ -318,32 +320,44 @@ export default function CommissionerPage() {
     await fetchLeague();
   };
 
+  const saveLeagueSettings = async (patch: Record<string, unknown>, label: string) => {
+    setSavingSetting(label);
+    try {
+      const res = await fetch(`/api/leagues/${leagueId}/settings`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Failed to save ${label}`);
+      setLeague((current) => current ? { ...current, ...data } : current);
+      showConfirmation(`${label} updated`);
+    } catch (error) {
+      showConfirmation(error instanceof Error ? error.message : `Failed to save ${label}`, "error");
+    } finally {
+      setSavingSetting(null);
+    }
+  };
+
   const toggleAutoSkip = async () => {
     const newValue = !league?.autoSkipEnabled;
-    await fetch(`/api/leagues/${leagueId}/settings`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ autoSkipEnabled: newValue }),
-    });
-    await fetchLeague();
+    await saveLeagueSettings({ autoSkipEnabled: newValue }, "Auto-Skip");
   };
 
   const saveMaxPlayers = async (value: number) => {
-    await fetch(`/api/leagues/${leagueId}/settings`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ maxPlayers: value }),
-    });
-    await fetchLeague();
+    await saveLeagueSettings({ maxPlayers: value }, "Max Players");
   };
 
   const saveQuietHours = async (patch: Partial<{ quietHoursEnabled: boolean; quietHoursStart: number; quietHoursEnd: number }>) => {
-    await fetch(`/api/leagues/${leagueId}/settings`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(patch),
-    });
-    await fetchLeague();
+    await saveLeagueSettings(patch, "Quiet Hours");
+  };
+
+  const saveSeasonSetting = async (
+    field: "gamesPerSeason" | "answerTimerSeconds",
+    value: number,
+    label: string
+  ) => {
+    await saveLeagueSettings({ [field]: value }, label);
   };
 
   const pauseRound = async (roundId: string) => {
@@ -830,6 +844,14 @@ export default function CommissionerPage() {
                     >
                       Pause Season
                     </button>
+                    <ShareButton
+                      leagueId={leagueId}
+                      type="season"
+                      entityId={currentSeason.id}
+                      title={`${league.name} Season ${currentSeason.number}`}
+                      label="Share Season"
+                      className="btn-secondary text-sm"
+                    />
                   </div>
                 </div>
               ) : seasonCompletedEarly ? (
@@ -895,7 +917,12 @@ export default function CommissionerPage() {
             </h2>
             {hasActiveSeason && (
               <p className="text-amber-400 text-sm mb-4">
-                Settings can only be changed between seasons.
+                Season length and answer timer can only be changed between seasons.
+              </p>
+            )}
+            {savingSetting && (
+              <p className="text-[#4fc3f7] text-xs mb-3" role="status">
+                Saving {savingSetting}…
               </p>
             )}
             <div className="space-y-3 text-sm">
@@ -924,19 +951,60 @@ export default function CommissionerPage() {
                   </button>
                 </div>
               </div>
-              <div className="flex justify-between py-2 border-b border-[#1e3a5f]">
-                <span className="text-[#a0a0b8]">Games per Season</span>
-                <span className="text-white">{league.gamesPerSeason}</span>
+              <div className="flex justify-between items-center py-2 border-b border-[#1e3a5f]">
+                <div>
+                  <span className="text-[#a0a0b8]">Games per Season</span>
+                  <span className="text-xs text-[#666680] block mt-0.5">1–50 games</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => saveSeasonSetting("gamesPerSeason", league.gamesPerSeason - 1, "Games per Season")}
+                    disabled={hasActiveSeason || league.gamesPerSeason <= 1 || savingSetting !== null}
+                    className="w-7 h-7 rounded bg-[#0d1b2a] border border-[#2a4a6f] text-white text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:border-[#4fc3f7]"
+                    aria-label="Decrease games per season"
+                  >
+                    -
+                  </button>
+                  <span className="text-white w-8 text-center font-medium">{league.gamesPerSeason}</span>
+                  <button
+                    onClick={() => saveSeasonSetting("gamesPerSeason", league.gamesPerSeason + 1, "Games per Season")}
+                    disabled={hasActiveSeason || league.gamesPerSeason >= 50 || savingSetting !== null}
+                    className="w-7 h-7 rounded bg-[#0d1b2a] border border-[#2a4a6f] text-white text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:border-[#4fc3f7]"
+                    aria-label="Increase games per season"
+                  >
+                    +
+                  </button>
+                </div>
               </div>
               <div className="flex justify-between py-2 border-b border-[#1e3a5f]">
                 <span className="text-[#a0a0b8]">Rounds per Game</span>
                 <span className="text-white">= number of players</span>
               </div>
-              <div className="flex justify-between py-2 border-b border-[#1e3a5f]">
-                <span className="text-[#a0a0b8]">Answer Timer</span>
-                <span className="text-white">
-                  {Math.floor(league.answerTimerSeconds / 60)}:{(league.answerTimerSeconds % 60).toString().padStart(2, "0")} min
-                </span>
+              <div className="flex justify-between items-center gap-4 py-2 border-b border-[#1e3a5f]">
+                <div>
+                  <span className="text-[#a0a0b8]">Answer Timer</span>
+                  <span className="text-xs text-[#666680] block mt-0.5">Starts when the question is revealed</span>
+                </div>
+                <select
+                  value={league.answerTimerSeconds}
+                  onChange={(event) => saveSeasonSetting(
+                    "answerTimerSeconds",
+                    Number(event.target.value),
+                    "Answer Timer"
+                  )}
+                  disabled={hasActiveSeason || savingSetting !== null}
+                  className="bg-[#0d1b2a] border border-[#2a4a6f] text-white text-sm rounded px-2 py-1.5 disabled:opacity-40"
+                  aria-label="Answer timer"
+                >
+                  <option value={0}>No timer</option>
+                  <option value={30}>30 seconds</option>
+                  <option value={60}>1 minute</option>
+                  <option value={90}>1½ minutes</option>
+                  <option value={120}>2 minutes</option>
+                  <option value={180}>3 minutes</option>
+                  <option value={300}>5 minutes</option>
+                  <option value={600}>10 minutes</option>
+                </select>
               </div>
 
               {/* Auto-Skip */}

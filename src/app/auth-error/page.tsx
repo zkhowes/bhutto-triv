@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import Link from "next/link";
 
 function AuthErrorContent() {
   const searchParams = useSearchParams();
@@ -19,7 +20,7 @@ function AuthErrorContent() {
           {error === "Callback" && "Error during the authentication callback."}
           {!["OAuthCallback", "OAuthSignin", "OAuthAccountNotLinked", "Callback"].includes(error || "") && "An unexpected error occurred during sign-in."}
         </p>
-        <a href="/" className="btn-primary inline-block">Back to Home</a>
+        <Link href="/" className="btn-primary inline-block">Back to Home</Link>
       </div>
     </div>
   );

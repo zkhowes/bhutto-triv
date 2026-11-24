@@ -9,6 +9,7 @@ import dynamic from "next/dynamic";
 import LeagueHeader from "@/components/game/LeagueHeader";
 import GameControl from "@/components/game/GameControl";
 import GuideControl from "@/components/game/GuideControl";
+import ShareButton from "@/components/ui/ShareButton";
 import { useRequireProfile } from "@/hooks/useRequireProfile";
 
 const SeasonChart = dynamic(() => import("@/components/league/SeasonChart"), {
@@ -327,6 +328,14 @@ export default function LeagueDetailPage() {
                 </p>
               </div>
             </div>
+            <ShareButton
+              leagueId={leagueId}
+              type="season"
+              entityId={currentSeason.id}
+              title={`${league.name} Season ${currentSeason.number}`}
+              label="Share Season Recap"
+              className="btn-secondary text-sm"
+            />
           </div>
         )}
 

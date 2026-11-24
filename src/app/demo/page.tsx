@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
+import Link from "next/link";
 import {
   MOCK_QUESTION,
   MOCK_RESULTS,
@@ -36,12 +37,12 @@ function DemoHeader({ step }: { step: number }) {
   return (
     <div className="sticky top-0 z-10 bg-[#0f0f23]/95 backdrop-blur border-b border-[#1e3a5f] px-4 py-3">
       <div className="max-w-2xl mx-auto flex items-center justify-between">
-        <a
+        <Link
           href="/"
           className="text-sm text-[#a0a0b8] hover:text-white transition-colors"
         >
           &larr; Back
-        </a>
+        </Link>
         <div className="flex items-center gap-3">
           <span className="text-xs font-bold text-[#fbbf24] bg-[#fbbf24]/10 px-2 py-1 rounded">
             DEMO
@@ -658,12 +659,12 @@ function StepCTA() {
         </button>
       </div>
 
-      <a
+      <Link
         href="/"
         className="inline-block mt-6 text-sm text-[#a0a0b8] hover:text-white transition-colors"
       >
         Back to home
-      </a>
+      </Link>
     </div>
   );
 }

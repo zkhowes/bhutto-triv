@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 const MAX_COOKIE_HEADER_SIZE = 8192; // 8KB - well under Vercel's limit
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const cookieHeader = request.headers.get("cookie") || "";
 
   if (cookieHeader.length > MAX_COOKIE_HEADER_SIZE) {
