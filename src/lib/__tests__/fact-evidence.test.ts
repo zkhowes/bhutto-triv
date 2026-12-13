@@ -18,7 +18,7 @@ const choice = { index: 0, quote, publisher: 0, passage, text };
 
 function modelChoices(choices: unknown[], approved: number) {
   const responses: Record<string, object> = {
-    select_public_topics: { titles: ["Octave"] }, draft_fact_choices: { choices }, approve_fact_choice: { index: approved, publisher: 0, passage },
+    select_public_topics: { titles: ["Octave"] }, draft_fact_choices: { choices }, passage_verdict: { supported: true }, approve_fact_choice: { index: approved, publisher: 0, passage },
   };
   create.mockImplementation(async req => {
     const name = req.tool_choice.name;
@@ -114,4 +114,24 @@ it("rejects the pilots versus aircrew discrepancy even if both model checks over
 it("rejects a true passage about the same spacecraft that does not corroborate the claim", () => {
   expect(coversClaim("Sputnik means travelling companion in Russian and can refer to a spouse.",
     "Sputnik 1 was a 184 pound sphere with four antennas connected to battery powered transmitters.")).toBe(false);
+});
+
+it("independently rejects a composite claim missing one city from the second passage", async () => {
+  const composite = "Augusta is Maine's capital and Portland is its largest city.";
+  const both = "The capital of Maine is Augusta, and the largest city in Maine is Portland.";
+  const partial = "Portland is the largest city of Maine measured by population.";
+  apiFetch.mockImplementation(async url => String(url).startsWith("https://en.wikipedia.org/") ?
+    new Response(JSON.stringify({ query: { pages: [{ ...page, extract: both }] } })) :
+    new Response("<p>" + partial + "</p>", { headers: { "Content-Type": "text/html" } }));
+  modelChoices([{ index: 0, text: composite, quote: both, publisher: 0, passage: partial }], 0);
+  const base = create.getMockImplementation()!;
+  const received: unknown[] = [];
+  create.mockImplementation(async req => {
+    if (req.tool_choice.name !== "passage_verdict") return base(req);
+    const payload = JSON.parse(req.messages[0].content);
+    received.push(payload);
+    return { content: [{ type: "tool_use", name: "passage_verdict", input: { supported: payload.passage === both } }] };
+  });
+  expect(await generateFunFact("Private question", "Private key", "Geography")).toBeNull();
+  expect(received).toEqual([{ sentence: composite, passage: both }, { sentence: composite, passage: partial }]);
 });
