@@ -268,7 +268,15 @@ export default function RoundControl({
           <aside data-fact aria-label="Did you know?">
             <h3>Did you know?</h3>
             <p>{round.funFact}</p>
-            {round.funFactSourceUrl && /^https?:\/\//i.test(round.funFactSourceUrl) && (
+            {round.funFactSourceUrl?.startsWith("https://en.wikipedia.org/w/index.php?oldid=") ? (
+              <small className="flex flex-wrap items-center gap-x-2">
+                Adapted from
+                <a className="inline-flex min-h-11 items-center underline text-amber-200"
+                  href={round.funFactSourceUrl} target="_blank" rel="noopener noreferrer">Wikipedia contributors</a>
+                <a className="inline-flex min-h-11 items-center underline text-amber-200"
+                  href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>
+              </small>
+            ) : round.funFactSourceUrl && /^https?:\/\//i.test(round.funFactSourceUrl) && (
               <a className="inline-flex min-h-11 items-center underline text-amber-200"
                 href={round.funFactSourceUrl} target="_blank" rel="noopener noreferrer">Source</a>
             )}
