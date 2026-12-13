@@ -1,5 +1,7 @@
 "use client";
 
+import FlagTrail from "@/components/brand/FlagTrail";
+
 import { useState } from "react";
 import StarRating from "@/components/ui/StarRating";
 import InfoTooltip from "@/components/ui/InfoTooltip";
@@ -68,6 +70,8 @@ interface RoundControlProps {
     };
   };
   myPlayerId: string | null;
+  /** Show the player's own outcome banner (off for the previous-round recap). */
+  showResult?: boolean;
   flagUsed?: boolean;
   flagWindowOpen?: boolean;
   activePlayerCount?: number;
@@ -76,8 +80,28 @@ interface RoundControlProps {
   isCommissioner?: boolean;
 }
 
+const EMBER_COLORS = ["var(--flag-blue)", "var(--flag-white)", "var(--flag-red)", "var(--flag-green)", "var(--flag-yellow)"];
+
+/** The player's own outcome, first: a burst of prayer-flag embers on a win. */
+function ResultHero({ won, points, blind, fastest }: { won: boolean; points: number; blind: boolean; fastest: boolean }) {
+  return (
+    <div className={`card relative overflow-hidden text-center py-6 ${won ? "pop-in" : "result-miss"}`} data-result={won ? "won" : "lost"}>
+      <FlagTrail step="result" done />
+      {won && <div className="embers" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => (
+        <i key={i} style={{ background: EMBER_COLORS[i % 5], "--dx": `${Math.cos(i / 14 * 6.28) * 120}px`, "--dy": `${Math.sin(i / 14 * 6.28) * 70 - 20}px`, "--rot": `${i * 40}deg`, animationDelay: `${(i % 3) * 40}ms` } as React.CSSProperties} />
+      ))}</div>}
+      <p className={`font-display text-6xl tabular-nums ${won ? "text-emerald-300" : "text-red-300"}`}>{points > 0 ? "+" : points < 0 ? "−" : ""}{Math.abs(points)}</p>
+      <p className="mt-1 text-lg font-bold text-[var(--snow)]">{won ? "You got it" : "Not this time"}</p>
+      <p className="text-sm text-[var(--mist)]">
+        Round points{blind ? " on a blind wager" : ""}{fastest ? ". Top winning wager." : ""}
+      </p>
+    </div>
+  );
+}
+
 export default function RoundControl({
   round,
+  showResult = true,
   myPlayerId,
   flagUsed = false,
   flagWindowOpen = false,
@@ -127,13 +151,14 @@ export default function RoundControl({
 
   return (
     <div className="space-y-4">
+      {showResult && myAnswer && <ResultHero won={!!myAnswer.isCorrect} points={myAnswer.pointsWon} blind={!!myAnswer.isBlindBet} fastest={myAnswer.fastestLap} />}
       {/* Merged question card */}
       <div className="card p-5" data-stage="recap">
         {/* Row 1: Category + question + my result badge */}
         <div className="flex flex-col sm:flex-row items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
-            <p className="text-sm text-[#b9b1d3] uppercase tracking-wider mb-1">
-              Round {round.number} recap · {round.question.category}
+            <p className="text-[var(--saffron)] font-display text-xl mb-1">
+              Round {round.number}, {round.question.category}
             </p>
             <h2 data-question className="text-white font-medium leading-relaxed">
               {round.question.questionText}
@@ -164,35 +189,6 @@ export default function RoundControl({
               </div>
             )}
           </div>
-          {myAnswer && (
-            <div
-              className={`flex-shrink-0 px-3 py-1.5 rounded-lg text-center ${
-                myAnswer.isCorrect
-                  ? "bg-emerald-500/20 border border-emerald-500/30"
-                  : "bg-red-500/20 border border-red-500/30"
-              }`}
-            >
-              <p
-                className={`text-base font-bold ${
-                  myAnswer.isCorrect ? "text-emerald-400" : "text-red-400"
-                }`}
-              >
-                {myAnswer.isCorrect ? "Correct!" : "Incorrect"}
-              </p>
-              <p className="text-sm text-[#b9b1d3]">
-                {myAnswer.pointsWon > 0 ? "+" : ""}
-                {myAnswer.pointsWon} round {Math.abs(myAnswer.pointsWon) === 1 ? "point" : "points"} {myAnswer.placement != null && <>· #{myAnswer.placement}</>}
-                {myAnswer.fastestLap && (
-                  <span className="text-purple-400 font-semibold ml-1">
-                    · Top winning wager
-                  </span>
-                )}
-              </p>
-              {myAnswer.isBlindBet && (
-                <p className="text-xs text-amber-400 font-bold mt-0.5">BLIND BET</p>
-              )}
-            </div>
-          )}
         </div>
 
         {/* Row 2: Correct answer */}
@@ -291,7 +287,7 @@ export default function RoundControl({
         {/* Question rating — left-aligned below answer */}
         {round.questionScore?.composite != null && (
           <div className="mt-2 flex items-center gap-2 flex-wrap">
-            <span className="text-xs text-[#b9b1d3] uppercase tracking-wider font-semibold">Question Rating:</span>
+            <span className="text-xs text-[#b9b1d3] font-semibold">Question rating</span>
             <span className="text-base text-[#ffd27f] font-bold">{round.questionScore.composite.toFixed(1)}</span>
             <span className="text-sm text-[#8a82a8]">/ 5</span>
             {round.questionScore.successRate != null && (
@@ -305,7 +301,7 @@ export default function RoundControl({
         {/* Retroactive rating fallback (for players who didn't rate during answer) */}
         {canRate && !existingRating && (
           <div className="mt-2 flex items-center gap-2">
-            <span className="text-xs text-[#8a82a8] uppercase tracking-wider">Rate Question:</span>
+            <span className="text-xs text-[#8a82a8]">Rate the question</span>
             <StarRating
               value={existingRating || 0}
               size="sm"
@@ -336,7 +332,7 @@ export default function RoundControl({
         {/* Flag outcome badge */}
         {round.flagReview && round.flagReview.status !== "pending" && (
           <div className={`mt-4 pt-3 border-t ${round.flagReview.status === "agreed" ? "border-emerald-500/20" : "border-red-500/20"}`}>
-            <p className={`text-xs font-bold uppercase tracking-wider ${round.flagReview.status === "agreed" ? "text-emerald-400" : "text-amber-400"}`}>
+            <p className={`text-xs font-bold ${round.flagReview.status === "agreed" ? "text-emerald-400" : "text-amber-400"}`}>
               {round.flagReview.status === "agreed" ? "Round was challenged and thrown out" : "Flag was denied"}
             </p>
           </div>

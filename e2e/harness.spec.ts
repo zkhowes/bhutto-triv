@@ -6,5 +6,5 @@ test("player wagers and answers a multiple-choice round", async ({ browser }) =>
   await authorSubmits(s);
   const page = await playerPage(browser, s.others[0]);
   await page.goto(`/games/${s.gameId}`);
-  await expect(page.getByText(/Reveal Category/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reveal category" })).toBeVisible();
 });

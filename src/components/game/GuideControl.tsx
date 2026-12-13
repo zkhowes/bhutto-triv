@@ -10,6 +10,7 @@ import FlagReviewInterface from "@/components/game/FlagReviewInterface";
 import FixAndRegradeModal from "@/components/game/FixAndRegradeModal";
 import AutoSkipCountdown from "@/components/game/AutoSkipCountdown";
 import ReviewProposalBanner from "@/components/game/ReviewProposalBanner";
+import WaitingCard from "@/components/game/WaitingCard";
 import { quietExtendedDeadline, DEFAULT_QUIET_HOURS_TZ, type QuietHoursConfig } from "@/lib/quiet-hours";
 
 interface RoundData {
@@ -111,6 +112,8 @@ interface GameGuideProps {
   /** Apply a round returned by a bet or answer without waiting for a refetch. */
   onRoundUpdate?: (round: never) => void;
   atBatPlayerName?: string;
+  /** Display names by leaguePlayerId, for "waiting on" lists. */
+  playerNames?: Record<string, string>;
   roundNumber?: number;
   gameNumber?: number;
   autoSkipEnabled?: boolean;
@@ -200,6 +203,7 @@ export default function GuideControl(props: GuideControlProps) {
     onRefresh,
     onRoundUpdate,
     atBatPlayerName,
+    playerNames = {},
     roundNumber,
     gameNumber,
     autoSkipEnabled,
@@ -214,6 +218,13 @@ export default function GuideControl(props: GuideControlProps) {
   const hasBet = !!myAnswer?.betPlacedAt;
   const hasAnswered = !!myAnswer?.answeredAt;
   const isGraded = round.status === "graded";
+
+  // Who has answered and who the round still needs, among players in this game.
+  const answerers = allPlayerStates.filter(ps => ps.leaguePlayerId !== round.atBatPlayerId);
+  const answeredIds = new Set(round.answers.filter(a => a.answeredAt || a.isAbsent).map(a => a.leaguePlayerId));
+  const nameOf = (id: string) => playerNames[id] ?? "A player";
+  const finishedNames = answerers.filter(ps => answeredIds.has(ps.leaguePlayerId) && ps.leaguePlayerId !== myPlayerId).map(ps => nameOf(ps.leaguePlayerId));
+  const waitingNames = answerers.filter(ps => !answeredIds.has(ps.leaguePlayerId) && ps.leaguePlayerId !== myPlayerId).map(ps => nameOf(ps.leaguePlayerId));
 
   const { answerDeadline, answerDeadlineExtended } = (() => {
     if (!round.categoryRevealAt || !answerTimerSeconds) {
@@ -463,18 +474,12 @@ export default function GuideControl(props: GuideControlProps) {
         {round.question?.pendingReviewProposal && (
           <ReviewProposalBanner question={round.question} onDecided={onRefresh} />
         )}
-        <div className="card p-5 mb-6 text-center">
-          <p className="text-lg font-bold text-[#f2a33a] mb-2">
-            You&apos;re Up!
-          </p>
-          <p className="text-[#b9b1d3]">
-            You submitted the question for this round. Waiting for other players to bet and answer...
-          </p>
-          {showAutoSkipTimer && (
-            <div className="flex justify-center">
-              {inactivityTimer}
-            </div>
-          )}
+        <div className="mb-6">
+          <WaitingCard title="Your question is live" step="wager"
+            detail={round.question ? <>{round.question.category}. Results arrive when the last answer is in.</> : undefined}
+            waitingOn={waitingNames} finished={finishedNames}>
+            {showAutoSkipTimer && <div className="mt-3">{inactivityTimer}</div>}
+          </WaitingCard>
         </div>
       </>
     );
@@ -589,6 +594,7 @@ export default function GuideControl(props: GuideControlProps) {
           answerDeadline={answerDeadline}
           atBatAvgRating={round.atBatAvgRating}
           atBatSuccessRate={round.atBatSuccessRate}
+          askerName={atBatPlayerName}
           onBetPlaced={(updated) => { if (updated && onRoundUpdate) onRoundUpdate(updated as never); onRefresh(); }}
           roundStatus={round.status}
           blindBetUsed={myPlayerState.blindBetUsed ?? false}
@@ -616,6 +622,7 @@ export default function GuideControl(props: GuideControlProps) {
           answerDeadlineExtended={answerDeadlineExtended}
           roundStatus={round.status}
           powerUpType={myAnswer?.powerUpType ?? null}
+          isBlindBet={!!myAnswer?.isBlindBet}
           actAsPlayerId={actAsPlayerId}
           onAnswered={(updated) => { if (updated && onRoundUpdate) onRoundUpdate(updated as never); onRefresh(); }}
         />
@@ -628,21 +635,12 @@ export default function GuideControl(props: GuideControlProps) {
   // Answered, waiting for round close
   if (!isGraded && !isAtBat && hasAnswered) {
     return (
-      <div className="card p-5 mb-6 text-center">
-        <p className="text-lg font-bold text-[#f2a33a] mb-2">
-          Answer Submitted!
-        </p>
-        <p className="text-[#b9b1d3]">
-          Waiting for all players and round close...
-        </p>
-        <p className="text-sm text-[#8a82a8] mt-2">
-          Your bet: {myAnswer?.betAmount} points
-        </p>
-        {showAutoSkipTimer && (
-          <div className="flex justify-center">
-            {inactivityTimer}
-          </div>
-        )}
+      <div className="mb-6">
+        <WaitingCard step="answer" title="Locked in"
+          detail={<>You wagered {myAnswer?.betAmount}{myAnswer?.isBlindBet ? " blind" : ""}. Results arrive when the last answer is in.</>}
+          waitingOn={waitingNames} finished={finishedNames}>
+          {showAutoSkipTimer && <div className="mt-3">{inactivityTimer}</div>}
+        </WaitingCard>
       </div>
     );
   }
@@ -659,36 +657,21 @@ export default function GuideControl(props: GuideControlProps) {
     );
   }
 
-  // Awaiting question from another player -- welcome message
+  // Awaiting question from another player
   if (round.status === "awaiting_question" && !isAtBat) {
     const isFirstRound = roundNumber === 1;
     return (
-      <div className="card p-5 mb-6 text-center">
-        <p className="text-lg font-bold text-[#f2a33a] mb-2">
-          {isFirstRound
-            ? `Welcome to Game ${gameNumber ?? ""}!`
-            : `Round ${roundNumber ?? round.number}`}
-        </p>
-        <p className="text-[#b9b1d3]">
-          Waiting for <span className="text-white font-medium">{atBatPlayerName || "the next player"}</span> to submit a question...
-        </p>
-        <p className="text-xs text-[#8a82a8] mt-2">
-          You&apos;ll be able to bet and answer once the question is in.
-        </p>
-        {showAutoSkipTimer && (
-          <div className="flex justify-center">
-            {inactivityTimer}
-          </div>
-        )}
-        {canRevertSkip && (
-          <button
-            onClick={handleRevertSkip}
-            disabled={revertingSkip}
-            className="btn-secondary text-xs mt-3"
-          >
-            {revertingSkip ? "Reverting..." : "Undo Skip"}
-          </button>
-        )}
+      <div className="mb-6">
+        <WaitingCard title={isFirstRound ? `Game ${gameNumber ?? ""} begins` : `${atBatPlayerName || "The next player"} is asking`}
+          detail={<>You can wager as soon as {atBatPlayerName || "they"} {isFirstRound ? "asks the first question" : "submits the question"}.</>}
+          waitingOn={[atBatPlayerName || "the asker"]}>
+          {showAutoSkipTimer && <div className="mt-3">{inactivityTimer}</div>}
+          {canRevertSkip && (
+            <button onClick={handleRevertSkip} disabled={revertingSkip} className="btn-secondary text-sm mt-3">
+              {revertingSkip ? "Reverting..." : "Undo skip"}
+            </button>
+          )}
+        </WaitingCard>
       </div>
     );
   }

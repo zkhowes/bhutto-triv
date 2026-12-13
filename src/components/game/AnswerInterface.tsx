@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import CountdownTimer from "./CountdownTimer";
 import StarRating from "@/components/ui/StarRating";
+import FlagTrail from "@/components/brand/FlagTrail";
+import { FormatTag } from "@/components/brand/FormatGlyph";
 import Spinner from "@/components/ui/Spinner";
 import { computePowerUpCost } from "@/lib/scoring";
 
@@ -33,6 +35,7 @@ interface AnswerInterfaceProps {
   actAsPlayerId?: string | null;
   onAnswered: (round?: unknown) => void;
   isBusted?: boolean; // Player is eliminated; answer-only path, no betting/power-ups
+  isBlindBet?: boolean;
 }
 
 export default function AnswerInterface({
@@ -49,6 +52,7 @@ export default function AnswerInterface({
   actAsPlayerId,
   onAnswered,
   isBusted = false,
+  isBlindBet = false,
 }: AnswerInterfaceProps) {
   const [selectedOption, setSelectedOption] = useState("");
   const [freeTextAnswer, setFreeTextAnswer] = useState("");
@@ -162,10 +166,6 @@ export default function AnswerInterface({
       setError("Please arrange the items");
       return;
     }
-    if (questionRating === 0) {
-      setError("Please rate the question before submitting");
-      return;
-    }
 
     setSubmitting(true);
     setError("");
@@ -198,7 +198,7 @@ export default function AnswerInterface({
               : isOrdering
                 ? orderingAnswer
                 : undefined,
-          questionRating,
+          questionRating: questionRating > 0 ? questionRating : undefined,
           cheatSeekerData: {
             tabSwitches: tabSwitches.current,
             timeAway: timeAway.current,
@@ -279,300 +279,139 @@ export default function AnswerInterface({
   };
 
   const powerUpLabel: Record<string, string> = {
-    multiple_choice: "Eliminate a Wrong Answer",
-    free_text: "Buy a Hint",
-    price_is_right: "Check High/Low",
-    ordering: "Reveal 1st Position",
+    multiple_choice: "Remove a wrong choice",
+    free_text: "Get a hint",
+    price_is_right: "Check high or low",
+    ordering: "Reveal first place",
   };
 
+  const hasAnswer = isMultipleChoice ? !!selectedOption
+    : isPriceIsRight ? priceAnswer.trim() !== "" && !isNaN(parseFloat(priceAnswer))
+    : isOrdering ? playerOrder.length > 0
+    : freeTextAnswer.trim() !== "";
+
   return (
-    <div className="card p-6" data-stage="answer">
-      {/* Bet reminder & timer */}
-      <div className="flex items-center justify-between mb-4 pb-4 border-b border-[#3a3163]">
-        <div>
-          <p className="text-xs text-[#b9b1d3] uppercase tracking-wider">
-            {question.category}
-          </p>
-          {answerDeadline && (
-            <div className="mt-1">
-              <CountdownTimer deadlineTime={answerDeadline} />
-              {answerDeadlineExtended && (
-                <p className="text-[11px] text-[#8a82a8] mt-0.5">Extended for quiet hours</p>
-              )}
-            </div>
-          )}
+    <div className="card" data-stage="answer">
+      <FlagTrail step="answer" />
+
+      <div className="flex items-start justify-between gap-3 mb-3">
+        <div className="min-w-0">
+          <p className="font-display text-2xl leading-tight text-[var(--saffron)]">{question.category}</p>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <FormatTag format={question.answerFormat} />
+            {answerDeadline && <CountdownTimer deadlineTime={answerDeadline} />}
+          </div>
         </div>
-        <div className="text-right">
+        <div className="pop-in shrink-0 rounded-2xl border border-[#f2a33a55] bg-[#f2a33a14] px-3 py-1.5 text-center">
           {isBusted ? (
-            <>
-              <p className="text-xs text-[#b9b1d3]">Bonus Mode</p>
-              <p className="text-sm font-bold text-amber-400">+1 if correct</p>
-            </>
+            <><p data-wager className="text-lg font-bold text-[var(--lamp)]">+1</p><p className="text-xs text-[var(--mist)]">bonus if right</p></>
           ) : (
-            <>
-              <p className="text-xs text-[#b9b1d3]">Wager locked</p>
-              <p data-wager className="text-lg font-bold text-[#ffd27f]">{betAmount} pts</p>
-            </>
+            <><p data-wager className="text-lg font-bold text-[var(--lamp)]">{betAmount}{isBlindBet ? " ×2" : ""}</p><p className="text-xs text-[var(--mist)]">{isBlindBet ? "blind wager" : "at stake"}</p></>
           )}
         </div>
       </div>
 
-      {/* Question */}
-      <div className="mb-6">
-        {question.imageUrl && (
-          <div className="mb-4">
-            <img
-              src={question.imageUrl}
-              alt="Question image"
-              className="rounded-xl w-full max-h-64 object-cover"
-              onError={(e) => {
-                (e.target as HTMLImageElement).parentElement!.style.display = "none";
-              }}
-            />
-            {question.imageAttribution && (() => {
-              try {
-                const attr = JSON.parse(question.imageAttribution);
-                return (
-                  <p className="text-xs text-[#b9b1d3] mt-1">
-                    Photo by{" "}
-                    <a href={attr.profileUrl} target="_blank" rel="noopener noreferrer" className="underline">
-                      {attr.name}
-                    </a>
-                  </p>
-                );
-              } catch { return null; }
-            })()}
-          </div>
-        )}
-        <h2 data-question className="text-lg sm:text-xl font-semibold text-white leading-relaxed">
-          {question.questionText}
-        </h2>
-        {isPriceIsRight && (
-          <div className="mt-3 flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-bold text-amber-400 bg-amber-400/15 rounded px-2 py-1 uppercase tracking-wide">
-              Closest Guess
-            </span>
-            <span className="text-xs text-[#b9b1d3]">Closest to the answer wins (over or under)</span>
-            {question.correctAnswerUnit && (
-              <span className="text-xs font-semibold text-amber-300 bg-amber-400/10 rounded px-2 py-1">
-                Unit: {question.correctAnswerUnit}
-              </span>
-            )}
-          </div>
-        )}
-        {isOrdering && (
-          <div className="mt-3 flex items-center gap-2">
-            <span className="text-xs font-bold text-purple-400 bg-purple-400/15 rounded px-2 py-1 uppercase tracking-wide">
-              Ordering
-            </span>
-            <span className="text-xs text-[#b9b1d3]">Arrange items in the correct order</span>
-          </div>
-        )}
-      </div>
+      {question.imageUrl && (
+        <div className="mb-4">
+          <img src={question.imageUrl} alt="Question image" className="rounded-2xl w-full max-h-64 object-cover"
+            onError={(e) => { (e.target as HTMLImageElement).parentElement!.style.display = "none"; }} />
+          {question.imageAttribution && (() => {
+            try {
+              const attr = JSON.parse(question.imageAttribution);
+              return <p className="text-xs text-[var(--mist)] mt-1">Photo by <a href={attr.profileUrl} target="_blank" rel="noopener noreferrer" className="underline">{attr.name}</a></p>;
+            } catch { return null; }
+          })()}
+        </div>
+      )}
+      <h2 data-question className="text-[var(--snow)] mb-5">{question.questionText}</h2>
 
-      {/* Answer input */}
       {isMultipleChoice ? (
-        <div className="space-y-2 mb-4">
-          {options.map((opt) => {
+        <div className="grid gap-2.5 mb-5" role="radiogroup" aria-label="Choices">
+          {options.map((opt, i) => {
             const isEliminated = eliminatedOption === opt.key;
+            const picked = selectedOption === opt.key;
             return (
-              <button
-                key={opt.key}
-                onClick={() => !isEliminated && setSelectedOption(opt.key)}
-                disabled={isEliminated}
-                className={`w-full text-left p-4 rounded-lg border transition-all text-base ${
-                  isEliminated
-                    ? "border-[#3a3163] bg-[#120f26] text-[#575073] line-through opacity-50 cursor-not-allowed"
-                    : selectedOption === opt.key
-                      ? "border-[#f2a33a] bg-[#f2a33a]/10 text-white"
-                      : "border-[#3a3163] bg-[#17132e] text-[#b9b1d3] hover:border-[#574b8a]"
-                }`}
-              >
-                <span className="font-bold mr-3">{opt.key}.</span>
-                {opt.text}
-                {isEliminated && (
-                  <span className="ml-2 text-xs text-[#f2a33a]">eliminated</span>
-                )}
+              <button key={opt.key} type="button" role="radio" aria-checked={picked}
+                onClick={() => !isEliminated && setSelectedOption(opt.key)} disabled={isEliminated}
+                style={{ animationDelay: `${i * 40}ms` }}
+                className={`rise-in w-full text-left flex items-center gap-3 p-3.5 rounded-2xl border-2 transition-all text-base active:scale-[.98] ${
+                  isEliminated ? "border-transparent bg-[var(--well)] text-[var(--haze)] line-through opacity-50"
+                  : picked ? "border-[var(--saffron)] bg-[#f2a33a1a] text-[var(--snow)]"
+                  : "border-[#3a3163] bg-[var(--well)] text-[var(--snow)] hover:border-[#5b4f8a]"}`}>
+                <span className={`grid place-items-center w-8 h-8 shrink-0 rounded-full font-bold text-sm ${picked ? "bg-[var(--saffron)] text-[#1b1530]" : "bg-[#3a3163] text-[var(--mist)]"}`}>{opt.key}</span>
+                <span>{opt.text}</span>
               </button>
             );
           })}
         </div>
       ) : isPriceIsRight ? (
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-amber-400 mb-2">
-            Your guess{question.correctAnswerUnit ? ` (in ${question.correctAnswerUnit})` : ""}
+        <div className="mb-5">
+          <label className="block text-[var(--mist)] mb-2" htmlFor="guess">
+            Your guess{question.correctAnswerUnit ? `, in ${question.correctAnswerUnit}` : ""}. Nearest wins, over or under.
           </label>
           <div className="relative">
-            <input
-              type="number"
-              value={priceAnswer}
-              onChange={(e) => setPriceAnswer(e.target.value)}
-              className={`input-field text-lg ${question.correctAnswerUnit ? "pr-20" : ""}`}
-              placeholder="Enter your number..."
-              step="any"
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !submitting) handleSubmit();
-              }}
-            />
+            <input id="guess" type="number" inputMode="decimal" value={priceAnswer} onChange={(e) => setPriceAnswer(e.target.value)}
+              className={`input-field text-2xl font-bold ${question.correctAnswerUnit ? "pr-24" : ""}`} placeholder="0" step="any"
+              onKeyDown={(e) => { if (e.key === "Enter" && !submitting) handleSubmit(); }} />
             {question.correctAnswerUnit && (
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-[#b9b1d3] pointer-events-none">
-                {question.correctAnswerUnit}
-              </span>
+              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--mist)] pointer-events-none">{question.correctAnswerUnit}</span>
             )}
           </div>
           {highLowResult && (
-            <div
-              className={`mt-2 p-2 rounded-lg text-sm font-semibold text-center ${
-                highLowResult === "high"
-                  ? "bg-red-500/10 text-red-400"
-                  : highLowResult === "low"
-                    ? "bg-blue-500/10 text-blue-400"
-                    : "bg-emerald-500/10 text-emerald-400"
-              }`}
-            >
-              {highLowResult === "high"
-                ? "Higher than the answer"
-                : highLowResult === "low"
-                  ? "Lower than the answer"
-                  : "Exact match!"}
-            </div>
+            <p className={`pop-in mt-2 p-2 rounded-xl text-sm font-semibold text-center ${
+              highLowResult === "high" ? "bg-red-500/10 text-red-300" : highLowResult === "low" ? "bg-blue-500/10 text-blue-300" : "bg-emerald-500/10 text-emerald-300"}`}>
+              {highLowResult === "high" ? "Your guess is too high" : highLowResult === "low" ? "Your guess is too low" : "Exact match"}
+            </p>
           )}
         </div>
       ) : isOrdering ? (
-        <div className="mb-4">
-          <p className="text-sm text-[#b9b1d3] mb-3 font-medium">
-            Order these {orderingDirection ? `from ${orderingDirection}` : ""}:
-          </p>
+        <div className="mb-5">
+          <p className="text-[var(--mist)] mb-3">Order these{orderingDirection ? `, ${orderingDirection}` : ""}.</p>
           {firstPlaceItem && (
-            <div className="mb-3 p-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-sm text-emerald-300">
-              <span className="font-semibold">1st position: </span>{firstPlaceItem}
-            </div>
+            <p className="mb-3 p-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-sm text-emerald-300">First place: {firstPlaceItem}</p>
           )}
-          <div className="space-y-2">
-            {playerOrder.map((originalIdx, posIdx) => {
-              const isPinned = firstPlaceItem && orderingItemsParsed[originalIdx] === firstPlaceItem && posIdx === 0;
-              return (
-                <div
-                  key={originalIdx}
-                  className={`flex items-center gap-2 p-3 rounded-lg border transition-all ${
-                    isPinned
-                      ? "border-emerald-500/40 bg-emerald-500/10"
-                      : "border-[#3a3163] bg-[#17132e]"
-                  }`}
-                >
-                  <span className="w-6 h-6 rounded-full bg-[#3a3163] text-[#b9b1d3] flex items-center justify-center text-xs font-bold flex-shrink-0">
-                    {posIdx + 1}
-                  </span>
-                  <span className="flex-1 text-white text-sm">
-                    {orderingItemsParsed[originalIdx]}
-                  </span>
-                  <div className="flex flex-col gap-0.5 flex-shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => moveItem(posIdx, posIdx - 1)}
-                      disabled={posIdx === 0}
-                      className={`w-7 h-7 flex items-center justify-center rounded text-xs ${
-                        posIdx === 0
-                          ? "text-[#575073] cursor-not-allowed"
-                          : "text-[#b9b1d3] hover:bg-[#3a3163] hover:text-white"
-                      }`}
-                    >
-                      ▲
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => moveItem(posIdx, posIdx + 1)}
-                      disabled={posIdx === playerOrder.length - 1}
-                      className={`w-7 h-7 flex items-center justify-center rounded text-xs ${
-                        posIdx === playerOrder.length - 1
-                          ? "text-[#575073] cursor-not-allowed"
-                          : "text-[#b9b1d3] hover:bg-[#3a3163] hover:text-white"
-                      }`}
-                    >
-                      ▼
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <ol className="space-y-2">
+            {playerOrder.map((originalIdx, posIdx) => (
+              <li key={originalIdx} className="flex items-center gap-2 p-2.5 rounded-2xl border border-[#3a3163] bg-[var(--well)] transition-transform">
+                <span className="grid place-items-center w-8 h-8 shrink-0 rounded-full bg-[#3a3163] text-[var(--snow)] font-display text-lg">{posIdx + 1}</span>
+                <span className="flex-1 text-[var(--snow)]">{orderingItemsParsed[originalIdx]}</span>
+                <span className="flex gap-1 shrink-0">
+                  <button type="button" aria-label={`Move ${orderingItemsParsed[originalIdx]} up`} onClick={() => moveItem(posIdx, posIdx - 1)} disabled={posIdx === 0}
+                    className="w-11 h-11 grid place-items-center rounded-xl text-[var(--mist)] hover:bg-white/5 disabled:opacity-30">▲</button>
+                  <button type="button" aria-label={`Move ${orderingItemsParsed[originalIdx]} down`} onClick={() => moveItem(posIdx, posIdx + 1)} disabled={posIdx === playerOrder.length - 1}
+                    className="w-11 h-11 grid place-items-center rounded-xl text-[var(--mist)] hover:bg-white/5 disabled:opacity-30">▼</button>
+                </span>
+              </li>
+            ))}
+          </ol>
         </div>
       ) : (
-        <div className="mb-4">
-          <input
-            type="text"
-            value={freeTextAnswer}
-            onChange={(e) => setFreeTextAnswer(e.target.value)}
-            className="input-field text-lg"
-            placeholder="Type your answer..."
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !submitting) handleSubmit();
-            }}
-          />
+        <div className="mb-5">
+          <input type="text" aria-label="Your answer" value={freeTextAnswer} onChange={(e) => setFreeTextAnswer(e.target.value)}
+            className="input-field text-lg" placeholder="Type your answer"
+            onKeyDown={(e) => { if (e.key === "Enter" && !submitting) handleSubmit(); }} />
         </div>
       )}
 
-      {/* Hint display */}
-      {hint && (
-        <div className="mb-4 p-3 rounded-lg border border-amber-500/30 bg-amber-500/5 text-sm text-amber-300">
-          <span className="font-semibold">Hint: </span>{hint}
-        </div>
-      )}
+      {hint && <p className="pop-in mb-4 p-3 rounded-xl border border-amber-500/30 bg-amber-500/5 text-sm text-amber-200">Hint: {hint}</p>}
 
-      {/* Power-up section (hidden for busted players — they don't have points to spend) */}
       {!isBusted && !powerUpUsed && isAnswerPhase && canAffordPowerUp && (
-        <div className="mb-4 p-3 rounded-lg border border-[#3a3163] bg-[#120f26]">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs text-[#b9b1d3] font-medium">
-                Power-Up Available
-              </p>
-              <p className="text-sm text-white">
-                {powerUpLabel[question.answerFormat] ?? "Power-Up"}
-              </p>
-              <p className="text-xs text-[#8a82a8] mt-0.5">
-                Cost: {powerUpCost} pt{powerUpCost !== 1 ? "s" : ""}
-              </p>
-            </div>
-            <button
-              onClick={handleBuyPowerUp}
-              disabled={buyingPowerUp || (isPriceIsRight && !priceAnswer.trim())}
-              className="btn-secondary text-sm"
-            >
-              {buyingPowerUp ? "..." : "Buy"}
-            </button>
-          </div>
-        </div>
+        <button type="button" onClick={handleBuyPowerUp} disabled={buyingPowerUp || (isPriceIsRight && !priceAnswer.trim())}
+          className="mb-4 w-full flex items-center justify-between gap-3 rounded-2xl border border-dashed border-[#5b4f8a] px-4 py-2.5 text-left hover:border-[var(--saffron)] disabled:opacity-50">
+          <span className="font-semibold text-[var(--snow)]">{buyingPowerUp ? "Using…" : powerUpLabel[question.answerFormat] ?? "Power-up"}</span>
+          <span className="text-sm text-[var(--lamp)]">−{powerUpCost} pt{powerUpCost !== 1 ? "s" : ""}</span>
+        </button>
       )}
 
-      {!isBusted && powerUpUsed && !hint && !eliminatedOption && !highLowResult && !firstPlaceItem && (
-        <div className="mb-4 text-xs text-[#8a82a8] text-center">
-          Power-up used this round
-        </div>
-      )}
-
-      {/* Question rating (required) */}
-      <div className={`mb-4 p-3 rounded-lg border bg-[#120f26] text-center ${
-        questionRating === 0 && error ? "border-red-500/50" : "border-[#3a3163]"
-      }`}>
-        <p className="text-xs text-[#b9b1d3] uppercase tracking-wider mb-2">
-          Rate this question <span className="text-[#f2a33a]">*</span>
-        </p>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <span className="text-sm text-[var(--mist)]">Rate the question</span>
         <StarRating value={questionRating} onChange={setQuestionRating} />
       </div>
 
-      {error && (
-        <div className="text-red-400 text-sm bg-red-500/10 rounded-lg p-3 mb-4">
-          {error}
-        </div>
-      )}
+      {error && <p role="alert" className="text-red-300 text-sm bg-red-500/10 rounded-xl p-3 mb-4">{error}</p>}
 
-      <button
-        onClick={handleSubmit}
-        disabled={submitting}
-        className="btn-primary w-full text-lg"
-      >
-        {submitting ? <span className="inline-flex items-center justify-center gap-2"><Spinner /> Submitting...</span> : "Submit Answer"}
+      <button type="button" onClick={handleSubmit} disabled={submitting || !hasAnswer} className="btn-primary w-full text-lg">
+        {submitting ? <span className="inline-flex items-center justify-center gap-2"><Spinner /> Locking in</span> : "Lock in answer"}
       </button>
     </div>
   );
