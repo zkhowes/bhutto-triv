@@ -11,7 +11,7 @@ interface ImageAttachmentProps {
   compact?: boolean;
   // When true (compact mode only), only renders the icon toggle button —
   // never the inline preview. The caller is expected to render the full
-  // preview separately (see QuestionSubmitForm).
+  // preview separately.
   iconOnly?: boolean;
   onChange: (image: {
     url: string;

@@ -66,6 +66,7 @@ export async function GET() {
   const drafts = await prisma.questionDraft.findMany({
     where: { userId: session.user.id },
     orderBy: { updatedAt: "desc" },
+    take: 100,
   });
 
   return NextResponse.json(drafts);
