@@ -330,7 +330,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     // Status back to category_revealed so closeRound's `graded`-guard lets it through.
     await tx.round.update({
       where: { id: roundId },
-      data: { status: ROUND_STATUS.CATEGORY_REVEALED },
+      data: { status: ROUND_STATUS.CATEGORY_REVEALED, funFact: null },
     });
 
     // Forensic log — reuse the QuestionReviewLog model.

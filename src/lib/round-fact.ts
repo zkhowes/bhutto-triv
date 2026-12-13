@@ -1,0 +1,54 @@
+import type { Question } from "@prisma/client";
+import { after } from "next/server";
+import { generateFunFact } from "./ai";
+import { prisma } from "./prisma";
+import { deriveCanonicalOrder } from "./scoring";
+
+type FactQuestion = Pick<Question, "id" | "updatedAt" | "questionText" | "category" |
+  "answerFormat" | "correctOption" | "optionA" | "optionB" | "optionC" | "optionD" |
+  "correctAnswer" | "correctAnswerUnit" | "orderingDirection" | "orderingItems" |
+  "orderingItemValues" | "orderingCorrectOrder">;
+
+export function factAnswer(q: FactQuestion): string | null {
+  if (q.answerFormat === "multiple_choice") {
+    const options: Record<string, string | null> = { A: q.optionA, B: q.optionB, C: q.optionC, D: q.optionD };
+    return options[q.correctOption ?? ""] || null;
+  }
+  if (q.answerFormat === "ordering") {
+    try {
+      const items: string[] = JSON.parse(q.orderingItems ?? "null");
+      const values = JSON.parse(q.orderingItemValues ?? "null");
+      const ranks = deriveCanonicalOrder(values, q.orderingDirection) ?? JSON.parse(q.orderingCorrectOrder ?? "null");
+      if (!Array.isArray(items) || !items.length || !Array.isArray(ranks) || ranks.length !== items.length) return null;
+      const sorted = items.map((item, index) => ({ item, rank: ranks[index] })).sort((a, b) => a.rank - b.rank);
+      return sorted.every(({ item, rank }, index) => typeof item === "string" && rank === index + 1)
+        ? [q.orderingDirection, sorted.map(({ item }) => item).join(", ")].filter(Boolean).join(": ")
+        : null;
+    } catch {
+      return null;
+    }
+  }
+  if (!q.correctAnswer) return null;
+  return [q.correctAnswer, q.answerFormat === "price_is_right" && q.correctAnswerUnit].filter(Boolean).join(" ");
+}
+
+// A fact is optional. Complete scoring and the HTTP response before calling the model.
+export function scheduleRoundFact(roundId: string, question: FactQuestion) {
+  if (!process.env.ANTHROPIC_API_KEY) return;
+  after(async () => {
+    try {
+      const answer = factAnswer(question);
+      if (!answer) return;
+      const fact = await generateFunFact(question.questionText, answer, question.category);
+      if (!fact) return;
+      // A regrade or successful challenge may have superseded this job.
+      await prisma.round.updateMany({
+        where: { id: roundId, status: "graded", isCancelled: false, funFact: null,
+          question: { is: { id: question.id, updatedAt: question.updatedAt } } },
+        data: { funFact: fact },
+      });
+    } catch (err) {
+      console.error("[round fact] generation unavailable", err instanceof Error ? err.name : "unknown");
+    }
+  });
+}
