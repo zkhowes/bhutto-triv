@@ -51,3 +51,5 @@ prisma/*.db-journal
 # local reference dumps
 /public/files/
 debugdump*.pdf
+/test-results/
+/playwright-report/
