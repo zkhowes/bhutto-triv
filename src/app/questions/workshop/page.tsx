@@ -1,4 +1,5 @@
 "use client";
+import { matchingReviewReceipt } from "@/lib/draft-review-client";
 
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -248,7 +249,7 @@ function WorkshopPageInner() {
     const res = await fetch("/api/questions/drafts", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...question, id: draft.id, useOnNextRound: draft.useOnNextRound }),
+      body: JSON.stringify({ ...question, reviewReceipt: matchingReviewReceipt(question), id: draft.id, useOnNextRound: draft.useOnNextRound }),
     });
     if (!res.ok) throw new Error((await res.json()).error || "Could not save draft.");
     await loadDrafts();
@@ -342,14 +343,15 @@ function WorkshopPageInner() {
   };
 
   const saveWorkshopQuestion = async (question: WorkshopDraft) => {
+    const reviewed = { ...question, reviewReceipt: matchingReviewReceipt(question) };
     if (inSubmissionContext && ctxRoundId) {
-      if (!await handoffToSubmission({ ...question }, ctxRoundId)) throw new Error("Could not open the draft in your round.");
+      if (!await handoffToSubmission(reviewed, ctxRoundId)) throw new Error("Could not open the draft in your round.");
       return;
     }
     const res = await fetch("/api/questions/drafts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(question),
+      body: JSON.stringify(reviewed),
     });
     if (!res.ok) throw new Error((await res.json()).error || "Could not save draft.");
     await loadDrafts();

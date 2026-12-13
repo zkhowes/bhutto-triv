@@ -5,6 +5,7 @@ import type { WorkshopResponse, WorkshopVariation } from "@/lib/ai";
 import { appendWorkshopExchange, MAX_WORKSHOP_TEXT, type WorkshopTurn } from "@/lib/workshop-context";
 import QuestionPreviewCard from "./QuestionPreviewCard";
 import ImageSearchModal from "./ImageSearchModal";
+import DraftReview from "./DraftReview";
 
 export type WorkshopDraft = WorkshopVariation & {
   imageUrl?: string;
@@ -128,6 +129,9 @@ export default function WorkshopEditor({ initialDraft, actionLabel, onUse }: Pro
       {draft && (
         <QuestionPreviewCard {...draft} selected onImageClick={() => setImageFor("draft")} />
       )}
+      {draft && !busy && hasAnswer(draft) && <DraftReview question={draft} onApply={q =>
+        setDraft({ ...draft, correctOption: q.correctOption, correctAnswer: q.correctAnswer })
+      } />}
       {choices.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-3">
           {choices.map((choice, index) => (
