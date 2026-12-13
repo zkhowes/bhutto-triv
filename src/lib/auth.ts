@@ -4,6 +4,27 @@ import GoogleProvider from "next-auth/providers/google";
 import { PrismaAdapter } from "@next-auth/prisma-adapter";
 import { prisma } from "./prisma";
 
+// Every authenticated request runs the JWT callback. Keep profile flags fresh
+// without a database round trip per request: a short per-instance cache.
+const PROFILE_TTL_MS = 30_000;
+const profileCache = new Map<string, { at: number; value: { profileComplete: boolean; nickname: string | null; isSuperAdmin: boolean } | null }>();
+
+async function profileFlags(userId: string) {
+  const hit = profileCache.get(userId);
+  if (hit && Date.now() - hit.at < PROFILE_TTL_MS) return hit.value;
+  const value = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { profileComplete: true, nickname: true, isSuperAdmin: true },
+  });
+  profileCache.set(userId, { at: Date.now(), value });
+  return value;
+}
+
+/** Call after a profile change so the next request sees it immediately. */
+export function forgetProfileFlags(userId: string) {
+  profileCache.delete(userId);
+}
+
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma),
   providers: [
@@ -36,10 +57,7 @@ export const authOptions: NextAuthOptions = {
       // nickname, and super-admin flips reflect immediately for active sessions
       // (no re-login required).
       if (token.id) {
-        const dbUser = await prisma.user.findUnique({
-          where: { id: token.id as string },
-          select: { profileComplete: true, nickname: true, isSuperAdmin: true },
-        });
+        const dbUser = await profileFlags(token.id as string);
         token.profileComplete = dbUser?.profileComplete ?? false;
         token.nickname = dbUser?.nickname ?? null;
         token.isSuperAdmin = dbUser?.isSuperAdmin ?? false;

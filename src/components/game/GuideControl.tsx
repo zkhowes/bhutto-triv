@@ -108,6 +108,8 @@ interface GameGuideProps {
   answerTimerSeconds: number;
   actAsPlayerId: string | null;
   onRefresh: () => void;
+  /** Apply a round returned by a bet or answer without waiting for a refetch. */
+  onRoundUpdate?: (round: never) => void;
   atBatPlayerName?: string;
   roundNumber?: number;
   gameNumber?: number;
@@ -196,6 +198,7 @@ export default function GuideControl(props: GuideControlProps) {
     answerTimerSeconds,
     actAsPlayerId,
     onRefresh,
+    onRoundUpdate,
     atBatPlayerName,
     roundNumber,
     gameNumber,
@@ -544,7 +547,7 @@ export default function GuideControl(props: GuideControlProps) {
             roundStatus={round.status}
             powerUpType={null}
             actAsPlayerId={actAsPlayerId}
-            onAnswered={onRefresh}
+            onAnswered={(updated) => { if (updated && onRoundUpdate) onRoundUpdate(updated as never); onRefresh(); }}
             isBusted
           />
         </div>
@@ -586,7 +589,7 @@ export default function GuideControl(props: GuideControlProps) {
           answerDeadline={answerDeadline}
           atBatAvgRating={round.atBatAvgRating}
           atBatSuccessRate={round.atBatSuccessRate}
-          onBetPlaced={onRefresh}
+          onBetPlaced={(updated) => { if (updated && onRoundUpdate) onRoundUpdate(updated as never); onRefresh(); }}
           roundStatus={round.status}
           blindBetUsed={myPlayerState.blindBetUsed ?? false}
           isAtBat={isAtBat}
@@ -614,7 +617,7 @@ export default function GuideControl(props: GuideControlProps) {
           roundStatus={round.status}
           powerUpType={myAnswer?.powerUpType ?? null}
           actAsPlayerId={actAsPlayerId}
-          onAnswered={onRefresh}
+          onAnswered={(updated) => { if (updated && onRoundUpdate) onRoundUpdate(updated as never); onRefresh(); }}
         />
         {inactivityTimer}
       </div>

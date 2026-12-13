@@ -1,3 +1,4 @@
+import { buildRoundPayload } from "@/lib/round-payload";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -45,7 +46,9 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       cheatSeekerData: cheatSeekerData ? JSON.stringify(cheatSeekerData) : undefined,
       questionRating: questionRating || undefined,
     });
-    return NextResponse.json(result);
+    // Return the updated round so the client can move on without a refetch.
+    const round = await buildRoundPayload(roundId, { userId: session.user.id, isSuperAdmin: session.user.isSuperAdmin, actAsPlayerId: leaguePlayerId });
+    return NextResponse.json({ ...result, round: round.status === 200 ? round.body : null });
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Failed to submit answer";
