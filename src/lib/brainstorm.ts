@@ -17,7 +17,7 @@ Reply with JSON only: {"reply": "one short friendly line", "seeds": [{"format": 
 
 const BUILD_SYSTEM = `Turn a trivia idea into one complete, accurate question for a friends' trivia league. Use exactly the requested format.
 - multiple_choice: optionA-D (plausible distractors), correctOption A-D. Vary which letter is correct.
-- price_is_right: correctAnswer is a plain number string; correctAnswerUnit is a short unit noun phrase unless the number is a count.
+- price_is_right: correctAnswer is a plain number string; correctAnswerUnit is a short plural unit ("meters", "miles") and is omitted for years and plain counts.
 - ordering: orderingItems listed IN the correct order, orderingCorrectOrder [1..n], orderingDirection like "tallest to shortest", orderingItemValues the numeric value of each item in the same order.
 Pick a fitting category (Geography, Sports, Politics, Science, History, Entertainment, Arts & Literature, Food & Drink, Technology, General Knowledge, or a short custom one).
 Only use facts you are confident are correct. Reply with JSON only:
@@ -58,6 +58,7 @@ export async function buildFromSeed(seed: Seed, topic: string): Promise<Workshop
   const raw = json(await ask(BUILD_SYSTEM, JSON.stringify({ topic, idea: seed.prompt, format: seed.format, angle: seed.angle }), 700)) as WorkshopVariation;
   const checked = await enforceOrderingValidation({ type: "questions", variations: [{ ...raw, answerFormat: seed.format }] });
   const built = checked.variations?.[0];
+  if (built?.answerFormat === "price_is_right" && /^years?$/i.test(built.correctAnswerUnit?.trim() ?? "")) built.correctAnswerUnit = undefined;
   if (!built) throw new Error("That idea didn't make a playable question");
   return built;
 }

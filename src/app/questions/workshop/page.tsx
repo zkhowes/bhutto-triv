@@ -1,702 +1,300 @@
 "use client";
-import { matchingReviewReceipt } from "@/lib/draft-review-client";
 
 import { useSession } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useState, useEffect, useCallback, Suspense } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 import NavBar from "@/components/layout/NavBar";
-import QuestionPreviewCard from "@/components/question/QuestionPreviewCard";
-import WorkshopEditor, { type WorkshopDraft } from "@/components/question/WorkshopEditor";
+import FormatGlyph from "@/components/brand/FormatGlyph";
 import Avatar from "@/components/ui/Avatar";
-import StarRating from "@/components/ui/StarRating";
-import type { WorkshopVariation } from "@/lib/ai";
+import Brainstorm from "@/components/question/compose/Brainstorm";
+import WriteSteps from "@/components/question/compose/WriteSteps";
+import Preview from "@/components/question/compose/Preview";
+import { StageHeader, StartTile, PenGlyph, SparkGlyph } from "@/components/question/compose/Tiles";
+import { fromSavedDraft, payloadOf, type ComposedQuestion, type SavedDraft } from "@/components/question/compose/types";
+import { matchingReviewReceipt } from "@/lib/draft-review-client";
 import { useRequireProfile } from "@/hooks/useRequireProfile";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-interface Draft {
-  id: string;
-  category: string | null;
-  questionText: string | null;
-  answerFormat: string | null;
-  optionA: string | null;
-  optionB: string | null;
-  optionC: string | null;
-  optionD: string | null;
-  correctOption: string | null;
-  correctAnswer: string | null;
-  correctAnswerUnit: string | null;
-  imageUrl: string | null;
-  imageSource: string | null;
-  imageAttribution: string | null;
-  acceptableAnswers: string | null;
-  orderingItems: string | null;
-  orderingCorrectOrder: string | null;
-  orderingDirection: string | null;
-  orderingItemValues: string | null;
-  useOnNextRound: boolean;
-  updatedAt: string;
-}
-
-interface PastPlayerResult {
-  name: string;
-  avatarUrl: string | null;
-  isCorrect: boolean | null;
-  isAbsent: boolean;
-  pointsWon: number;
-  selectedOption: string | null;
-  freeTextAnswer: string | null;
-  betAmount: number | null;
-  placement: number | null;
-  fastestLap: boolean;
-  gradedBy: string | null;
-  powerUpType: string | null;
-  powerUpCost: number;
-  cheatSeekerData: string | null;
-  questionRating: number | null;
-}
-
-interface PastQuestion {
+interface PlayedQuestion {
   roundId: string;
   roundNumber: number;
   gameNumber: number;
   seasonNumber: number;
   leagueName: string;
-  leagueId: string;
-  question: {
-    category: string;
-    questionText: string;
-    answerFormat: string;
-    correctOption: string | null;
-    correctAnswer: string | null;
-    optionA: string | null;
-    optionB: string | null;
-    optionC: string | null;
-    optionD: string | null;
-  };
-  avgRating: number | null;
-  successRate: number | null;
-  createdAt: string;
-  playerResults: PastPlayerResult[];
-  playedLeagues?: { id: string; name: string }[];
-  playedLeagueIds?: string[];
-  // Original Question id (when present we treat reuse as a replay link to this id).
+  question: SavedDraft & { id: string };
   questionId?: string;
+  successRate: number | null;
+  playerResults: { name: string; avatarUrl: string | null; isCorrect: boolean | null; isAbsent: boolean; pointsWon: number }[];
 }
 
-type BankFilter = "all" | "drafts" | "past";
+type Stage = "start" | "write" | "brainstorm" | "review";
+type Tab = "saved" | "played";
 
-// ─── Helper: convert draft to WorkshopVariation ──────────────────────────────
-
-function draftToVariation(draft: Draft): WorkshopDraft {
-  let acceptableAnswers: string[] = [];
-  if (draft.acceptableAnswers) {
-    try {
-      const arr = JSON.parse(draft.acceptableAnswers);
-      if (Array.isArray(arr)) acceptableAnswers = arr;
-    } catch {
-      // ignore
-    }
-  }
-  let orderingItems: string[] | undefined;
-  if (draft.orderingItems) {
-    try {
-      const arr = JSON.parse(draft.orderingItems);
-      if (Array.isArray(arr)) orderingItems = arr;
-    } catch { /* ignore */ }
-  }
-  let orderingCorrectOrder: number[] | undefined;
-  if (draft.orderingCorrectOrder) {
-    try {
-      const arr = JSON.parse(draft.orderingCorrectOrder);
-      if (Array.isArray(arr)) orderingCorrectOrder = arr;
-    } catch { /* ignore */ }
-  }
-  let orderingItemValues: Array<string | number | null> | undefined;
-  if (draft.orderingItemValues) {
-    try {
-      const arr = JSON.parse(draft.orderingItemValues);
-      if (Array.isArray(arr)) orderingItemValues = arr;
-    } catch { /* ignore */ }
-  }
-
-  return {
-    category: draft.category || "General Knowledge",
-    questionText: draft.questionText || "",
-    answerFormat: (draft.answerFormat as WorkshopVariation["answerFormat"]) || "multiple_choice",
-    optionA: draft.optionA || undefined,
-    optionB: draft.optionB || undefined,
-    optionC: draft.optionC || undefined,
-    optionD: draft.optionD || undefined,
-    correctOption: draft.correctOption || undefined,
-    correctAnswer: draft.correctAnswer || undefined,
-    correctAnswerUnit: draft.correctAnswerUnit || undefined,
-    imageUrl: draft.imageUrl || undefined,
-    imageSource: draft.imageSource || undefined,
-    imageAttribution: draft.imageAttribution || undefined,
-    acceptableAnswers,
-    orderingItems,
-    orderingCorrectOrder,
-    orderingDirection: draft.orderingDirection || undefined,
-    orderingItemValues,
-    difficulty: "medium",
-    hook: "",
-  };
+function imageOf(q: ComposedQuestion) {
+  return q.imageUrl ? { imageUrl: q.imageUrl, imageSource: q.imageSource, imageAttribution: q.imageAttribution } : {};
 }
 
-// ─── Main page ────────────────────────────────────────────────────────────────
-
-export default function WorkshopPage() {
-  return (
-    <Suspense fallback={<div className="min-h-screen"><NavBar /></div>}>
-      <WorkshopPageInner />
-    </Suspense>
-  );
-}
-
-function WorkshopPageInner() {
+/** Between turns: make questions and keep a library to ask from. */
+export default function QuestionsPage() {
   useRequireProfile();
-  const { data: session, status } = useSession();
+  const { status } = useSession();
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const [stage, setStage] = useState<Stage>("start");
+  const [brainstormOpened, setBrainstormOpened] = useState(false);
+  const [made, setMade] = useState<{ q: ComposedQuestion; from: "write" | "brainstorm" } | null>(null);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
 
-  // League context for "Use in this league" handoff back to the at-bat submission.
-  const ctxLeagueId = searchParams.get("leagueId");
-  const ctxRoundId = searchParams.get("roundId");
-  const ctxReturnTo = searchParams.get("returnTo");
-  const inSubmissionContext = ctxReturnTo === "submit" && !!ctxLeagueId && !!ctxRoundId;
+  const [tab, setTab] = useState<Tab>("saved");
+  const [saved, setSaved] = useState<SavedDraft[] | null>(null);
+  const [played, setPlayed] = useState<PlayedQuestion[] | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
 
-  const [savedFeedback, setSavedFeedback] = useState(false);
+  useEffect(() => { if (status === "unauthenticated") router.push("/"); }, [status, router]);
 
-  // Bank state
-  const [drafts, setDrafts] = useState<Draft[]>([]);
-  const [draftsLoading, setDraftsLoading] = useState(true);
-  const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
-  const [deletingDraftId, setDeletingDraftId] = useState<string | null>(null);
-
-  // Past questions state
-  const [pastQuestions, setPastQuestions] = useState<PastQuestion[]>([]);
-  const [pastLoading, setPastLoading] = useState(true);
-  const [expandedPastId, setExpandedPastId] = useState<string | null>(null);
-  const [savingPastId, setSavingPastId] = useState<string | null>(null);
-
-  // Filter state
-  const [bankFilter, setBankFilter] = useState<BankFilter>("all");
-
-  useEffect(() => {
-    if (status === "unauthenticated") router.push("/");
-  }, [status, router]);
-
-  const loadDrafts = useCallback(async () => {
-    try {
-      const r = await fetch("/api/questions/drafts");
-      const data = await r.json();
-      setDrafts(Array.isArray(data) ? data : []);
-    } finally {
-      setDraftsLoading(false);
-    }
+  const loadSaved = useCallback(async () => {
+    const list = await fetch("/api/questions/drafts").then(r => r.json()).catch(() => []);
+    setSaved(Array.isArray(list) ? list : []);
   }, []);
-
-  const loadPastQuestions = useCallback(async () => {
-    try {
-      const url = ctxLeagueId
-        ? `/api/questions/history?excludeLeagueId=${encodeURIComponent(ctxLeagueId)}`
-        : "/api/questions/history";
-      const r = await fetch(url);
-      const data = await r.json();
-      setPastQuestions(Array.isArray(data.history) ? data.history : []);
-    } finally {
-      setPastLoading(false);
-    }
-  }, [ctxLeagueId]);
-
   useEffect(() => {
-    if (session?.user) {
-      loadDrafts();
-      loadPastQuestions();
-    }
-  }, [session, loadDrafts, loadPastQuestions]);
+    if (status !== "authenticated") return;
+    void loadSaved();
+    fetch("/api/questions/history").then(r => r.json()).then(d => setPlayed(Array.isArray(d.history) ? d.history : [])).catch(() => setPlayed([]));
+  }, [status, loadSaved]);
 
-  // ── Bank actions ───────────────────────────────────────────────────────────
+  async function post(body: Record<string, unknown>) {
+    const res = await fetch("/api/questions/drafts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Couldn't save it. Try again.");
+  }
 
-  const toggleAutoSubmit = async (id: string, current: boolean) => {
-    const res = await fetch("/api/questions/drafts", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, useOnNextRound: !current }),
-    });
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      alert(data.error || "Could not update auto-submit.");
-      return;
-    }
-    setDrafts((prev) =>
-      prev.map((d) => (d.id === id ? { ...d, useOnNextRound: !current } : d))
-    );
-  };
-
-  const deleteDraft = async (id: string) => {
-    setDeletingDraftId(id);
-    await fetch(`/api/questions/drafts?id=${id}`, { method: "DELETE" });
-    setDrafts((prev) => prev.filter((d) => d.id !== id));
-    if (editingDraftId === id) {
-      setEditingDraftId(null);
-    }
-    setDeletingDraftId(null);
-  };
-
-  const saveEditedDraft = async (draft: Draft, question: WorkshopDraft) => {
-    const res = await fetch("/api/questions/drafts", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...question, reviewReceipt: matchingReviewReceipt(question), id: draft.id, useOnNextRound: draft.useOnNextRound }),
-    });
-    if (!res.ok) throw new Error((await res.json()).error || "Could not save draft.");
-    await loadDrafts();
-    setEditingDraftId(null);
-  };
-
-  // ── Past question actions ──────────────────────────────────────────────────
-
-  const savePastToBank = async (pq: PastQuestion) => {
-    setSavingPastId(pq.roundId);
+  async function saveMade() {
+    if (!made) return;
+    setBusy("made");
+    setError("");
     try {
-      const body: Record<string, unknown> = {
-        category: pq.question.category,
-        questionText: pq.question.questionText,
-        answerFormat: pq.question.answerFormat,
-      };
-      if (pq.question.answerFormat === "multiple_choice") {
-        body.optionA = pq.question.optionA;
-        body.optionB = pq.question.optionB;
-        body.optionC = pq.question.optionC;
-        body.optionD = pq.question.optionD;
-        body.correctOption = pq.question.correctOption;
-      } else {
-        body.correctAnswer = pq.question.correctAnswer;
-      }
-      if (pq.questionId) {
-        body.isReplay = true;
-        body.originalQuestionId = pq.questionId;
-      }
-
-      await fetch("/api/questions/drafts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      await loadDrafts();
+      const body = payloadOf(made.q);
+      await post({ ...body, ...imageOf(made.q), reviewReceipt: matchingReviewReceipt(body) });
+      await loadSaved();
+      setMade(null);
+      setStage("start");
+      setTab("saved");
+      setNotice("Saved to your library");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't save it. Try again.");
     } finally {
-      setSavingPastId(null);
+      setBusy(null);
     }
-  };
+  }
 
-  // Create a draft and hand off to the at-bat submission UX (load via localStorage signal).
-  const handoffToSubmission = async (
-    payload: Record<string, unknown>,
-    targetRoundId: string
-  ) => {
-    const res = await fetch("/api/questions/drafts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      alert(data.error || "Could not create draft.");
+  async function update(d: SavedDraft, patch: Record<string, unknown>) {
+    setBusy(d.id);
+    setError("");
+    try {
+      const res = await fetch("/api/questions/drafts", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: d.id, ...patch }) });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Couldn't update it.");
+      await loadSaved();
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't update it.");
       return false;
-    }
-    const draft = await res.json();
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(`bwiz:loadDraft:${targetRoundId}`, draft.id);
-    }
-    router.push(`/rounds/${targetRoundId}`);
-    return true;
-  };
-
-  const handoffPastToSubmission = async (pq: PastQuestion) => {
-    if (!ctxRoundId) return;
-    setSavingPastId(pq.roundId);
-    try {
-      const body: Record<string, unknown> = {
-        category: pq.question.category,
-        questionText: pq.question.questionText,
-        answerFormat: pq.question.answerFormat,
-      };
-      if (pq.question.answerFormat === "multiple_choice") {
-        body.optionA = pq.question.optionA;
-        body.optionB = pq.question.optionB;
-        body.optionC = pq.question.optionC;
-        body.optionD = pq.question.optionD;
-        body.correctOption = pq.question.correctOption;
-      } else {
-        body.correctAnswer = pq.question.correctAnswer;
-      }
-      if (pq.questionId) {
-        body.isReplay = true;
-        body.originalQuestionId = pq.questionId;
-      }
-      await handoffToSubmission(body, ctxRoundId);
     } finally {
-      setSavingPastId(null);
+      setBusy(null);
     }
-  };
+  }
 
-  const saveWorkshopQuestion = async (question: WorkshopDraft) => {
-    const reviewed = { ...question, reviewReceipt: matchingReviewReceipt(question) };
-    if (inSubmissionContext && ctxRoundId) {
-      if (!await handoffToSubmission(reviewed, ctxRoundId)) throw new Error("Could not open the draft in your round.");
-      return;
+  async function remove(d: SavedDraft) {
+    setBusy(d.id);
+    await fetch(`/api/questions/drafts?id=${d.id}`, { method: "DELETE" });
+    setSaved(prev => prev?.filter(x => x.id !== d.id) ?? null);
+    setOpen(null);
+    setBusy(null);
+  }
+
+  async function keepPlayed(p: PlayedQuestion, q: ComposedQuestion) {
+    setBusy(p.roundId);
+    setError("");
+    try {
+      await post({ ...payloadOf(q), ...imageOf(q), isReplay: true, originalQuestionId: p.questionId ?? p.question.id });
+      await loadSaved();
+      setNotice("Saved to your library");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't save it.");
+    } finally {
+      setBusy(null);
     }
-    const res = await fetch("/api/questions/drafts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(reviewed),
-    });
-    if (!res.ok) throw new Error((await res.json()).error || "Could not save draft.");
-    await loadDrafts();
-    setSavedFeedback(true);
-  };
+  }
 
-  const getOptionText = (q: PastQuestion["question"], key: string | null): string => {
-    if (!key) return "";
-    const map: Record<string, string | null> = {
-      A: q.optionA,
-      B: q.optionB,
-      C: q.optionC,
-      D: q.optionD,
-    };
-    return map[key] || key;
-  };
-
-  // ── Render ─────────────────────────────────────────────────────────────────
-
-  const bankLoading = draftsLoading || pastLoading;
-  const totalCount = drafts.length + pastQuestions.length;
+  const savedRows = (saved ?? []).map(d => ({ d, q: fromSavedDraft(d) }));
+  const queued = saved?.find(d => d.useOnNextRound);
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen pb-16">
       <NavBar />
-      <div className="max-w-3xl mx-auto px-4 py-6 space-y-10">
-        {inSubmissionContext && ctxRoundId && (
-          <div className="card p-3 flex items-center justify-between gap-3 bg-[#120f26] border border-[#574b8a]">
-            <p className="text-sm text-[#b9b1d3]">
-              Workshopping a question for the current round.
-            </p>
-            <button
-              onClick={() => router.push(`/rounds/${ctxRoundId}`)}
-              className="text-xs text-[#7fb2ff] hover:text-white font-medium"
-            >
-              ← Back to submission
-            </button>
-          </div>
-        )}
+      <main className="max-w-2xl mx-auto px-4 py-6 space-y-8">
+        <header>
+          <h1 className="font-display text-4xl text-[var(--snow)]">Questions</h1>
+          <p className="text-[var(--mist)] mt-1">Make questions between turns. Your library is there when it&apos;s your turn to ask.</p>
+        </header>
 
-        {/* ── Workshop ── */}
-        <section>
-          <div className="mb-1">
-            <h1 className="text-xl font-bold text-white">
-              Question Workshop
-            </h1>
-          </div>
-          <WorkshopEditor actionLabel={inSubmissionContext ? "Use in this round" : "Add to Bank"}
-            onUse={saveWorkshopQuestion} />
-          {savedFeedback && <p className="mt-2 text-sm text-emerald-400" role="status">Question added to your bank.</p>}
-        </section>
-
-        {/* ── Question Bank ── */}
-        <section>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-lg font-bold text-white">Question Bank</h2>
-              <p className="text-sm text-[#b9b1d3]">
-                Saved questions and past rounds
-              </p>
-            </div>
-            {!bankLoading && totalCount > 0 && (
-              <span className="text-sm text-[#8a82a8]">
-                {totalCount} question{totalCount !== 1 ? "s" : ""}
-              </span>
-            )}
-          </div>
-
-          {/* Filter tabs */}
-          {!bankLoading && totalCount > 0 && (
-            <div className="flex gap-2 mb-4">
-              {(["all", "drafts", "past"] as BankFilter[]).map((f) => (
-                <button
-                  key={f}
-                  onClick={() => setBankFilter(f)}
-                  className={`text-xs px-3 py-1.5 rounded-full transition-all ${
-                    bankFilter === f
-                      ? "bg-[#f2a33a]/20 text-[#f2a33a] font-bold"
-                      : "bg-[#3a3163] text-[#b9b1d3] hover:text-white"
-                  }`}
-                >
-                  {f === "all" ? "All" : f === "drafts" ? `Drafts (${drafts.length})` : `Past (${pastQuestions.length})`}
-                </button>
-              ))}
+        <section className="card p-5" aria-label="Make a question">
+          {stage === "start" && (
+            <div className="rise-in grid gap-3">
+              {notice && <p role="status" className="pop-in text-emerald-300 font-semibold">{notice}</p>}
+              <StartTile title="Write your own" detail="Choose a format, then fill it in one step at a time" glyph={<PenGlyph />}
+                onClick={() => { setNotice(""); setMade(null); setStage("write"); }} />
+              <StartTile title="Brainstorm with AI" detail="Name a topic and pick from three ideas" glyph={<SparkGlyph />}
+                onClick={() => { setNotice(""); setBrainstormOpened(true); setStage("brainstorm"); }} />
             </div>
           )}
+          {stage === "write" && (
+            <div className="rise-in">
+              <StageHeader title="Write your own" />
+              <WriteSteps initial={made?.q} onExit={() => setStage("start")} onDone={q => { setMade({ q, from: "write" }); setStage("review"); }} />
+            </div>
+          )}
+          {brainstormOpened && (
+            <div hidden={stage !== "brainstorm"}>
+              <StageHeader title="Brainstorm" onBack={() => setStage("start")} />
+              <Brainstorm onUse={q => { setMade({ q, from: "brainstorm" }); setStage("review"); }} />
+            </div>
+          )}
+          {stage === "review" && made && (
+            <div className="rise-in">
+              <StageHeader title="Keep this one?" onBack={() => setStage(made.from)} backLabel={made.from === "brainstorm" ? "Back to ideas" : "Back"} />
+              <Preview q={made.q} />
+              {error && <p role="alert" className="mt-3 text-red-300 text-sm bg-red-500/10 rounded-xl p-3">{error}</p>}
+              <button type="button" className="btn-primary w-full text-lg mt-4" disabled={busy === "made"} onClick={saveMade}>
+                {busy === "made" ? "Saving" : "Save to library"}
+              </button>
+              <button type="button" className="min-h-11 text-sm text-[var(--mist)] underline mt-2" onClick={() => setStage("write")}>Edit it</button>
+            </div>
+          )}
+        </section>
 
-          {bankLoading ? (
-            <div className="card p-8 text-center animate-pulse text-[#f2a33a]">
-              Loading...
-            </div>
-          ) : totalCount === 0 ? (
-            <div className="card p-8 text-center text-[#8a82a8]">
-              <p>No saved questions yet. Use the workshop above to create some!</p>
-            </div>
+        <section aria-label="Library">
+          <div role="tablist" aria-label="Library" className="flex gap-2 mb-4">
+            {(["saved", "played"] as Tab[]).map(t => {
+              const n = t === "saved" ? saved?.length : played?.length;
+              return (
+                <button key={t} role="tab" aria-selected={tab === t} type="button" onClick={() => { setTab(t); setOpen(null); }}
+                  className={`min-h-11 px-4 rounded-full font-semibold transition-colors ${tab === t ? "bg-[var(--saffron)] text-[#1b1530]" : "border border-[#3a3163] text-[var(--mist)] hover:text-[var(--snow)]"}`}>
+                  {t === "saved" ? "Saved" : "Played"}{n ? ` ${n}` : ""}
+                </button>
+              );
+            })}
+          </div>
+          {queued && tab === "saved" && (
+            <p className="text-sm text-[var(--mist)] mb-3">One question is set to ask itself when your turn comes up.</p>
+          )}
+          {error && stage !== "review" && <p role="alert" className="mb-3 text-red-300 text-sm bg-red-500/10 rounded-xl p-3">{error}</p>}
+
+          {tab === "saved" && (saved === null ? <Loading /> : savedRows.length === 0 ? (
+            <p className="text-[var(--mist)]">Nothing saved yet. Write or brainstorm one above.</p>
           ) : (
-            <div className="space-y-3">
-              {/* Draft questions */}
-              {(bankFilter === "all" || bankFilter === "drafts") && drafts.map((draft) => {
-                const isEditing = editingDraftId === draft.id;
+            <ul className="grid gap-2">
+              {savedRows.map(({ d, q }) => (
+                <li key={d.id}>
+                  <Row id={d.id} open={open} setOpen={setOpen} format={d.answerFormat} category={d.category} text={d.questionText}
+                    badge={d.useOnNextRound ? "Next turn" : undefined} previewed={!!q && editing !== d.id} />
+                  {open === d.id && (
+                    <div className="rise-in mt-2 mb-3 grid gap-3">
+                      {editing === d.id && q ? (
+                        <div className="card p-4">
+                          <WriteSteps initial={q} onExit={() => setEditing(null)} onDone={async next => {
+                            const body = payloadOf(next);
+                            if (await update(d, { ...body, ...imageOf(next), reviewReceipt: matchingReviewReceipt(body) })) setEditing(null);
+                          }} />
+                        </div>
+                      ) : (
+                        <>
+                          {q ? <Preview q={q} /> : <p className="text-[var(--mist)] text-sm">This one is unfinished. Delete it or write it again.</p>}
+                          <div className="flex flex-wrap gap-2">
+                            {q && <button type="button" className="btn-secondary !py-2" onClick={() => setEditing(d.id)}>Edit</button>}
+                            {q && (
+                              <button type="button" className="btn-secondary !py-2" disabled={busy === d.id} aria-pressed={!!d.useOnNextRound}
+                                onClick={() => update(d, { useOnNextRound: !d.useOnNextRound })}>
+                                {d.useOnNextRound ? "Don't ask automatically" : "Ask on my next turn"}
+                              </button>
+                            )}
+                            <button type="button" className="min-h-11 px-3 text-red-300 hover:text-red-200" disabled={busy === d.id} onClick={() => remove(d)}>Delete</button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ))}
 
+          {tab === "played" && (played === null ? <Loading /> : played.length === 0 ? (
+            <p className="text-[var(--mist)]">Questions you ask in a game show up here with how everyone did.</p>
+          ) : (
+            <ul className="grid gap-2">
+              {played.map(p => {
+                const q = fromSavedDraft(p.question);
                 return (
-                  <div key={draft.id} className="space-y-3">
-                    {/* Card preview */}
-                    <div className="relative">
-                      <QuestionPreviewCard
-                        category={draft.category || "General Knowledge"}
-                        questionText={draft.questionText || "Untitled draft"}
-                        answerFormat={
-                          (draft.answerFormat as WorkshopVariation["answerFormat"]) ||
-                          "multiple_choice"
-                        }
-                        optionA={draft.optionA || undefined}
-                        optionB={draft.optionB || undefined}
-                        optionC={draft.optionC || undefined}
-                        optionD={draft.optionD || undefined}
-                        correctOption={draft.correctOption || undefined}
-                        correctAnswer={draft.correctAnswer || undefined}
-                        orderingItems={draft.orderingItems ? (() => { try { return JSON.parse(draft.orderingItems!); } catch { return undefined; } })() : undefined}
-                        orderingDirection={draft.orderingDirection || undefined}
-                        orderingItemValues={draft.orderingItemValues ? (() => { try { const a = JSON.parse(draft.orderingItemValues!); return Array.isArray(a) ? a : undefined; } catch { return undefined; } })() : undefined}
-                        difficulty="medium"
-                        hook=""
-                        compact
-                      />
-
-                      {/* Overlay badges and actions */}
-                      <div className="absolute top-3 right-3 flex items-center gap-1.5">
-                        {draft.useOnNextRound && (
-                          <span className="text-xs px-1.5 py-0.5 rounded-full bg-[#f2a33a]/20 text-[#f2a33a]">
-                            Auto ON
-                          </span>
+                  <li key={p.roundId}>
+                    <Row id={p.roundId} open={open} setOpen={setOpen} format={p.question.answerFormat} category={p.question.category} text={p.question.questionText} previewed={!!q}
+                      meta={`${p.leagueName}, season ${p.seasonNumber} game ${p.gameNumber}${p.successRate != null ? `. ${Math.round(p.successRate * 100)}% got it` : ""}`} />
+                    {open === p.roundId && (
+                      <div className="rise-in mt-2 mb-3 grid gap-3">
+                        {q && <Preview q={q} />}
+                        <ul className="grid gap-1" aria-label="How everyone did">
+                          {p.playerResults.map((r, i) => (
+                            <li key={i} className="flex items-center gap-2 text-sm">
+                              <Avatar src={r.avatarUrl} name={r.name} size="sm" />
+                              <span className="flex-1 text-[var(--snow)]">{r.name}</span>
+                              <span className={r.isAbsent ? "text-[var(--haze)]" : r.isCorrect ? "text-emerald-300" : "text-red-300"}>
+                                {r.isAbsent ? "Sat out" : `${r.pointsWon > 0 ? "+" : ""}${r.pointsWon}`}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                        {q && (
+                          <button type="button" className="btn-secondary !py-2 w-fit" disabled={busy === p.roundId} onClick={() => keepPlayed(p, q)}>
+                            {busy === p.roundId ? "Saving" : "Save to library to ask again"}
+                          </button>
                         )}
-                      </div>
-                    </div>
-
-                    {/* Action buttons */}
-                    <div className="flex gap-2 px-1">
-                      <button
-                        onClick={() => toggleAutoSubmit(draft.id, draft.useOnNextRound)}
-                        className={`text-xs px-2 py-1 rounded transition-all ${
-                          draft.useOnNextRound
-                            ? "bg-[#f2a33a]/20 text-[#f2a33a]"
-                            : "bg-[#3a3163] text-[#b9b1d3] hover:text-white"
-                        }`}
-                      >
-                        {draft.useOnNextRound ? "Auto ON" : "Auto"}
-                      </button>
-                      <button
-                        onClick={() =>
-                          isEditing
-                            ? setEditingDraftId(null)
-                            : setEditingDraftId(draft.id)
-                        }
-                        className="text-xs px-2 py-1 rounded bg-[#3a3163] text-[#b9b1d3] hover:text-white"
-                      >
-                        {isEditing ? "Done" : "Edit"}
-                      </button>
-                      <button
-                        onClick={() => deleteDraft(draft.id)}
-                        disabled={deletingDraftId === draft.id}
-                        className="text-xs text-red-400 hover:text-red-300"
-                      >
-                        {deletingDraftId === draft.id ? "..." : "Delete"}
-                      </button>
-                    </div>
-
-                    {isEditing && (
-                      <div className="card p-4">
-                        <WorkshopEditor initialDraft={draftToVariation(draft)} actionLabel="Save draft"
-                          onUse={question => saveEditedDraft(draft, question)} />
                       </div>
                     )}
-                  </div>
+                  </li>
                 );
               })}
-
-              {/* Past questions */}
-              {(bankFilter === "all" || bankFilter === "past") && pastQuestions.map((pq) => {
-                const isExpanded = expandedPastId === pq.roundId;
-
-                return (
-                  <div key={pq.roundId} className="space-y-2">
-                    <div className="card p-4">
-                      {/* Header badges */}
-                      <div className="flex items-center gap-2 mb-2 flex-wrap">
-                        <span className="text-xs px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-400 font-bold uppercase">
-                          Past
-                        </span>
-                        <span className="text-xs text-[#8a82a8]">
-                          {pq.leagueName} &middot; S{pq.seasonNumber}G{pq.gameNumber}R{pq.roundNumber}
-                        </span>
-                        {pq.playedLeagues && pq.playedLeagues.length > 1 && (
-                          <span className="text-xs text-[#8a82a8]">
-                            Played in: {pq.playedLeagues.map((l) => l.name).join(", ")}
-                          </span>
-                        )}
-                        {pq.avgRating != null && (
-                          <span className="ml-auto flex items-center gap-1">
-                            <StarRating value={pq.avgRating} size="sm" />
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Question content */}
-                      <p className="text-xs text-[#b9b1d3] uppercase tracking-wider mb-0.5">
-                        {pq.question.category}
-                      </p>
-                      <p className="text-white text-sm font-medium mb-2">
-                        {pq.question.questionText}
-                      </p>
-
-                      {/* MC options if applicable */}
-                      {pq.question.answerFormat === "multiple_choice" && (
-                        <div className="space-y-1 mb-2">
-                          {(["A", "B", "C", "D"] as const).map((opt) => {
-                            const text = pq.question[`option${opt}` as keyof typeof pq.question];
-                            if (!text) return null;
-                            const isCorrect = pq.question.correctOption === opt;
-                            return (
-                              <div
-                                key={opt}
-                                className={`text-xs px-2 py-1 rounded ${
-                                  isCorrect
-                                    ? "bg-emerald-500/10 text-emerald-400"
-                                    : "text-[#b9b1d3]"
-                                }`}
-                              >
-                                {opt}. {text} {isCorrect && "  ✓"}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      {/* Correct answer for non-MC */}
-                      {pq.question.answerFormat !== "multiple_choice" && pq.question.correctAnswer && (
-                        <p className="text-xs text-emerald-400 mb-2">
-                          Answer: {pq.question.correctAnswer}
-                        </p>
-                      )}
-
-                      {/* Stats + actions row */}
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3 text-xs text-[#8a82a8]">
-                          {pq.successRate != null && (
-                            <span>{Math.round(pq.successRate * 100)}% correct</span>
-                          )}
-                          <span>{pq.playerResults.length} players</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          {inSubmissionContext ? (
-                            <button
-                              onClick={() => handoffPastToSubmission(pq)}
-                              disabled={savingPastId === pq.roundId}
-                              className="btn-primary text-xs px-3 py-1"
-                            >
-                              {savingPastId === pq.roundId ? "Loading..." : "Use in this league"}
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => savePastToBank(pq)}
-                              disabled={savingPastId === pq.roundId}
-                              className="text-xs px-2 py-1 rounded bg-[#3a3163] text-[#b9b1d3] hover:text-white transition-colors"
-                            >
-                              {savingPastId === pq.roundId ? "Saving..." : "Save to Bank"}
-                            </button>
-                          )}
-                          <button
-                            onClick={() => setExpandedPastId(isExpanded ? null : pq.roundId)}
-                            className="text-xs px-2 py-1 rounded bg-[#3a3163] text-[#b9b1d3] hover:text-white transition-colors"
-                          >
-                            {isExpanded ? "Hide Answers" : "Player Answers"}
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Expanded player answers */}
-                      {isExpanded && (
-                        <div className="mt-3 pt-3 border-t border-[#3a3163] space-y-2">
-                          {[...pq.playerResults]
-                            .sort((a, b) => (a.placement || 999) - (b.placement || 999))
-                            .map((pr, i) => (
-                              <div
-                                key={i}
-                                className={`rounded-lg p-2 border text-xs ${
-                                  pr.isAbsent
-                                    ? "border-gray-500/30 bg-gray-500/5"
-                                    : pr.isCorrect
-                                      ? "border-emerald-500/30 bg-emerald-500/5"
-                                      : "border-red-500/30 bg-red-500/5"
-                                }`}
-                              >
-                                <div className="flex items-center justify-between">
-                                  <div className="flex items-center gap-2">
-                                    <Avatar src={pr.avatarUrl} name={pr.name} size="sm" />
-                                    <span className="text-white font-medium">{pr.name}</span>
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    <span
-                                      className={`font-bold ${
-                                        pr.pointsWon > 0
-                                          ? "text-emerald-400"
-                                          : pr.pointsWon < 0
-                                            ? "text-red-400"
-                                            : "text-[#8a82a8]"
-                                      }`}
-                                    >
-                                      {pr.pointsWon > 0 ? "+" : ""}{pr.pointsWon}
-                                    </span>
-                                    {pr.isAbsent ? (
-                                      <span className="text-gray-400">Absent</span>
-                                    ) : pr.isCorrect ? (
-                                      <span className="text-emerald-400">&#10003;</span>
-                                    ) : (
-                                      <span className="text-red-400">&#10007;</span>
-                                    )}
-                                  </div>
-                                </div>
-                                {!pr.isAbsent && (
-                                  <p className="text-[#b9b1d3] mt-1 truncate">
-                                    {pq.question.answerFormat === "multiple_choice" && pr.selectedOption
-                                      ? `${pr.selectedOption}. ${getOptionText(pq.question, pr.selectedOption)}`
-                                      : pr.freeTextAnswer || "(no answer)"}
-                                    {pr.betAmount != null && (
-                                      <span className="text-[#8a82a8] ml-2">Bet: {pr.betAmount}</span>
-                                    )}
-                                    {pr.fastestLap && (
-                                      <span className="text-purple-400 ml-1">Top winning wager</span>
-                                    )}
-                                  </p>
-                                )}
-                              </div>
-                            ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+            </ul>
+          ))}
         </section>
-      </div>
-
+      </main>
     </div>
   );
+}
+
+function Row({ id, open, setOpen, format, category, text, meta, badge, previewed }: {
+  id: string; open: string | null; setOpen: (id: string | null) => void;
+  format: string | null; category: string | null; text: string | null; meta?: string; badge?: string;
+  /** The open row hands the question over to the preview below it. */
+  previewed?: boolean;
+}) {
+  const isOpen = open === id;
+  const showText = !(isOpen && previewed);
+  return (
+    <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : id)}
+      className={`w-full text-left flex gap-3 rounded-2xl border p-3 transition-colors ${isOpen ? "border-[var(--saffron)] bg-[#f2a33a0d]" : "border-[#3a3163] bg-[var(--well)] hover:border-[#5b4f8a]"}`}>
+      <FormatGlyph format={format} className="w-6 h-6 shrink-0 mt-0.5" />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2">
+          <span className="text-sm text-[var(--saffron)]">{category || "No category"}</span>
+          {badge && <span className="text-xs rounded-full bg-[var(--maroon)] text-[var(--snow)] px-2 py-0.5">{badge}</span>}
+        </span>
+        {showText ? <span className="block text-[var(--snow)] line-clamp-2">{text || "Untitled"}</span>
+          : <span className="sr-only">{text}</span>}
+        {meta && <span className="block text-sm text-[var(--haze)] mt-0.5">{meta}</span>}
+      </span>
+    </button>
+  );
+}
+
+function Loading() {
+  return <div className="flex items-center gap-3 text-[var(--mist)]"><span className="thinking-flags" aria-hidden="true"><i /><i /><i /></span>Loading</div>;
 }
