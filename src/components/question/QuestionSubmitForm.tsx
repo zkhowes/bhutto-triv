@@ -423,6 +423,7 @@ export default function QuestionSubmitForm({
       optionD: draft.optionD || undefined,
       correctOption: draft.correctOption || undefined,
       correctAnswer: draft.correctAnswer || undefined,
+      correctAnswerUnit: draft.correctAnswerUnit || undefined,
       orderingItems,
       orderingDirection: draft.orderingDirection || undefined,
       orderingItemValues: orderingValues,
@@ -565,6 +566,12 @@ export default function QuestionSubmitForm({
               orderingItem1={orderingItem1}
               orderingItem2={orderingItem2}
               orderingItem3={orderingItem3}
+              orderingItem4={orderingItem4}
+              orderingValues={[orderingValue1, orderingValue2, orderingValue3, orderingValue4]}
+              correctAnswerUnit={correctAnswerUnit}
+              imageUrl={imageUrl}
+              imageSource={imageSource}
+              imageAttribution={imageAttribution}
               orderingDirection={orderingDirection}
               open={assistOpen}
               onOpenChange={setAssistOpen}
