@@ -2,10 +2,11 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { WorkshopTurn } from "./workshop-context";
 import { coversClaim, encyclopediaEvidence, FACT_SOURCES, publisherEvidence, quantitiesAgree, trustedPublisher, type FactEvidence } from "./fact-sources";
 import { classifyOrderingDirection } from "./scoring";
+import { aiFixturesEnabled, fixtureWorkshopReply } from "./ai-fixtures";
 
 let client: Anthropic | null = null;
 
-function getClient(): Anthropic {
+export function getClient(): Anthropic {
   if (!client) {
     client = new Anthropic({
       apiKey: process.env.ANTHROPIC_API_KEY || "",
@@ -187,6 +188,7 @@ async function workshopReply(
   request: string,
   task: string
 ): Promise<WorkshopResponse> {
+  if (aiFixturesEnabled()) return fixtureWorkshopReply(request);
   if (!process.env.ANTHROPIC_API_KEY) throw new Error("Workshop unavailable");
   const response = await getClient().messages.create({
     model: "claude-haiku-4-5-20251001",
@@ -354,7 +356,7 @@ Return EXACTLY ONE corrected variation as JSON (not wrapped in {"variations": [.
  * validate ordering ones, attempt one repair pass, drop on second failure.
  * Mutates the response in place. Logs how many variations were dropped.
  */
-async function enforceOrderingValidation(resp: WorkshopResponse): Promise<WorkshopResponse> {
+export async function enforceOrderingValidation(resp: WorkshopResponse): Promise<WorkshopResponse> {
   if (resp.type !== "questions" || !Array.isArray(resp.variations)) return resp;
   const kept: WorkshopVariation[] = [];
   let dropped = 0;

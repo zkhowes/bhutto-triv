@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import QuestionSubmitForm from "@/components/question/QuestionSubmitForm";
+import QuestionComposer from "@/components/question/compose/QuestionComposer";
 import BettingInterface from "@/components/game/BettingInterface";
 import AnswerInterface from "@/components/game/AnswerInterface";
 import GradingInterface from "@/components/game/GradingInterface";
@@ -448,7 +448,7 @@ export default function GuideControl(props: GuideControlProps) {
     return (
       <div className="mb-6">
         {inactivityTimer}
-        <QuestionSubmitForm
+        <QuestionComposer
           roundId={round.id}
           leaguePlayerId={myPlayerId}
           leagueId={leagueId}

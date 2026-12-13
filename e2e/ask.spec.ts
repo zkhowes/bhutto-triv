@@ -1,0 +1,115 @@
+import { test, expect, seedLeague, playerPage, prisma } from "./support";
+
+// The asker's turn, done the way a player does it: one tile, one flow, one question asked.
+
+async function askerPage(browser: Parameters<typeof playerPage>[0]) {
+  const s = await seedLeague(3);
+  const page = await playerPage(browser, s.author);
+  await page.goto(`/games/${s.gameId}`);
+  await expect(page.getByText("Your turn to ask")).toBeVisible();
+  return { s, page };
+}
+
+async function asked(roundId: string) {
+  const round = await prisma.round.findUniqueOrThrow({ where: { id: roundId }, include: { question: true } });
+  return round;
+}
+
+test("write your own closest guess, one step at a time @desktop", async ({ browser }) => {
+  const { s, page } = await askerPage(browser);
+  await page.screenshot({ path: `test-results/shots/${test.info().project.name}-ask-1-start.png`, fullPage: true, animations: "disabled" });
+  await page.getByRole("button", { name: /Write your own/ }).click();
+  await page.getByRole("button", { name: /Closest guess/ }).click();
+
+  const next = page.getByRole("button", { name: "Next" });
+  await expect(next).toBeDisabled();
+  await page.getByLabel("Ask it").fill("How tall is Jomolhari, in meters?");
+  await next.click();
+  await page.getByLabel("Answer", { exact: true }).fill("7326");
+  await page.getByLabel("Unit").fill("meters");
+  await page.screenshot({ path: `test-results/shots/${test.info().project.name}-ask-2-answer.png`, fullPage: true, animations: "disabled" });
+  await next.click();
+  await page.getByRole("radio", { name: "Geography" }).click();
+  await page.getByRole("button", { name: "Preview" }).click();
+
+  await expect(page.getByText("Ready to ask?")).toBeVisible();
+  await page.screenshot({ path: `test-results/shots/${test.info().project.name}-ask-3-preview.png`, fullPage: true, animations: "disabled" });
+  await page.getByRole("button", { name: "Ask this question" }).click();
+  await expect(page.getByText("Your question is live")).toBeVisible();
+
+  const round = await asked(s.roundId);
+  expect(round.status).toBe("question_submitted");
+  expect(round.question).toMatchObject({ answerFormat: "price_is_right", correctAnswer: "7326", correctAnswerUnit: "meters", category: "Geography" });
+});
+
+test("brainstorm: pick none, then build an ordering question from an idea @desktop", async ({ browser }) => {
+  const { s, page } = await askerPage(browser);
+  await page.getByRole("button", { name: /Brainstorm with AI/ }).click();
+  await page.getByRole("button", { name: "The Himalayas" }).click();
+
+  const ideas = page.getByRole("list", { name: "Ideas" });
+  await expect(ideas.last().getByRole("button")).toHaveCount(3);
+  await page.screenshot({ path: `test-results/shots/${test.info().project.name}-brainstorm-1-ideas.png`, fullPage: true, animations: "disabled" });
+  await page.getByRole("button", { name: "More obscure" }).click();
+  await expect(page.getByText("None of these. More obscure.")).toBeVisible();
+  await expect(ideas).toHaveCount(2);
+
+  await ideas.last().getByRole("button", { name: /Order the four highest peaks/ }).click();
+  await expect(page.getByText("Ready to ask?")).toBeVisible();
+  await expect(page.getByText("Everest")).toBeVisible();
+  await page.screenshot({ path: `test-results/shots/${test.info().project.name}-brainstorm-2-preview.png`, fullPage: true, animations: "disabled" });
+
+  // The conversation is still there to go back to.
+  await page.getByRole("button", { name: "Back to ideas" }).click();
+  await expect(ideas).toHaveCount(2);
+  await expect(ideas.last().getByRole("button", { name: /Order the four highest peaks/ })).toBeDisabled();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("button", { name: /Brainstorm with AI/ }).click();
+  await expect(ideas).toHaveCount(2);
+});
+
+test("brainstormed question can be asked as is", async ({ browser }) => {
+  const { s, page } = await askerPage(browser);
+  await page.getByRole("button", { name: /Brainstorm with AI/ }).click();
+  await page.getByLabel("Topic").fill("Bhutan");
+  await page.getByRole("button", { name: "Go" }).click();
+  await page.getByRole("list", { name: "Ideas" }).getByRole("button", { name: /Which country/ }).click();
+  await page.getByRole("button", { name: "Ask this question" }).click();
+  await expect(page.getByText("Your question is live")).toBeVisible();
+  const round = await asked(s.roundId);
+  expect(round.question).toMatchObject({ answerFormat: "multiple_choice", correctOption: "B" });
+});
+
+test("pick a saved question from the library", async ({ browser }) => {
+  const s = await seedLeague(3);
+  await prisma.questionDraft.create({ data: {
+    userId: s.author.userId, category: "History", answerFormat: "ordering",
+    questionText: "Order these Bhutanese kings by reign, earliest first",
+    orderingItems: JSON.stringify(["Jigme Wangchuck", "Ugyen Wangchuck", "Jigme Dorji Wangchuck"]),
+    orderingCorrectOrder: JSON.stringify([2, 1, 3]),
+    orderingItemValues: JSON.stringify([1926, 1907, 1952]),
+    orderingDirection: "earliest to latest",
+  } });
+  const page = await playerPage(browser, s.author);
+  await page.goto(`/games/${s.gameId}`);
+  await page.getByRole("button", { name: /Pick from your library/ }).click();
+  await page.getByRole("button", { name: /Bhutanese kings/ }).click();
+  await expect(page.getByText("Ready to ask?")).toBeVisible();
+  await page.getByRole("button", { name: "Ask this question" }).click();
+  await expect(page.getByText("Your question is live")).toBeVisible();
+  const round = await asked(s.roundId);
+  expect(JSON.parse(round.question!.orderingItems!)).toEqual(["Ugyen Wangchuck", "Jigme Wangchuck", "Jigme Dorji Wangchuck"]);
+});
+
+test("brainstorm with the real model @live", async ({ browser }) => {
+  const { s, page } = await askerPage(browser);
+  await page.getByRole("button", { name: /Brainstorm with AI/ }).click();
+  await page.getByRole("button", { name: "The Himalayas" }).click();
+  const ideas = page.getByRole("list", { name: "Ideas" });
+  await expect(ideas.getByRole("button")).toHaveCount(3, { timeout: 20_000 });
+  await ideas.getByRole("button").first().click();
+  await expect(page.getByText("Ready to ask?")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Ask this question" }).click();
+  await expect(page.getByText("Your question is live")).toBeVisible({ timeout: 30_000 });
+  expect((await asked(s.roundId)).status).toBe("question_submitted");
+});
