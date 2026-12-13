@@ -1,9 +1,7 @@
 name: Notification Reminders
 
 on:
-  schedule:
-    # Every 15 minutes
-    - cron: "*/15 * * * *"
+  # Vercel owns the recurring schedule. Keep manual recovery available.
   workflow_dispatch:
 
 jobs:

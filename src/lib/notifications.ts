@@ -97,7 +97,7 @@ async function getEffectiveLevel(
 export async function queuedSmsRecipient(userId: string, leagueId: string | null, type: string) {
   if (!leagueId || !Object.hasOwn(LEVEL_MAP, type)) return null;
   const member = await prisma.leaguePlayer.findFirst({
-    where: { userId, leagueId, isActive: true, isFake: false, league: { isActive: true } },
+    where: { userId, leagueId, isActive: true, isFake: false, league: { isActive: true, type: { not: "test" } } },
     select: { user: { select: { phoneNumber: true } } },
   });
   if (!member?.user.phoneNumber) return null;

@@ -1,4 +1,7 @@
 {
+  "crons": [
+    { "path": "/api/cron/notifications", "schedule": "*/15 * * * *" }
+  ],
   "buildCommand": "npm install && npm run build",
   "installCommand": "npm install",
   "git": {

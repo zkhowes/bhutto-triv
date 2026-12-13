@@ -72,6 +72,27 @@ describe.skipIf(!testUrl)("scheduled game rehearsal", () => {
     vi.unstubAllEnvs();
   });
 
+  it("accepts Vercel and manual credentials and rejects unauthenticated or incorrect invocations", async () => {
+    const { GET } = await import("../../app/api/cron/notifications/route");
+    const invoke = (headers: Record<string, string>) => GET(new NextRequest(base + "/api/cron/notifications", { headers }));
+    expect((await invoke({})).status).toBe(401);
+    expect((await invoke({ authorization: "Bearer wrong" })).status).toBe(401);
+    expect((await invoke({ authorization: "Bearer fixture" })).status).toBe(200);
+    expect((await invoke({ "x-cron-secret": "fixture" })).status).toBe(200);
+  });
+
+  it("ignores test leagues and deactivated leagues for reminders and automatic play", async () => {
+    await anchor(at("10T12:00:00"));
+    for (const settings of [{ isActive: true, type: "test" }, { isActive: false, type: "season" }]) {
+      for (const autoSkipEnabled of [true, false]) {
+        await db.league.update({ where: { id: leagueId }, data: { ...settings, autoSkipEnabled } });
+        const run = await tick(at("12T12:00:00"));
+        expect(run).toMatchObject({ autoSkipsPerformed: 0, staleRoundsChecked: 0, notificationsSent: 0 });
+      }
+    }
+    await db.league.update({ where: { id: leagueId }, data: { type: "season", isActive: true, autoSkipEnabled: true } });
+  });
+
   it("warns once, honors quiet hours and both pause modes, then skips and grades exactly once", async () => {
     await anchor(at("11T12:30:00"));
     const warnings = await Promise.all([tick(at("12T12:00:00")), tick(at("12T12:00:00"))]);

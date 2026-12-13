@@ -7,6 +7,7 @@ import { deferredSkipDeadline, isInQuietHours, type QuietHoursConfig } from "@/l
 import { sendSms } from "@/lib/sms";
 
 const DEFAULT_TZ = "America/Los_Angeles";
+const playableLeague = { isActive: true, type: { not: "test" } };
 export const maxDuration = 240;
 
 interface LeagueQuietCtx {
@@ -15,7 +16,7 @@ interface LeagueQuietCtx {
 }
 
 /**
- * GitHub Actions calls this sweep every 15 minutes.
+ * Vercel calls this sweep every 15 minutes.
  *
  * 0. "Flush queued SMS" — sends notifications whose smsScheduledFor has passed
  *    AND whose league is no longer in quiet hours.
@@ -34,7 +35,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Cron secret not configured" }, { status: 500 });
   }
   const secret = request.headers.get("x-cron-secret") ?? request.nextUrl.searchParams.get("secret");
-  if (secret !== cronSecret) {
+  const bearer = request.headers.get("authorization");
+  if (secret !== cronSecret && bearer !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -148,7 +150,7 @@ async function sweep(now: Date) {
     where: {
       status: "category_revealed",
       pausedAt: null,
-      game: { status: "active" },
+      game: { status: "active", season: { status: "active", league: playableLeague } },
       deadlineAt: {
         gte: windowStart,
         lte: windowEnd,
@@ -217,7 +219,7 @@ async function sweep(now: Date) {
       status: "awaiting_question",
       updatedAt: { lte: twentyFourHoursAgo },
       pausedAt: null,
-      game: { status: "active", season: { league: { autoSkipEnabled: false } } },
+      game: { status: "active", season: { status: "active", league: { ...playableLeague, autoSkipEnabled: false } } },
     },
     select: {
       id: true,
@@ -249,7 +251,7 @@ async function sweep(now: Date) {
       status: { in: ["question_submitted", "category_revealed"] },
       updatedAt: { lte: twentyFourHoursAgo },
       pausedAt: null,
-      game: { status: "active", season: { league: { autoSkipEnabled: false } } },
+      game: { status: "active", season: { status: "active", league: { ...playableLeague, autoSkipEnabled: false } } },
     },
     include: {
       answers: {
@@ -309,7 +311,7 @@ async function sweep(now: Date) {
       pausedAt: null,
       game: {
         status: "active",
-        season: { league: { autoSkipEnabled: true } },
+        season: { status: "active", league: { ...playableLeague, autoSkipEnabled: true } },
       },
     },
     select: {
@@ -396,7 +398,7 @@ async function sweep(now: Date) {
       pausedAt: null,
       game: {
         status: "active",
-        season: { league: { autoSkipEnabled: true } },
+        season: { status: "active", league: { ...playableLeague, autoSkipEnabled: true } },
       },
     },
     include: {
