@@ -19,8 +19,10 @@ export default function DashboardSkipCountdown({ roundUpdatedAt, quietHours, act
   if (remaining === null) return null;
 
   return (
-    <p className={`text-xs mt-1 ${skipColorClass(remaining)}`}>
-      {remaining <= 0 ? `Pending ${action} at the next timer check` : `${formatSkipRemaining(remaining)} until ${action}`}
+    <p className={`text-sm mt-2 ${skipColorClass(remaining)}`}>
+      {remaining <= 0
+        ? (action === "auto-skip" ? "Skipping your turn shortly" : "Closing shortly")
+        : `${formatSkipRemaining(remaining)} left before ${action === "auto-skip" ? "your turn is skipped" : "the round closes"}`}
     </p>
   );
 }
