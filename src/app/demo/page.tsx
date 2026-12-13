@@ -11,6 +11,7 @@ import {
   VISUAL_QUESTION,
 } from "./mock-data";
 
+import BetSlider from "@/components/game/BetSlider";
 import { scoreRound } from "@/lib/scoring";
 
 const TOTAL_STEPS = 6;
@@ -147,9 +148,10 @@ function StepBetting({ category, bet, onBet, onNext }: {
       </Heading>
       <div className="card p-5 space-y-5">
         <p className="text-[#b5b5c9]">Category <strong className="block text-2xl text-[#fbbf24]">{category}</strong></p>
-        <label className="block text-white">Your wager <strong className="float-right">{bet} pts</strong>
-          <input type="range" min={1} max={20} value={bet} onChange={(e) => onBet(Number(e.target.value))} className="bet-slider w-full mt-3" />
-        </label>
+        <div>
+          <p className="text-white">Your wager</p>
+          <BetSlider min={1} max={20} value={bet} onChange={onBet} />
+        </div>
         <p className="text-sm text-[#b5b5c9]">20 points available</p>
         <button onClick={onNext} className="btn-primary w-full">Bet {bet} {bet === 1 ? "point" : "points"} and see question</button>
       </div>
