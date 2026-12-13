@@ -28,6 +28,7 @@ interface LeagueSummary {
     hasBet: boolean;
     hasAnswered: boolean;
     updatedAt: string;
+    paused: boolean;
   } | null;
   myStanding: { isBusted: boolean; place: number | null; total: number } | null;
   inviteCode: string;
@@ -230,6 +231,7 @@ export default function DashboardPage() {
                   action !== null &&
                   league.autoSkipEnabled &&
                   league.activeRound !== null &&
+                  !league.activeRound.paused &&
                   SKIPPABLE_STATUSES.has(league.activeRound.status);
                 return (
                   <Link
@@ -274,6 +276,7 @@ export default function DashboardPage() {
                         )}
                         {showCountdown && (
                           <DashboardSkipCountdown
+                            action={league.activeRound!.status === "awaiting_question" ? "auto-skip" : "auto-close"}
                             roundUpdatedAt={league.activeRound!.updatedAt}
                             quietHours={league.quietHours}
                           />

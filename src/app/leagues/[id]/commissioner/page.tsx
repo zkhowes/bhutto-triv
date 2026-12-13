@@ -982,8 +982,8 @@ export default function CommissionerPage() {
               </div>
               <div className="flex justify-between items-center gap-4 py-2 border-b border-[#1e3a5f]">
                 <div>
-                  <span className="text-[#a0a0b8]">Answer Timer</span>
-                  <span className="text-xs text-[#666680] block mt-0.5">Starts when the question is revealed</span>
+                  <span className="text-[#a0a0b8]">Answer pace target</span>
+                  <span className="text-xs text-[#666680] block mt-0.5">A guide for players. Answers stay open until the round closes.</span>
                 </div>
                 <select
                   value={league.answerTimerSeconds}

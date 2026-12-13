@@ -29,20 +29,19 @@ export default function CountdownTimer({ deadlineTime, onExpired }: CountdownTim
 
   const minutes = Math.floor(secondsLeft / 60);
   const seconds = secondsLeft % 60;
-  const isUrgent = secondsLeft <= 30;
   const isExpired = secondsLeft === 0;
 
   if (isExpired) {
     return (
-      <div className="text-red-400 text-sm font-bold">
-        Time&apos;s up!
+      <div className="text-sm text-[#a0a0b8]">
+        Pace target reached · Answers stay open until the round closes
       </div>
     );
   }
 
   return (
-    <div className={`font-mono text-lg font-bold ${isUrgent ? "text-red-400 animate-pulse" : "text-amber-400"}`}>
-      {minutes}:{seconds.toString().padStart(2, "0")}
+    <div className="font-mono text-sm tabular-nums text-amber-400">
+      Pace target · {minutes}:{seconds.toString().padStart(2, "0")}
     </div>
   );
 }

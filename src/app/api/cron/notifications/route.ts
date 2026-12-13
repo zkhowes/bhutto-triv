@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { notifyAboutToBeSkipped, notifyActionReminder, notifyAutoSkipWarning, notifyAutoSkipped, notifyAutoCloseWarning, notifyAutoClosedRound } from "@/lib/notifications";
+import { notifyAboutToBeSkipped, notifyActionReminder, notifyAutoSkipWarning, notifyAutoSkipped, notifyAutoCloseWarning, notifyAutoClosedRound, queuedSmsRecipient } from "@/lib/notifications";
+import { randomUUID } from "node:crypto";
 import { skipPlayerTurn, closeRound } from "@/lib/game-engine";
 import { deferredSkipDeadline, isInQuietHours, type QuietHoursConfig } from "@/lib/quiet-hours";
 import { sendSms } from "@/lib/sms";
 
 const DEFAULT_TZ = "America/Los_Angeles";
+export const maxDuration = 240;
 
 interface LeagueQuietCtx {
   config: QuietHoursConfig;
@@ -13,7 +15,7 @@ interface LeagueQuietCtx {
 }
 
 /**
- * Vercel Cron Job — runs every 15 minutes
+ * GitHub Actions calls this sweep every 15 minutes.
  *
  * 0. "Flush queued SMS" — sends notifications whose smsScheduledFor has passed
  *    AND whose league is no longer in quiet hours.
@@ -36,7 +38,25 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const now = new Date();
+  const owner = randomUUID();
+  // Atomic across hosts, including scheduled and manually dispatched invocations.
+  // Five minutes exceeds the route's four-minute runtime limit.
+  const acquired = await prisma.$executeRaw`
+    INSERT INTO "SchedulerLease" ("name", "owner", "expiresAt")
+    VALUES ('notifications', ${owner}, NOW() + INTERVAL '5 minutes')
+    ON CONFLICT ("name") DO UPDATE SET "owner" = EXCLUDED."owner", "expiresAt" = EXCLUDED."expiresAt"
+    WHERE "SchedulerLease"."expiresAt" <= NOW()
+  `;
+  if (!acquired) return NextResponse.json({ success: true, skipped: "sweep in progress" });
+  try {
+    return await sweep(new Date());
+  } finally {
+    await prisma.schedulerLease.deleteMany({ where: { name: "notifications", owner } });
+  }
+}
+
+async function sweep(now: Date) {
+  let progressionErrors = 0;
   let notificationsSent = 0;
   let queuedFlushed = 0;
 
@@ -51,6 +71,7 @@ export async function GET(request: NextRequest) {
     select: {
       id: true,
       title: true,
+      type: true,
       leagueId: true,
       userId: true,
     },
@@ -87,22 +108,26 @@ export async function GET(request: NextRequest) {
       // Still in quiet hours (commissioner extended) — leave queued, next sweep will retry.
       continue;
     }
-    const user = await prisma.user.findUnique({
-      where: { id: n.userId },
-      select: { phoneNumber: true },
-    });
-    if (!user?.phoneNumber) {
-      await prisma.notification.update({
-        where: { id: n.id },
-        data: { smsStatus: "failed", smsScheduledFor: null },
+    const recipient = await queuedSmsRecipient(n.userId, n.leagueId, n.type);
+    if (!recipient) {
+      await prisma.notification.updateMany({
+        where: { id: n.id, smsStatus: "queued" },
+        data: { smsStatus: null, smsScheduledFor: null },
       });
       continue;
     }
+    // Claim before contacting the provider. A crash after acceptance must
+    // never cause the next sweep to send the same text again.
+    const claimed = await prisma.notification.updateMany({
+      where: { id: n.id, smsStatus: "queued" },
+      data: { smsStatus: "sending", smsScheduledFor: null },
+    });
+    if (!claimed.count) continue;
     const appUrl = process.env.NEXTAUTH_URL ?? "";
     const clickUrl = `${appUrl}/api/notifications/click/${n.id}`;
     const smsBody = `${n.title}\n${clickUrl}`;
-    const result = await sendSms(user.phoneNumber, smsBody);
-    await prisma.notification.update({
+    const result = await sendSms(recipient, smsBody);
+    await prisma.notification.updateMany({
       where: { id: n.id },
       data: {
         smsStatus: result.success ? "sent" : "failed",
@@ -122,6 +147,8 @@ export async function GET(request: NextRequest) {
   const approachingRounds = await prisma.round.findMany({
     where: {
       status: "category_revealed",
+      pausedAt: null,
+      game: { status: "active" },
       deadlineAt: {
         gte: windowStart,
         lte: windowEnd,
@@ -190,7 +217,7 @@ export async function GET(request: NextRequest) {
       status: "awaiting_question",
       updatedAt: { lte: twentyFourHoursAgo },
       pausedAt: null,
-      game: { status: "active" },
+      game: { status: "active", season: { league: { autoSkipEnabled: false } } },
     },
     select: {
       id: true,
@@ -222,7 +249,7 @@ export async function GET(request: NextRequest) {
       status: { in: ["question_submitted", "category_revealed"] },
       updatedAt: { lte: twentyFourHoursAgo },
       pausedAt: null,
-      game: { status: "active" },
+      game: { status: "active", season: { league: { autoSkipEnabled: false } } },
     },
     include: {
       answers: {
@@ -333,6 +360,7 @@ export async function GET(request: NextRequest) {
         autoSkipsPerformed++;
         notificationsSent++;
       } catch (err) {
+        progressionErrors++;
         console.error("[AutoSkip] Failed to skip player:", err);
       }
     } else if (effectiveDeadline.getTime() - now.getTime() <= WARN_LEAD_MS) {
@@ -381,7 +409,7 @@ export async function GET(request: NextRequest) {
           playerStates: {
             where: { isEliminated: false },
             include: {
-              leaguePlayer: { select: { isPaused: true, isFake: true } },
+              leaguePlayer: { select: { isActive: true, isPaused: true, isFake: true, userId: true } },
             },
           },
           season: {
@@ -402,7 +430,7 @@ export async function GET(request: NextRequest) {
     const incompletePlayerIds = round.game.playerStates
       .filter((ps) => {
         if (ps.leaguePlayerId === round.atBatPlayerId) return false;
-        if (ps.leaguePlayer.isPaused || ps.leaguePlayer.isFake) return false;
+        if (!ps.leaguePlayer.isActive || ps.leaguePlayer.isPaused || ps.leaguePlayer.isFake) return false;
         const answer = round.answers.find((a) => a.leaguePlayerId === ps.leaguePlayerId);
         return !answer || !answer.betPlacedAt || !answer.answeredAt;
       })
@@ -429,27 +457,29 @@ export async function GET(request: NextRequest) {
         autoClosesPerformed++;
         notificationsSent++;
       } catch (err) {
+        progressionErrors++;
         console.error("[AutoClose] Failed to auto-close round:", err);
       }
     } else if (effectiveDeadline.getTime() - now.getTime() <= WARN_LEAD_MS) {
       // Within 1h of the deadline — warn each incomplete player (once per round).
-      const existingWarning = await prisma.notification.findFirst({
+      const warnings = await prisma.notification.findMany({
         where: { roundId: round.id, type: "auto_close_warning" },
-        select: { id: true },
+        select: { userId: true },
       });
-      if (!existingWarning) {
-        for (const playerId of incompletePlayerIds) {
-          await notifyAutoCloseWarning(round.id, playerId);
-          notificationsSent++;
-          autoCloseWarningsSent++;
-        }
+      const warnedUsers = new Set(warnings.map((w) => w.userId));
+      for (const ps of round.game.playerStates) {
+        if (!incompletePlayerIds.includes(ps.leaguePlayerId) || warnedUsers.has(ps.leaguePlayer.userId)) continue;
+        await notifyAutoCloseWarning(round.id, ps.leaguePlayerId);
+        notificationsSent++;
+        autoCloseWarningsSent++;
       }
     }
     // else: more than 1h out (or quiet-hours-deferred) — too early to warn.
   }
 
   return NextResponse.json({
-    success: true,
+    success: progressionErrors === 0,
+    progressionErrors,
     queuedFlushed,
     approachingRoundsChecked: approachingRounds.length,
     staleRoundsChecked:
@@ -462,5 +492,5 @@ export async function GET(request: NextRequest) {
     autoCloseWarningsSent,
     notificationsSent,
     timestamp: now.toISOString(),
-  });
+  }, { status: progressionErrors ? 500 : 200 });
 }

@@ -8,6 +8,16 @@ on:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: timer_fixture
+          POSTGRES_DB: timer_rehearsal
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -28,6 +38,8 @@ jobs:
 
       - name: Run tests
         run: npm test
+        env:
+          TIMER_TEST_DATABASE_URL: postgresql://postgres:timer_fixture@localhost:5432/timer_rehearsal
 
   deploy:
     needs: quality
