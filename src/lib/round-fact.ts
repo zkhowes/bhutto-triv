@@ -1,6 +1,7 @@
 import type { Question } from "@prisma/client";
 import { after } from "next/server";
 import { generateFunFact } from "./ai";
+import { editorialFact } from "./editorial-facts";
 import { prisma } from "./prisma";
 import { deriveCanonicalOrder } from "./scoring";
 
@@ -34,12 +35,14 @@ export function factAnswer(q: FactQuestion): string | null {
 
 // A fact is optional. Complete scoring and the HTTP response before calling the model.
 export function scheduleRoundFact(roundId: string, question: FactQuestion) {
-  if (!process.env.ANTHROPIC_API_KEY) return;
-  after(async () => {
+  const populate = async () => {
     try {
       const answer = factAnswer(question);
       if (!answer) return;
-      const fact = await generateFunFact(question.questionText, answer, question.category);
+      const generated = process.env.ANTHROPIC_API_KEY
+        ? await generateFunFact(question.questionText, answer, question.category).catch(() => null)
+        : null;
+      const fact = generated || editorialFact(question.questionText, answer);
       if (!fact) return;
       // A regrade or successful challenge may have superseded this job.
       await prisma.round.updateMany({
@@ -50,5 +53,12 @@ export function scheduleRoundFact(roundId: string, question: FactQuestion) {
     } catch (err) {
       console.error("[round fact] generation unavailable", err instanceof Error ? err.name : "unknown");
     }
-  });
+  };
+  try {
+    after(populate);
+  } catch (err) {
+    // Grading also runs outside a Next request (e.g. maintenance scripts).
+    // There is no response lifecycle in which to schedule optional work there.
+    console.error("[round fact] could not schedule", err instanceof Error ? err.name : "unknown");
+  }
 }

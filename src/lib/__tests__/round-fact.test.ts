@@ -52,3 +52,35 @@ it("leaves the recap available when the provider declines or fails", async () =>
     expect(jobs.persist).not.toHaveBeenCalled();
   } finally { log.mockRestore(); }
 });
+
+it.each(["declines", "throws", "has no key"])("uses an editorial card and both URLs when the provider %s", async (condition) => {
+  if (condition === "declines") jobs.generate.mockResolvedValueOnce(null);
+  if (condition === "throws") jobs.generate.mockRejectedValueOnce(new Error("timeout"));
+  if (condition === "has no key") vi.stubEnv("ANTHROPIC_API_KEY", "");
+  scheduleRoundFact("r1", { ...question, questionText: "Which position plays first in baseball?" });
+  await jobs.after.mock.calls[0][0]();
+  expect(jobs.persist).toHaveBeenCalledWith(expect.objectContaining({
+    data: {
+      funFact: expect.stringContaining("Mud"),
+      funFactSourceUrl: expect.stringContaining("baseballhall.org/"),
+      funFactCorroborationUrl: expect.stringContaining("mlb.com/"),
+    },
+  }));
+  if (condition === "has no key") expect(jobs.generate).not.toHaveBeenCalled();
+});
+
+it("keeps the generated card when a topic also has an editorial match", async () => {
+  jobs.generate.mockResolvedValueOnce({ text: "Specific verified detail", source: "https://museum.org/source", corroboratingSource: "https://library.org/check" });
+  scheduleRoundFact("r1", { ...question, questionText: "Which baseball teams made the finals?" });
+  await jobs.after.mock.calls[0][0]();
+  expect(jobs.persist.mock.calls[0][0].data.funFact).toBe("Specific verified detail");
+});
+
+it("leaves scoring intact when called outside a Next request", () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    jobs.after.mockImplementationOnce(() => { throw new Error("No request context"); });
+    expect(() => scheduleRoundFact("r1", question)).not.toThrow();
+    expect(jobs.persist).not.toHaveBeenCalled();
+  } finally { log.mockRestore(); }
+});
