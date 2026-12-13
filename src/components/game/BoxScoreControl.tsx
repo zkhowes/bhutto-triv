@@ -197,7 +197,7 @@ export default function BoxScoreControl({
                   <div className="flex items-center gap-2 flex-shrink-0">
                     {/* Points (or bonus indicator for busted-correct answers) */}
                     {isBustedAndAnswered(answer) && answer.isCorrect ? (
-                      <span className="text-xs font-bold text-amber-400">+1 next</span>
+                      <span className="text-xs font-bold text-amber-400">+1 to next game’s balance</span>
                     ) : (
                       <span
                         className={`text-sm font-bold ${
@@ -241,7 +241,7 @@ export default function BoxScoreControl({
                     <span className="text-xs text-amber-400 font-bold bg-amber-400/15 rounded px-1.5 py-0.5">BLIND 2x</span>
                   )}
                   {answer.fastestLap && (
-                    <span className="text-xs text-purple-400 font-semibold">⚡ Fastest</span>
+                    <span className="text-xs text-purple-400 font-semibold">Top winning wager</span>
                   )}
                   {answer.powerUpType && (
                     <span className="text-xs text-amber-400">

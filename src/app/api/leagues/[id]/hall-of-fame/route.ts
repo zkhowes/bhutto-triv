@@ -202,7 +202,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
     // Highest single round score
     const highestRoundScore =
       playerAnswers.length > 0
-        ? Math.max(...playerAnswers.map((a) => a.f1Points))
+        ? Math.max(...playerAnswers.map((a) => a.pointsWon))
         : 0;
 
     // Average answer time (seconds from category reveal to answer)

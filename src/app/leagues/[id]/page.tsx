@@ -324,7 +324,7 @@ export default function LeagueDetailPage() {
                   {league.seasonStandings[0].nickname}
                 </p>
                 <p className="text-sm text-[#a0a0b8]">
-                  {league.seasonStandings[0].totalF1Points} Season Points · {league.seasonStandings[0].gamesPlayed} Games
+                  {league.seasonStandings[0].totalF1Points} game points · {league.seasonStandings[0].gamesPlayed} games
                 </p>
               </div>
             </div>
@@ -627,7 +627,7 @@ export default function LeagueDetailPage() {
                     {ps.nickname}
                   </span>
                   <span className="text-sm font-mono text-[#fbbf24]">
-                    {ps.totalF1Points} pts
+                    {ps.totalF1Points} game points
                   </span>
                   {ps.lastGameF1Points > 0 && (
                     <span className="text-xs text-emerald-400 font-mono">

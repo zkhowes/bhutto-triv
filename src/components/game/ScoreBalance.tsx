@@ -35,7 +35,7 @@ export default function ScoreBalance({ points }: { points: number }) {
   }, [points]);
 
   return <div data-score-balance>
-    <span>Your points</span>
+    <span>Your balance</span>
     <strong aria-hidden="true">{display}</strong>
     <span className="sr-only">{points}</span>
   </div>;

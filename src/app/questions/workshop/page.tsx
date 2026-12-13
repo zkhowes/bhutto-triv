@@ -680,7 +680,7 @@ function WorkshopPageInner() {
                                       <span className="text-[#666680] ml-2">Bet: {pr.betAmount}</span>
                                     )}
                                     {pr.fastestLap && (
-                                      <span className="text-purple-400 ml-1">Fastest</span>
+                                      <span className="text-purple-400 ml-1">Top winning wager</span>
                                     )}
                                   </p>
                                 )}
