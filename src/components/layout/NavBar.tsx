@@ -113,40 +113,15 @@ export default function NavBar() {
       return;
     }
 
-    // Extract league ID from /leagues/[id], /games/[id], or /rounds/[id]
+    // League pages only: game pages already load heavy game data themselves,
+    // and re-reading it here doubled every game page load.
     const leagueMatch = pathname.match(/^\/leagues\/([^/]+)/);
-    const gameMatch = pathname.match(/^\/games\/([^/]+)/);
-    const roundMatch = pathname.match(/^\/rounds\/([^/]+)/);
 
     if (leagueMatch) {
       const leagueId = leagueMatch[1];
       fetch(`/api/leagues/${leagueId}`)
         .then((r) => r.json())
         .then((d) => setCommissionerLeagueId(d.myRole === "commissioner" ? leagueId : null))
-        .catch(() => setCommissionerLeagueId(null));
-    } else if (gameMatch) {
-      fetch(`/api/games/${gameMatch[1]}`)
-        .then((r) => r.json())
-        .then((d) => {
-          const leagueId = d.season?.league?.id;
-          if (!leagueId) { setCommissionerLeagueId(null); return; }
-          fetch(`/api/leagues/${leagueId}`)
-            .then((r) => r.json())
-            .then((ld) => setCommissionerLeagueId(ld.myRole === "commissioner" ? leagueId : null))
-            .catch(() => setCommissionerLeagueId(null));
-        })
-        .catch(() => setCommissionerLeagueId(null));
-    } else if (roundMatch) {
-      fetch(`/api/rounds/${roundMatch[1]}`)
-        .then((r) => r.json())
-        .then((d) => {
-          const leagueId = d.game?.season?.league?.id;
-          if (!leagueId) { setCommissionerLeagueId(null); return; }
-          fetch(`/api/leagues/${leagueId}`)
-            .then((r) => r.json())
-            .then((ld) => setCommissionerLeagueId(ld.myRole === "commissioner" ? leagueId : null))
-            .catch(() => setCommissionerLeagueId(null));
-        })
         .catch(() => setCommissionerLeagueId(null));
     } else {
       setCommissionerLeagueId(null);

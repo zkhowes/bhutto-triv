@@ -85,3 +85,24 @@ export async function playerPage(browser: Browser, p: Player): Promise<Page> {
 }
 
 export const test = base;
+
+/** Play round `n` to completion through the engine: its author asks the MC
+ *  question and every other player wagers 2 and answers (first correct). */
+export async function playRound(s: Seeded, n: number) {
+  const round = await prisma.round.findFirstOrThrow({ where: { gameId: s.gameId, number: n } });
+  const everyone = [s.author, ...s.others];
+  const author = everyone.find(p => p.leaguePlayerId === round.atBatPlayerId)!;
+  await submitQuestion(round.id, { ...MC_QUESTION, questionText: `${MC_QUESTION.questionText} (round ${n})`, leaguePlayerId: author.leaguePlayerId, creatorUserId: author.userId });
+  const answerers = everyone.filter(p => p !== author);
+  for (const [i, p] of answerers.entries()) {
+    await placeBet(round.id, p.leaguePlayerId, p.userId, 2);
+    await submitAnswer(round.id, p.leaguePlayerId, { selectedOption: i === 0 ? "B" : "A", questionRating: 4 });
+  }
+  return { roundId: round.id, author };
+}
+
+/** The player who is at bat for round `n`. */
+export async function authorOf(s: Seeded, n: number): Promise<Player> {
+  const round = await prisma.round.findFirstOrThrow({ where: { gameId: s.gameId, number: n } });
+  return [s.author, ...s.others].find(p => p.leaguePlayerId === round.atBatPlayerId)!;
+}

@@ -218,6 +218,15 @@ export default function GamePage() {
     );
   }, []);
 
+  // Graded rounds rarely change; only the selected and active rounds are
+  // re-read on refresh. Regrades and late facts refresh the selected round.
+  const cachedIdsRef = useRef<Set<string>>(new Set());
+
+  const applyRound = useCallback((data: RoundData) => {
+    cachedIdsRef.current.add(data.id);
+    setRoundDataCache((prev) => new Map(prev).set(data.id, data));
+  }, []);
+
   const fetchRoundData = useCallback(
     async (roundId: string): Promise<RoundData | null> => {
       try {
@@ -225,75 +234,75 @@ export default function GamePage() {
         const res = await fetch(`/api/rounds/${roundId}${roundActAs}`);
         if (!res.ok) return null;
         const data = await res.json();
-        setRoundDataCache((prev) => new Map(prev).set(roundId, data));
+        applyRound(data);
         return data;
       } catch {
         return null;
       }
     },
-    [actAsPlayerId]
+    [actAsPlayerId, applyRound]
   );
 
   const fetchGame = useCallback(async () => {
     try {
-      const res = await fetch(`/api/games/${gameId}`);
+      // The selected round can load alongside the game once it is known.
+      const gameActAs = actAsPlayerId ? `?actAs=${actAsPlayerId}` : "";
+      const [res] = await Promise.all([
+        fetch(`/api/games/${gameId}${gameActAs}`),
+        // The game response already carries the active round.
+        selectedRoundId && selectedRoundId !== prevActiveRoundIdRef.current ? fetchRoundData(selectedRoundId) : null,
+      ]);
       if (!res.ok) throw new Error();
-      const gameData: GameData = await res.json();
+      const { activeRound: activeRoundPayload, ...gameData }: GameData & { activeRound?: RoundData | null } = await res.json();
       setGame(gameData);
+      if (activeRoundPayload) applyRound(activeRoundPayload);
 
-      // Determine which round to fetch
       const activeRound = getActiveRound(gameData);
-      const roundToFetch = selectedRoundId || activeRound?.id;
 
       // Auto-progress: if active round changed from previous poll
       if (activeRound && prevActiveRoundIdRef.current && prevActiveRoundIdRef.current !== activeRound.id) {
-        // Active round moved forward, auto-select it
         setSelectedRoundId(activeRound.id);
       }
       prevActiveRoundIdRef.current = activeRound?.id || null;
+      if (!selectedRoundId && activeRound) setSelectedRoundId(activeRound.id);
 
-      // Default to active round if no selection
-      if (!selectedRoundId && activeRound) {
-        setSelectedRoundId(activeRound.id);
+      // Active round (if not just read) plus any graded round not yet cached,
+      // for the chart and the previous-round recap.
+      const toFetch = new Set<string>();
+      if (activeRound && activeRound.id !== activeRoundPayload?.id) toFetch.add(activeRound.id);
+      for (const r of gameData.rounds) {
+        if (!r.isCancelled && r.status === "graded" && !cachedIdsRef.current.has(r.id)) toFetch.add(r.id);
       }
-
-      // Fetch round data for selected/active round
-      if (roundToFetch) {
-        await fetchRoundData(roundToFetch);
+      if (gameData.previousGameLastRoundId && !cachedIdsRef.current.has(gameData.previousGameLastRoundId)) {
+        toFetch.add(gameData.previousGameLastRoundId);
       }
-
-      // Fetch all graded rounds for the chart (in parallel)
-      const gradedRoundIds = gameData.rounds
-        .filter((r) => !r.isCancelled && r.status === "graded")
-        .map((r) => r.id);
-
-      // Also fetch previous game's last round if available (for cross-game recap)
-      const roundIdsToFetch = [...gradedRoundIds];
-      if (gameData.previousGameLastRoundId && !roundIdsToFetch.includes(gameData.previousGameLastRoundId)) {
-        roundIdsToFetch.push(gameData.previousGameLastRoundId);
-      }
-
-      await Promise.all(
-        roundIdsToFetch.map((id) => fetchRoundData(id))
-      );
+      await Promise.all([...toFetch].map((id) => fetchRoundData(id)));
     } catch {
       router.push("/dashboard");
     } finally {
       setLoading(false);
     }
-  }, [gameId, router, selectedRoundId, getActiveRound, fetchRoundData]);
+  }, [gameId, router, selectedRoundId, getActiveRound, fetchRoundData, applyRound, actAsPlayerId]);
+
+  // Effects call the latest fetchGame through a ref so that selecting a round
+  // does not trigger another full game load.
+  const fetchGameRef = useRef(fetchGame);
+  useEffect(() => { fetchGameRef.current = fetchGame; }, [fetchGame]);
+  const signedInId = session?.user?.id;
 
   useEffect(() => {
     if (status === "unauthenticated") router.push("/");
-    if (session?.user) fetchGame();
-  }, [status, session, router, fetchGame]);
+    if (signedInId) fetchGameRef.current();
+  }, [status, signedInId, gameId, router]);
 
   // Poll every 45 seconds
+  const gameStatus = game?.status;
   useEffect(() => {
-    if (!session?.user || !game) return;
-    if (game.status === "completed") return;
+    if (!signedInId || !gameStatus) return;
+    if (gameStatus === "completed") return;
 
     let interval: ReturnType<typeof setInterval>;
+    const fetchGame = () => fetchGameRef.current();
 
     const startPolling = () => {
       interval = setInterval(fetchGame, 45000);
@@ -314,7 +323,7 @@ export default function GamePage() {
       clearInterval(interval);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [session, game, fetchGame]);
+  }, [signedInId, gameStatus]);
 
   // A completed game stops its broad poll. Give a newly graded, visible recap
   // a brief chance to pick up its post-response fact with round-only reads.
@@ -635,6 +644,7 @@ export default function GamePage() {
           answerTimerSeconds={league.answerTimerSeconds}
           actAsPlayerId={actAsPlayerId}
           onRefresh={fetchGame}
+          onRoundUpdate={applyRound}
           atBatPlayerName={activeRound ? getPlayerName(activeRound.atBatPlayerId) : undefined}
           roundNumber={guideRoundData?.number}
           gameNumber={game.number}

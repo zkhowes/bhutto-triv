@@ -1,3 +1,4 @@
+import { buildRoundPayload } from "@/lib/round-payload";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -47,7 +48,9 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       betAmount,
       !!isBlindBet
     );
-    return NextResponse.json({ answerId });
+    // The wager unlocks the question; return it so the client can show it at once.
+    const round = await buildRoundPayload(roundId, { userId: session.user.id, isSuperAdmin: session.user.isSuperAdmin, actAsPlayerId: leaguePlayerId });
+    return NextResponse.json({ answerId, round: round.status === 200 ? round.body : null });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to place bet";
     return NextResponse.json({ error: message }, { status: 400 });

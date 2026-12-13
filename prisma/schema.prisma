@@ -147,6 +147,7 @@ model LeaguePlayer {
   flagVotes           FlagVote[]
 
   @@unique([leagueId, userId])
+  @@index([userId])
 }
 
 // ─── Season & Game Structure ────────────────────────────────────────────
@@ -266,6 +267,7 @@ model Round {
   flagReview FlagReview?
 
   @@unique([gameId, number])
+  @@index([atBatPlayerId, status])
 }
 
 model Question {
@@ -326,6 +328,8 @@ model Question {
   creator      User          @relation(fields: [creatorUserId], references: [id])
   answers      RoundAnswer[]
   reviewLogs   QuestionReviewLog[]
+  @@index([leaguePlayerId])
+  @@index([creatorUserId])
 }
 
 // Forensic log of the at-submit reviewer agent's pass on each question.
@@ -350,6 +354,7 @@ model QuestionReviewLog {
   createdAt       DateTime @default(now())
 
   question        Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  @@index([questionId])
 }
 
 model QuestionDraft {
@@ -384,6 +389,7 @@ model QuestionDraft {
   updatedAt DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, updatedAt])
 }
 
 // ─── Answers & Grading ──────────────────────────────────────────────────
@@ -440,6 +446,8 @@ model RoundAnswer {
   user         User         @relation(fields: [userId], references: [id])
 
   @@unique([roundId, leaguePlayerId])
+  @@index([leaguePlayerId])
+  @@index([userId])
 }
 
 // ─── Awards & Stats ─────────────────────────────────────────────────────
@@ -455,6 +463,7 @@ model SeasonAward {
   createdAt DateTime @default(now())
 
   season Season @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  @@index([seasonId])
 }
 
 // ─── Notifications ──────────────────────────────────────────────────────
@@ -479,6 +488,8 @@ model Notification {
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
+  @@index([userId, isRead])
 }
 
 // ─── Shareable Links ────────────────────────────────────────────────────
@@ -496,6 +507,7 @@ model ShareableLink {
   expiresAt DateTime?
 
   league League @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+  @@index([leagueId])
 }
 
 // ─── Global Settings ────────────────────────────────────────────────────
@@ -565,6 +577,7 @@ model FlagReview {
   game      Game         @relation(fields: [gameId], references: [id], onDelete: Cascade)
   flaggedBy LeaguePlayer @relation(fields: [flaggedById], references: [id])
   votes     FlagVote[]
+  @@index([gameId])
 }
 
 model FlagVote {

@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_QUIET_HOURS_TZ } from "@/lib/quiet-hours";
+import { buildRoundPayload } from "@/lib/round-payload";
 
 export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -76,45 +77,41 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
     return NextResponse.json({ error: "Game not found" }, { status: 404 });
   }
 
-  // Look up current user's role and player ID (avoids separate /api/leagues call)
-  let myRole: string | null = null;
-  let myPlayerId: string | null = null;
-  if (session?.user?.id) {
-    const leaguePlayer = await prisma.leaguePlayer.findFirst({
-      where: {
-        leagueId: game.season.league.id,
-        userId: session.user.id,
-        isActive: true,
-      },
-      select: { id: true, role: true },
-    });
-    if (leaguePlayer) {
-      myRole = leaguePlayer.role;
-      myPlayerId = leaguePlayer.id;
-    }
-  }
+  // Role, previous-game recap and commissioner timezone are independent reads.
+  const leagueId = game.season.league.id;
+  const [leaguePlayer, prevGame, commissioner] = await Promise.all([
+    session?.user?.id
+      ? prisma.leaguePlayer.findFirst({
+          where: { leagueId, userId: session.user.id, isActive: true },
+          select: { id: true, role: true },
+        })
+      : Promise.resolve(null),
+    game.number > 1
+      ? prisma.game.findFirst({
+          where: { seasonId: game.seasonId, number: game.number - 1 },
+          select: {
+            rounds: {
+              where: { status: "graded", isCancelled: false },
+              orderBy: { number: "desc" },
+              take: 1,
+              select: { id: true },
+            },
+          },
+        })
+      : Promise.resolve(null),
+    prisma.leaguePlayer.findFirst({
+      where: { leagueId, role: "commissioner", isActive: true },
+      select: { user: { select: { timezone: true } } },
+    }),
+  ]);
+  const myRole: string | null = leaguePlayer?.role ?? null;
+  const myPlayerId: string | null = leaguePlayer?.id ?? null;
 
   // Require league membership to view game data
   if (!myPlayerId && !session?.user?.isSuperAdmin) {
     return NextResponse.json({ error: "Not a member of this league" }, { status: 403 });
   }
-
-  // Find previous game's last graded round (for cross-game recap on new game start)
-  let previousGameLastRoundId: string | null = null;
-  if (game.number > 1) {
-    const prevGame = await prisma.game.findFirst({
-      where: { seasonId: game.seasonId, number: game.number - 1 },
-      select: {
-        rounds: {
-          where: { status: "graded", isCancelled: false },
-          orderBy: { number: "desc" },
-          take: 1,
-          select: { id: true },
-        },
-      },
-    });
-    previousGameLastRoundId = prevGame?.rounds[0]?.id ?? null;
-  }
+  const previousGameLastRoundId: string | null = prevGame?.rounds[0]?.id ?? null;
 
   // Check if current user can late-join this game
   let canJoinLate = false;
@@ -126,10 +123,6 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
     }
   }
 
-  const commissioner = await prisma.leaguePlayer.findFirst({
-    where: { leagueId: game.season.league.id, role: "commissioner", isActive: true },
-    select: { user: { select: { timezone: true } } },
-  });
   const quietHours = {
     enabled: game.season.league.quietHoursEnabled,
     start: game.season.league.quietHoursStart,
@@ -137,8 +130,17 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
     timezone: commissioner?.user?.timezone ?? DEFAULT_QUIET_HOURS_TZ,
   };
 
+  // Include the current round so the game screen opens with one request.
+  const playable = game.rounds.filter((r) => !r.isCancelled);
+  const active = playable.find((r) => r.status !== "pending" && r.status !== "graded") ?? playable[playable.length - 1];
+  const actAs = new URL(_req.url).searchParams.get("actAs");
+  const activeRound = active && session?.user?.id
+    ? await buildRoundPayload(active.id, { userId: session.user.id, isSuperAdmin: session.user.isSuperAdmin, actAsPlayerId: actAs })
+    : null;
+
   return NextResponse.json({
     ...game,
+    activeRound: activeRound?.status === 200 ? activeRound.body : null,
     myRole,
     myPlayerId,
     canJoinLate,

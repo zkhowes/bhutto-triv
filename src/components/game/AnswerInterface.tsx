@@ -31,7 +31,7 @@ interface AnswerInterfaceProps {
   roundStatus: string;
   powerUpType?: string | null; // already-purchased power-up this round
   actAsPlayerId?: string | null;
-  onAnswered: () => void;
+  onAnswered: (round?: unknown) => void;
   isBusted?: boolean; // Player is eliminated; answer-only path, no betting/power-ups
 }
 
@@ -208,15 +208,13 @@ export default function AnswerInterface({
         }),
       });
 
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Failed to submit answer");
-      }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to submit answer");
 
       // Keep submitting=true so the button stays disabled until the parent
       // refetch swaps this component out for the next phase. Otherwise the
       // button briefly re-enables and users double-click.
-      onAnswered();
+      onAnswered(data.round ?? undefined);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to submit");
       setSubmitting(false);

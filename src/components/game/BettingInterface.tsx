@@ -16,7 +16,7 @@ interface BettingInterfaceProps {
   answerDeadlineExtended?: boolean;
   atBatAvgRating?: number | null;
   atBatSuccessRate?: number | null;
-  onBetPlaced: () => void;
+  onBetPlaced: (round?: unknown) => void;
   roundStatus?: string;
   blindBetUsed?: boolean;
   isAtBat?: boolean;
@@ -78,16 +78,14 @@ export default function BettingInterface({
         }),
       });
 
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Failed to place bet");
-      }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to place bet");
 
       if (useBlindBet) {
         setBlindBetActive(true);
       }
       setBetPlaced(true);
-      onBetPlaced();
+      onBetPlaced(data.round ?? undefined);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to place bet");
       setPlacing(false);
