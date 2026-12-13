@@ -32,7 +32,7 @@ export default function Preview({ q }: { q: ComposedQuestion }) {
           </ul>
         )}
         {q.answerFormat === "price_is_right" && (
-          <p className="font-display text-3xl text-emerald-200">{Number(q.correctAnswer).toLocaleString()} <span className="text-lg text-[var(--mist)]">{q.correctAnswerUnit}</span></p>
+          <p className="font-display text-3xl text-emerald-200">{q.correctAnswer} <span className="text-lg text-[var(--mist)]">{q.correctAnswerUnit}</span></p>
         )}
         {q.answerFormat === "ordering" && (
           <>
