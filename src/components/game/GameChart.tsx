@@ -117,7 +117,7 @@ export default function GameChart({ data, playerNames, playerAvatars }: GameChar
             <YAxis
               stroke="#666680"
               tick={{ fill: "#a0a0b8", fontSize: 12 }}
-              label={{ value: "Points", angle: -90, position: "insideLeft", fill: "#666680", fontSize: 11 }}
+              label={{ value: "Balance", angle: -90, position: "insideLeft", fill: "#666680", fontSize: 11 }}
             />
             <Tooltip
               content={<CustomTooltip hoveredPlayer={hoveredPlayer} />}

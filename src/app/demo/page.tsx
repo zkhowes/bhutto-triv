@@ -191,15 +191,16 @@ function StepResults({ bet, selected, onNext }: { bet: number; selected: string 
     { nickname: "WiseMonk42", betAmount: 18, isCorrect: false },
   ];
   const results = scoreRound(players.map((player) => ({ ...player, leaguePlayerId: player.nickname, answeredAt: null, isAbsent: false })));
-  const change = correct ? bet : -bet;
+  const change = results.find((player) => player.leaguePlayerId === "You")!.pointsWon;
   return (
     <section>
       <Heading eyebrow="ROUND 3 · SCORED" title={correct ? "You got it!" : "The answer was Nepal"}>
         {correct ? "Nepal flies the double-pennant flag." : "Look for the two stacked pennants."}
       </Heading>
       <div className="card p-5">
-        <p className="text-sm text-[#b5b5c9]">Your balance</p>
-        <p className="text-3xl font-bold text-white">{20 + change} pts <span className={`text-base ${correct ? "text-[#68dfbd]" : "text-rose-300"}`}>({correct && "+"}{change})</span></p>
+        <p className="text-sm text-[#b5b5c9]">Your round points</p>
+        <p className={`text-3xl font-bold ${correct ? "text-[#68dfbd]" : "text-rose-300"}`}>{change > 0 ? "+" : ""}{change}</p>
+        <p className="mt-1 text-white">Balance: {20 + change} points</p>
       </div>
       <aside className="card p-5 my-4 border-l-4 border-l-[#fbbf24]">
         <h2 className="text-lg font-bold text-[#fbbf24]">Did you know?</h2>
@@ -209,13 +210,14 @@ function StepResults({ bet, selected, onNext }: { bet: number; selected: string 
       <details className="card px-5">
         <summary className="py-3 cursor-pointer text-white">Round standings</summary>
         <table className="w-full mb-4 text-sm text-[#b5b5c9]">
-          <thead><tr><th scope="col" className="text-left">Player</th><th scope="col">Wager</th><th scope="col" className="text-right">F1 points</th></tr></thead>
+          <thead><tr><th scope="col" className="text-left">Player</th><th scope="col">Wager</th><th scope="col" className="text-right">Round points</th></tr></thead>
           <tbody>{results.map((r) => (
             <tr key={r.leaguePlayerId} className="border-t border-[#1e3a5f]">
-              <td className="py-2">{r.placement}. {r.leaguePlayerId}</td><td className="text-center">{Math.abs(r.pointsWon)}</td><td className="text-right">{r.f1Points}</td>
+              <td className="py-2">{r.placement}. {r.leaguePlayerId}</td><td className="text-center">{Math.abs(r.pointsWon)}</td><td className="text-right">{r.pointsWon > 0 ? "+" : ""}{r.pointsWon}</td>
             </tr>
           ))}</tbody>
         </table>
+        <p className="pb-4 text-sm text-[#b5b5c9]">When the game ends, final placement earns game points toward the season standings.</p>
       </details>
       <button onClick={onNext} className="btn-primary w-full mt-5">Next</button>
     </section>

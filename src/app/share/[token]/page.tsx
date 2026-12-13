@@ -43,6 +43,7 @@ interface ShareData {
     title: string;
     subtitle: string;
     status: string;
+    hasCompletedGame: boolean;
     latestGameNumber?: number | null;
     standings: Standing[];
     rounds: PublicRound[];
@@ -146,8 +147,8 @@ export default function SharePage() {
                     <span className={"font-medium truncate " + (player.isEliminated ? "text-[#666680]" : "text-white")}>{player.nickname}</span>
                   </div>
                   <div className="text-right">
-                    <p className="font-bold text-white">{player.seasonPoints} <span className="text-xs font-normal text-[#666680]">Season Pts</span></p>
-                    <p className="text-xs text-[#a0a0b8]">{player.points} live pts</p>
+                    {snapshot.hasCompletedGame && <p className="font-bold text-white">{player.seasonPoints} <span className="text-xs font-normal text-[#a0a0b8]">game points</span></p>}
+                    <p className="text-sm text-[#b5b5c9]">Balance: {player.points}</p>
                   </div>
                 </div>
               ))}
@@ -191,7 +192,7 @@ export default function SharePage() {
                                   {answer.placement ? "#" + answer.placement + " " : ""}{answer.nickname}{answer.fastestLap ? " ⚡" : ""}
                                 </span>
                                 <span className={answer.pointsWon > 0 ? "text-emerald-400" : answer.pointsWon < 0 ? "text-red-400" : "text-[#666680]"}>
-                                  {answer.pointsWon > 0 ? "+" : ""}{answer.pointsWon}
+                                  {answer.pointsWon > 0 ? "+" : ""}{answer.pointsWon} round {Math.abs(answer.pointsWon) === 1 ? "point" : "points"}
                                 </span>
                               </div>
                             ))}

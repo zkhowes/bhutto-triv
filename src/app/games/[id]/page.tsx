@@ -409,7 +409,7 @@ export default function GamePage() {
       if (!answer || answer.isAbsent) return "Busted";
       if (answer.answeredAt) {
         if (currentRoundData.status === "graded") {
-          return answer.isCorrect ? "Busted ✓ (+1)" : "Busted ✗";
+          return answer.isCorrect ? "Busted ✓ (+1 to next game's balance)" : "Busted ✗";
         }
         return "Busted (answered)";
       }
@@ -426,7 +426,7 @@ export default function GamePage() {
     return "Not bet";
   };
 
-  const sortedStandings = [...game.playerStates].sort((a, b) => b.points - a.points);
+  const sortedStandings = [...game.playerStates].sort((a, b) => b.points - a.points || b.bonusEarned - a.bonusEarned);
 
   // Build game chart data: total game points per round
   const buildGameChartData = () => {
@@ -720,7 +720,8 @@ export default function GamePage() {
                   {game.status !== "completed" && currentRoundData && (
                     <th className="table-header pb-3 text-right">Status</th>
                   )}
-                  <th className="table-header pb-3 text-right">Total</th>
+                  <th className="table-header pb-3 text-right">Balance</th>
+                  {game.status === "completed" && <th className="table-header pb-3 text-right">Game points</th>}
                 </tr>
               </thead>
               <tbody>
@@ -774,6 +775,7 @@ export default function GamePage() {
                         {ps.points}
                       </span>
                     </td>
+                    {game.status === "completed" && <td className="py-3 text-right font-mono font-bold">{ps.totalF1Points}</td>}
                   </tr>
                 ))}
               </tbody>

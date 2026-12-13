@@ -181,10 +181,10 @@ export default function RoundControl({
               </p>
               <p className="text-sm text-[#a0a0b8]">
                 {myAnswer.pointsWon > 0 ? "+" : ""}
-                {myAnswer.pointsWon} pts {myAnswer.placement != null && <>· #{myAnswer.placement}</>}
+                {myAnswer.pointsWon} round {Math.abs(myAnswer.pointsWon) === 1 ? "point" : "points"} {myAnswer.placement != null && <>· #{myAnswer.placement}</>}
                 {myAnswer.fastestLap && (
                   <span className="text-purple-400 font-semibold ml-1">
-                    +1
+                    · Top winning wager
                   </span>
                 )}
               </p>

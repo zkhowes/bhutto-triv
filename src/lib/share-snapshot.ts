@@ -59,6 +59,7 @@ export interface StandingInput {
   leaguePlayerId: string;
   points: number;
   totalF1Points: number;
+  bonusEarned: number;
   isEliminated?: boolean;
   leaguePlayer: {
     fakeNickname?: string | null;
@@ -67,7 +68,8 @@ export interface StandingInput {
 }
 
 export function publicStandings(states: StandingInput[]) {
-  return states
+  return [...states]
+    .sort((a, b) => b.points - a.points || b.bonusEarned - a.bonusEarned)
     .map((state) => ({
       leaguePlayerId: state.leaguePlayerId,
       nickname:
@@ -79,22 +81,22 @@ export function publicStandings(states: StandingInput[]) {
       points: state.points,
       seasonPoints: state.totalF1Points,
       isEliminated: Boolean(state.isEliminated),
-    }))
-    .sort((a, b) => b.seasonPoints - a.seasonPoints || b.points - a.points || a.nickname.localeCompare(b.nickname));
+    }));
 }
 
-export function aggregateSeasonStandings(games: Array<{ playerStates: StandingInput[] }>) {
+export function aggregateSeasonStandings(games: Array<{ status: string; playerStates: StandingInput[] }>) {
   const totals = new Map<string, ReturnType<typeof publicStandings>[number]>();
 
   for (const game of games) {
     for (const standing of publicStandings(game.playerStates)) {
+      const gamePoints = game.status === "completed" ? standing.seasonPoints : 0;
       const existing = totals.get(standing.leaguePlayerId);
       if (existing) {
-        existing.seasonPoints += standing.seasonPoints;
+        existing.seasonPoints += gamePoints;
         existing.points = standing.points;
         existing.isEliminated = standing.isEliminated;
       } else {
-        totals.set(standing.leaguePlayerId, { ...standing });
+        totals.set(standing.leaguePlayerId, { ...standing, seasonPoints: gamePoints });
       }
     }
   }

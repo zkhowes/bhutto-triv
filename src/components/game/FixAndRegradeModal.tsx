@@ -410,7 +410,7 @@ export default function FixAndRegradeModal({
             </div>
 
             <p className="text-xs text-[#666680] uppercase tracking-wider mb-2">
-              Game-points after
+              Balances after regrading
             </p>
             <div className="bg-[#1a1a2e] rounded-lg overflow-hidden">
               <table className="w-full text-xs">

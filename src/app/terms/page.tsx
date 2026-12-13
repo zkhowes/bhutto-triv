@@ -63,8 +63,9 @@ export default function TermsPage() {
             <p className="mb-3">
               Bhutto Wisdom is a round-based trivia game played within private leagues. Each league is
               managed by a commissioner who controls league settings and membership. Players take turns
-              submitting questions, while all other players bet points and answer. Scoring follows a
-              season points system based on placement.
+              submitting questions, while all other players bet points and answer. Round points reflect
+              wager outcomes. Game points are awarded at game completion based on final placement and
+              applicable bonuses, and count toward the season standings.
             </p>
             <p className="mb-3">
               By submitting a question, you represent that you have the right to submit it and that it
