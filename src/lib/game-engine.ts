@@ -1236,7 +1236,7 @@ export async function closeRound(
   // Update round status
   await prisma.round.update({
     where: { id: roundId },
-    data: { status: ROUND_STATUS.GRADED, funFact: null, questionComposite },
+    data: { status: ROUND_STATUS.GRADED, funFact: null, funFactSourceUrl: null, questionComposite },
   });
   if (round.question) scheduleRoundFact(roundId, round.question);
 

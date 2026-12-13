@@ -253,6 +253,7 @@ model Round {
   deadlineAt                DateTime?
 
   funFact           String? // AI-generated "Did You Know" fact
+  funFactSourceUrl  String? // Citation for supported facts; historical recaps may have none.
   questionComposite Float? // Computed question quality score (1-5 scale)
 
   createdAt DateTime @default(now())

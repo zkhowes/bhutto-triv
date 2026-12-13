@@ -45,7 +45,7 @@ export function scheduleRoundFact(roundId: string, question: FactQuestion) {
       await prisma.round.updateMany({
         where: { id: roundId, status: "graded", isCancelled: false, funFact: null,
           question: { is: { id: question.id, updatedAt: question.updatedAt } } },
-        data: { funFact: fact },
+        data: { funFact: fact.text, funFactSourceUrl: fact.source },
       });
     } catch (err) {
       console.error("[round fact] generation unavailable", err instanceof Error ? err.name : "unknown");
