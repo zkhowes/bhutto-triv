@@ -45,6 +45,7 @@ it("credits the revision, binds each paraphrase to a literal passage and withhol
   expect(query.href).not.toMatch(/secret|private/i);
   const writer = create.mock.calls.find(([r]) => r.tool_choice.name === "draft_fact_choices")?.[0];
   expect(writer.messages[0].content).not.toMatch(/Secret question|Private key/);
+  expect(JSON.parse(writer.messages[0].content).candidates[0].publishers[0].excerpt).toBe(passage);
   const reviewer = create.mock.calls.find(([r]) => r.tool_choice.name === "approve_fact_choice")?.[0];
   expect(JSON.parse(reviewer.messages[0].content)).toEqual({
     question: "Secret question", answer: "Private key", choices: [{ text, source, quote, publishers: [{ source: corroboratingSource, excerpt: passage }] }],
@@ -92,7 +93,7 @@ it("withholds a card when independent publisher evidence is unavailable", async 
   modelChoices([choice], 0);
   post.mockResolvedValue({ content: [{ type: "web_search_tool_result", content: [{ type: "web_search_result", url: source }] }] });
   expect(await generateFunFact("Q", "A", "Music")).toBeNull();
-  expect(create).toHaveBeenCalledTimes(2);
+  expect(create).toHaveBeenCalledTimes(1);
 });
 
 it("rejects the pilots versus aircrew discrepancy even if both model checks overlook it", async () => {
