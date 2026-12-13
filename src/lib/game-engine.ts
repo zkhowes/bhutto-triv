@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { scheduleRoundFact } from "./round-fact";
 import {
   STARTING_POINTS,
   ROUND_STATUS,
@@ -1208,50 +1209,6 @@ export async function closeRound(
     }
   }
 
-  // Generate fun fact
-  let funFact: string | null = null;
-  try {
-    const roundWithQuestion = await prisma.round.findUnique({
-      where: { id: roundId },
-      include: { question: true },
-    });
-    if (roundWithQuestion?.question) {
-      const { generateFunFact } = await import("./ai");
-      const q = roundWithQuestion.question;
-      let correctAnswerText = "";
-      if (q.orderingItems && q.orderingDirection) {
-        try {
-          const items = JSON.parse(q.orderingItems) as string[];
-          const values = q.orderingItemValues
-            ? (JSON.parse(q.orderingItemValues) as Array<string | number | null>)
-            : null;
-          // Same defense-in-depth as the grader: prefer values+direction over
-          // stored orderingCorrectOrder for canonical positions.
-          const derivedOrder = deriveCanonicalOrder(values, q.orderingDirection);
-          const order = derivedOrder
-            ?? (q.orderingCorrectOrder ? (JSON.parse(q.orderingCorrectOrder) as number[]) : items.map((_, i) => i + 1));
-          const sorted = order.map((pos, idx) => ({ pos, item: items[idx] })).sort((a, b) => a.pos - b.pos).map(e => e.item);
-          correctAnswerText = `Correct order (${q.orderingDirection}): ${sorted.join(", ")}`;
-        } catch {
-          correctAnswerText = q.orderingItems;
-        }
-      } else if (q.correctAnswer) {
-        correctAnswerText = q.correctAnswer;
-      } else if (q.correctOption) {
-        correctAnswerText = `${q.correctOption}. ${q.correctOption === "A" ? q.optionA : q.correctOption === "B" ? q.optionB : q.correctOption === "C" ? q.optionC : q.correctOption === "D" ? q.optionD : q.correctOption}`;
-      } else {
-        // Fallback for unknown future formats — give the AI whatever we have
-        correctAnswerText = q.questionText;
-      }
-      funFact = await generateFunFact(
-        q.questionText,
-        correctAnswerText,
-        q.category
-      );
-    }
-  } catch (err) {
-    console.error("Failed to generate fun fact:", err);
-  }
 
   // Compute question composite score
   let questionComposite: number | null = null;
@@ -1284,8 +1241,9 @@ export async function closeRound(
   // Update round status
   await prisma.round.update({
     where: { id: roundId },
-    data: { status: ROUND_STATUS.GRADED, funFact, questionComposite },
+    data: { status: ROUND_STATUS.GRADED, funFact: null, funFactSourceUrl: null, questionComposite },
   });
+  if (round.question) scheduleRoundFact(roundId, round.question);
 
   // Notify all players of round results (fire-and-forget). Callers that want
   // to send their own contextual notification (e.g. commissioner regrade) pass

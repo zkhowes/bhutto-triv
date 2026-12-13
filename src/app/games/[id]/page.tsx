@@ -12,6 +12,7 @@ import ScoreBalance from "@/components/game/ScoreBalance";
 import styles from "./scorecard.module.css";
 import GuideControl from "@/components/game/GuideControl";
 import RoundControl from "@/components/game/RoundControl";
+import { nextFactCheck } from "@/lib/recap-fact-refresh";
 import BoxScoreControl from "@/components/game/BoxScoreControl";
 import { STARTING_POINTS } from "@/lib/constants";
 import { useRequireProfile } from "@/hooks/useRequireProfile";
@@ -313,6 +314,40 @@ export default function GamePage() {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [session, game, fetchGame]);
+
+  // A completed game stops its broad poll. Give a newly graded, visible recap
+  // a brief chance to pick up its post-response fact with round-only reads.
+  const selectedRecap = selectedRoundId ? roundDataCache.get(selectedRoundId) : undefined;
+  const awaitingFactId = game?.status === "completed" && selectedRecap?.status === "graded" &&
+    selectedRecap.question && !selectedRecap.funFact ? selectedRecap.id : null;
+  const gradeTime = selectedRecap?.updatedAt;
+  useEffect(() => {
+    if (!awaitingFactId || !gradeTime) return;
+    let stopped = false;
+    let fetching = false;
+    let attempts = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function schedule() {
+      clearTimeout(timer);
+      if (stopped || fetching || document.hidden || attempts >= 4) return;
+      const delay = nextFactCheck(gradeTime!, Date.now());
+      if (delay === null) return;
+      timer = setTimeout(async () => {
+        attempts++;
+        fetching = true;
+        const round = await fetchRoundData(awaitingFactId!);
+        fetching = false;
+        if (!round || (round.status === "graded" && !round.funFact)) schedule();
+      }, delay);
+    }
+    schedule();
+    document.addEventListener("visibilitychange", schedule);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", schedule);
+    };
+  }, [awaitingFactId, gradeTime, fetchRoundData]);
 
   // Handle round selection changes -- fetch data if not cached
   const handleRoundSelect = useCallback(
