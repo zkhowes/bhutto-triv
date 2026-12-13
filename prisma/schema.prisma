@@ -468,7 +468,7 @@ model Notification {
   link      String? // click-through URL (/api/notifications/click/[id] → actual page)
   data      String? // JSON with additional context
   isRead    Boolean   @default(false)
-  smsStatus       String?   // null (in-app only) | "sent" | "failed" | "queued"
+  smsStatus       String?   // null (in-app only) | "queued" | "sending" | "sent" | "failed"
   smsSentAt       DateTime?
   smsScheduledFor DateTime? // When a queued SMS should fire; null = send immediately or in-app only
   clickedAt DateTime? // set when player clicks the notification link
@@ -501,6 +501,13 @@ model GlobalSettings {
   id                   String   @id @default("singleton")
   notificationOverride String   @default("commissioner") // "none" | "commissioner"
   updatedAt            DateTime @updatedAt
+}
+
+// A crashed sweep releases its lease after the invocation's maximum runtime.
+model SchedulerLease {
+  name      String   @id
+  owner     String
+  expiresAt DateTime
 }
 
 // ─── Admin Sessions ─────────────────────────────────────────────────────

@@ -53,6 +53,7 @@ export async function GET() {
     myLeaguePlayerId: string;
     gameId: string;
     updatedAt: string;
+    paused: boolean;
   }> = {};
 
   const roundIdsToCheck: string[] = [];
@@ -78,6 +79,7 @@ export async function GET() {
       myLeaguePlayerId: myPlayer.id,
       gameId: currentGame.id,
       updatedAt: activeRound.updatedAt.toISOString(),
+      paused: activeRound.pausedAt !== null,
     };
     roundIdsToCheck.push(activeRound.id);
     playerIdsToCheck.push(myPlayer.id);
@@ -114,6 +116,7 @@ export async function GET() {
         hasBet: !!answer?.betPlacedAt,
         hasAnswered: !!answer?.answeredAt,
         updatedAt: info.updatedAt,
+        paused: info.paused,
       };
     }
 

@@ -10,16 +10,17 @@ import {
 interface DashboardSkipCountdownProps {
   roundUpdatedAt: string;
   quietHours?: QuietHoursProps | null;
+  action: "auto-skip" | "auto-close";
 }
 
-export default function DashboardSkipCountdown({ roundUpdatedAt, quietHours }: DashboardSkipCountdownProps) {
+export default function DashboardSkipCountdown({ roundUpdatedAt, quietHours, action }: DashboardSkipCountdownProps) {
   const remaining = useSkipCountdown(roundUpdatedAt, quietHours);
 
-  if (remaining === null || remaining <= 0) return null;
+  if (remaining === null) return null;
 
   return (
     <p className={`text-xs mt-1 ${skipColorClass(remaining)}`}>
-      {formatSkipRemaining(remaining)} until auto-skip
+      {remaining <= 0 ? `Pending ${action} at the next timer check` : `${formatSkipRemaining(remaining)} until ${action}`}
     </p>
   );
 }

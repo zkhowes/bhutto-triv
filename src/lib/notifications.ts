@@ -93,6 +93,18 @@ async function getEffectiveLevel(
   return (league?.notificationMode as NotificationLevel) ?? "low";
 }
 
+/** Re-evaluate the recipient and current policy when a quiet-hours SMS comes due. */
+export async function queuedSmsRecipient(userId: string, leagueId: string | null, type: string) {
+  if (!leagueId || !Object.hasOwn(LEVEL_MAP, type)) return null;
+  const member = await prisma.leaguePlayer.findFirst({
+    where: { userId, leagueId, isActive: true, isFake: false, league: { isActive: true } },
+    select: { user: { select: { phoneNumber: true } } },
+  });
+  if (!member?.user.phoneNumber) return null;
+  const level = await getEffectiveLevel(userId, leagueId);
+  return LEVEL_MAP[type as NotificationType].includes(level) ? member.user.phoneNumber : null;
+}
+
 // ─── Core Create/Send ─────────────────────────────────────────────────────────
 
 interface CreateNotificationParams {

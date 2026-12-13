@@ -955,7 +955,7 @@ export async function closeRound(
         include: {
           playerStates: {
             include: {
-              leaguePlayer: { select: { isPaused: true } },
+              leaguePlayer: { select: { isPaused: true, isActive: true, userId: true } },
             },
           },
           battingOrder: true,
@@ -972,15 +972,17 @@ export async function closeRound(
   // Guard against race condition: two simultaneous answer submissions can both trigger closeRound.
   // Commissioner regrade passes force:true to bypass this after reversing prior scoring.
   if (round.status === ROUND_STATUS.GRADED && !options.force) return;
+  const questionId = round.question?.id;
+  if (!questionId) throw new Error("Cannot score a round without a question");
 
   const game = round.game;
   const league = game.season.league;
 
   // Mark absent players (exclude paused players — they're out of the game entirely)
   const activePlayerIds = game.playerStates
-    .filter((ps) => !ps.leaguePlayer.isPaused)
+    .filter((ps) => !ps.leaguePlayer.isPaused && ps.leaguePlayer.isActive)
     .map((ps) => ps.leaguePlayerId);
-  const answeredPlayerIds = round.answers.map((a) => a.leaguePlayerId);
+  const answeredPlayerIds = round.answers.filter((a) => a.answeredAt).map((a) => a.leaguePlayerId);
   const absentPlayerIds = activePlayerIds.filter(
     (id) => !answeredPlayerIds.includes(id) && id !== round.atBatPlayerId
   );
@@ -1013,13 +1015,9 @@ export async function closeRound(
       },
       create: {
         roundId,
-        questionId: round.answers[0]?.questionId || "",
+        questionId,
         leaguePlayerId: playerId,
-        userId: (
-          await prisma.leaguePlayer.findUnique({
-            where: { id: playerId },
-          })
-        )?.userId || "",
+        userId: playerState.leaguePlayer.userId,
         isAbsent: true,
         pointsWon: -penalty,
       },

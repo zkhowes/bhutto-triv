@@ -8,15 +8,13 @@ on:
 
 jobs:
   notify:
+    concurrency:
+      group: notification-timer-sweep
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
       - name: Trigger notification cron
         run: |
-          response=$(curl -s -o /dev/null -w "%{http_code}" \
+          curl --silent --show-error --fail-with-body --max-time 250 \
             -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
-            "https://bwiz.zkhowes.fun/api/cron/notifications")
-          echo "HTTP status: $response"
-          if [ "$response" != "200" ]; then
-            echo "Cron endpoint returned non-200 status"
-            exit 1
-          fi
+            "https://bwiz.zkhowes.fun/api/cron/notifications"

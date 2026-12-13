@@ -16,6 +16,7 @@ interface RoundData {
   id: string;
   number: number;
   status: string;
+  pausedAt?: string | null;
   categoryRevealAt: string | null;
   atBatPlayerId: string | null;
   skippedPlayerId: string | null;
@@ -228,6 +229,12 @@ export default function GuideControl(props: GuideControlProps) {
 
   const showAutoSkipTimer = autoSkipEnabled && roundUpdatedAt && !isGraded && round.status !== "cancelled";
 
+  const inactivityTimer = showAutoSkipTimer ? (round.pausedAt ?
+    <span className="text-sm text-amber-400">Inactivity timer paused</span> :
+    <AutoSkipCountdown roundUpdatedAt={roundUpdatedAt!} quietHours={quietHours}
+      action={round.status === "awaiting_question" ? "auto-skip" : "auto-close"} />
+  ) : null;
+
   const actAsParam = actAsPlayerId ? `?actAs=${actAsPlayerId}` : "";
 
   // Under review -> flag review interface
@@ -431,7 +438,7 @@ export default function GuideControl(props: GuideControlProps) {
   if (isAtBat && round.status === "awaiting_question" && myPlayerId) {
     return (
       <div className="mb-6">
-        {showAutoSkipTimer && <AutoSkipCountdown roundUpdatedAt={roundUpdatedAt!} quietHours={quietHours} />}
+        {inactivityTimer}
         <QuestionSubmitForm
           roundId={round.id}
           leaguePlayerId={myPlayerId}
@@ -467,7 +474,7 @@ export default function GuideControl(props: GuideControlProps) {
           </p>
           {showAutoSkipTimer && (
             <div className="flex justify-center">
-              <AutoSkipCountdown roundUpdatedAt={roundUpdatedAt!} quietHours={quietHours} />
+              {inactivityTimer}
             </div>
           )}
         </div>
@@ -492,7 +499,7 @@ export default function GuideControl(props: GuideControlProps) {
           <p className="text-[#a0a0b8] text-sm">{bonusLine}</p>
           {showAutoSkipTimer && (
             <div className="flex justify-center mt-2">
-              <AutoSkipCountdown roundUpdatedAt={roundUpdatedAt!} quietHours={quietHours} />
+              {inactivityTimer}
             </div>
           )}
         </div>
@@ -589,6 +596,7 @@ export default function GuideControl(props: GuideControlProps) {
           blindBetUsed={myPlayerState.blindBetUsed ?? false}
           isAtBat={isAtBat}
         />
+        {inactivityTimer}
       </div>
     );
   }
@@ -613,6 +621,7 @@ export default function GuideControl(props: GuideControlProps) {
           actAsPlayerId={actAsPlayerId}
           onAnswered={onRefresh}
         />
+        {inactivityTimer}
       </div>
     );
   }
@@ -633,7 +642,7 @@ export default function GuideControl(props: GuideControlProps) {
         </p>
         {showAutoSkipTimer && (
           <div className="flex justify-center">
-            <AutoSkipCountdown roundUpdatedAt={roundUpdatedAt!} quietHours={quietHours} />
+            {inactivityTimer}
           </div>
         )}
       </div>
@@ -670,7 +679,7 @@ export default function GuideControl(props: GuideControlProps) {
         </p>
         {showAutoSkipTimer && (
           <div className="flex justify-center">
-            <AutoSkipCountdown roundUpdatedAt={roundUpdatedAt!} quietHours={quietHours} />
+            {inactivityTimer}
           </div>
         )}
         {canRevertSkip && (
