@@ -8,9 +8,11 @@ interface BetSliderProps {
   max: number;
   onChange: (value: number) => void;
   disabled?: boolean;
+  /** Hide the bubble when the value is shown elsewhere. */
+  showValue?: boolean;
 }
 
-export default function BetSlider({ value, min, max, onChange, disabled = false }: BetSliderProps) {
+export default function BetSlider({ value, min, max, onChange, disabled = false, showValue = true }: BetSliderProps) {
   const ratio = max > min ? (value - min) / (max - min) : 0;
   const style = {
     "--wager-position": `${Math.max(0, Math.min(1, ratio)) * 100}%`,
@@ -19,10 +21,10 @@ export default function BetSlider({ value, min, max, onChange, disabled = false 
   } as CSSProperties;
 
   return (
-    <div className="wager-slider" style={style}>
+    <div className={showValue ? "wager-slider" : "wager-slider wager-slider--bare"} style={style}>
       <input
         type="range"
-        aria-label="Bet amount"
+        aria-label="Wager"
         min={min}
         max={max}
         value={value}
@@ -32,7 +34,7 @@ export default function BetSlider({ value, min, max, onChange, disabled = false 
       <div className="wager-slider-track" aria-hidden="true">
         <div className="wager-slider-fill" />
         <span className="wager-slider-thumb" />
-        <span className="wager-slider-value">{value}</span>
+        {showValue && <span className="wager-slider-value">{value}</span>}
       </div>
     </div>
   );

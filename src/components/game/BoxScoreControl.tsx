@@ -133,8 +133,8 @@ export default function BoxScoreControl({
         className="w-full flex items-center justify-between p-4 hover:bg-[#17132e]/50 transition-colors"
       >
         <div className="flex items-center gap-2">
-          <h3 className="text-sm font-semibold text-[#b9b1d3] uppercase tracking-wider">
-            Box Scores
+          <h3 className="text-sm font-semibold text-[#b9b1d3]">
+            Everyone&apos;s answers
           </h3>
           {hasCheatSeekerData && (
             <span className="flex items-center gap-1">

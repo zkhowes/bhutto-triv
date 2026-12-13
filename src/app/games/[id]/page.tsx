@@ -535,6 +535,15 @@ export default function GamePage() {
   const previousGradedRoundInfo = getPreviousGradedRound();
   const previousGradedRound = previousGradedRoundInfo?.round ?? null;
 
+  // When the player has a move to make, it leads. Otherwise, the last result
+  // they haven't acted on is the most interesting thing on the screen.
+  const myActiveAnswer = activeRoundData?.answers.find((a) => a.leaguePlayerId === myPlayerId);
+  const needsMe = !!activeRoundData && game.status === "active" && (
+    activeRoundData.atBatPlayerId === myPlayerId
+      ? activeRoundData.status === "awaiting_question"
+      : (activeRoundData.status === "question_submitted" || activeRoundData.status === "category_revealed") && !myActiveAnswer?.answeredAt
+  );
+
 
   return (
     <div className="min-h-screen">
@@ -623,35 +632,11 @@ export default function GamePage() {
             Return to current round
           </button>
         )}
-        {(!viewingHistory || currentRoundData?.status === "graded" || currentRoundData?.status === "under_review") && <GuideControl
-          key={guideRoundData?.id}
-          mode="game"
-          round={guideRoundData || null}
-          myPlayerId={myPlayerId}
-          myPlayerState={myPlayerState ? { leaguePlayerId: myPlayerState.leaguePlayerId, points: myPlayerState.points, isEliminated: myPlayerState.isEliminated, blindBetUsed: myPlayerState.blindBetUsed, bonusEarned: myPlayerState.bonusEarned } : null}
-          allPlayerStates={game.playerStates.map((ps) => ({ leaguePlayerId: ps.leaguePlayerId, points: ps.points, isEliminated: ps.isEliminated }))}
-          isCommissioner={isCommissioner}
-          leagueId={league.id}
-          leagueType={league.type}
-          answerTimerSeconds={league.answerTimerSeconds}
-          actAsPlayerId={actAsPlayerId}
-          onRefresh={fetchGame}
-          onRoundUpdate={applyRound}
-          atBatPlayerName={activeRound ? getPlayerName(activeRound.atBatPlayerId) : undefined}
-          roundNumber={guideRoundData?.number}
-          gameNumber={game.number}
-          autoSkipEnabled={league.autoSkipEnabled}
-          roundUpdatedAt={guideRoundData?.updatedAt}
-          quietHours={game.quietHours ?? null}
-        />}
-
         {/* Previous round results (shown when a new round is active) */}
-        {previousGradedRound && previousGradedRound.question && (
+        {previousGradedRound && previousGradedRound.question && !needsMe && (
           <div className="mb-6">
-            <p className="text-xs text-[#b9b1d3] uppercase tracking-wider mb-3">
-              Last Round {previousGradedRoundInfo?.fromPreviousGame
-                ? `(Game ${(game.number - 1)} Round ${previousGradedRound.number})`
-                : `(Round ${previousGradedRound.number})`}
+            <p className="text-[var(--mist)] mb-2">
+              Last round{previousGradedRoundInfo?.fromPreviousGame ? ` of game ${game.number - 1}` : ""}
             </p>
             <RoundControl
               key={previousGradedRound.id}
@@ -674,6 +659,58 @@ export default function GamePage() {
             </div>
           </div>
         )}
+
+        {(!viewingHistory || currentRoundData?.status === "graded" || currentRoundData?.status === "under_review") && <GuideControl
+          key={guideRoundData?.id}
+          mode="game"
+          round={guideRoundData || null}
+          myPlayerId={myPlayerId}
+          myPlayerState={myPlayerState ? { leaguePlayerId: myPlayerState.leaguePlayerId, points: myPlayerState.points, isEliminated: myPlayerState.isEliminated, blindBetUsed: myPlayerState.blindBetUsed, bonusEarned: myPlayerState.bonusEarned } : null}
+          allPlayerStates={game.playerStates.map((ps) => ({ leaguePlayerId: ps.leaguePlayerId, points: ps.points, isEliminated: ps.isEliminated }))}
+          isCommissioner={isCommissioner}
+          leagueId={league.id}
+          leagueType={league.type}
+          answerTimerSeconds={league.answerTimerSeconds}
+          actAsPlayerId={actAsPlayerId}
+          onRefresh={fetchGame}
+          onRoundUpdate={applyRound}
+          playerNames={Object.fromEntries(game.playerStates.map(ps => [ps.leaguePlayerId, ps.leaguePlayer.fakeNickname || ps.leaguePlayer.user.nickname]))}
+          atBatPlayerName={activeRound ? getPlayerName(activeRound.atBatPlayerId) : undefined}
+          roundNumber={guideRoundData?.number}
+          gameNumber={game.number}
+          autoSkipEnabled={league.autoSkipEnabled}
+          roundUpdatedAt={guideRoundData?.updatedAt}
+          quietHours={game.quietHours ?? null}
+        />}
+
+        {/* Previous round results (shown when a new round is active) */}
+        {previousGradedRound && previousGradedRound.question && needsMe && (
+          <div className="mb-6">
+            <p className="text-[var(--mist)] mb-2">
+              Last round{previousGradedRoundInfo?.fromPreviousGame ? ` of game ${game.number - 1}` : ""}
+            </p>
+            <RoundControl
+              key={previousGradedRound.id}
+              round={previousGradedRound}
+              myPlayerId={myPlayerId}
+              flagUsed={previousGradedRound.flagUsed}
+              flagWindowOpen={previousGradedRound.flagWindowOpen}
+              activePlayerCount={previousGradedRound.activePlayerCount}
+              actAsPlayerId={actAsPlayerId}
+              onRefresh={fetchGame}
+              isCommissioner={isCommissioner}
+            />
+            <div className="mt-4">
+              <BoxScoreControl
+                answers={previousGradedRound.answers}
+                question={previousGradedRound.question}
+                myPlayerId={myPlayerId}
+                categoryRevealAt={previousGradedRound.categoryRevealAt}
+              />
+            </div>
+          </div>
+        )}
+
 
         {/* Round Control (graded round content) */}
         {showRoundResults && currentRoundData && (
