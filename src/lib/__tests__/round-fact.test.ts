@@ -31,14 +31,14 @@ it("prepares the settled answer in each playable format", () => {
 });
 
 it("defers the AI call and guards a late write against regrades and cancellations", async () => {
-  jobs.generate.mockResolvedValue({ text: "A detail.", source: "https://example.org/fact" });
+  jobs.generate.mockResolvedValue({ text: "A detail.", source: "https://example.org/fact", corroboratingSource: "https://example.edu/check" });
   scheduleRoundFact("r1", question);
   expect(jobs.generate).not.toHaveBeenCalled();
   await jobs.after.mock.calls[0][0]();
   expect(jobs.persist).toHaveBeenCalledWith({ where: {
     id: "r1", status: "graded", isCancelled: false, funFact: null,
     question: { is: { id: question.id, updatedAt: question.updatedAt } },
-  }, data: { funFact: "A detail.", funFactSourceUrl: "https://example.org/fact" } });
+  }, data: { funFact: "A detail.", funFactSourceUrl: "https://example.org/fact", funFactCorroborationUrl: "https://example.edu/check" } });
 });
 
 it("leaves the recap available when the provider declines or fails", async () => {

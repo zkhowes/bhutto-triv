@@ -85,6 +85,7 @@ interface RoundData {
   updatedAt: string;
   funFact: string | null;
   funFactSourceUrl?: string | null;
+  funFactCorroborationUrl?: string | null;
   categoryRevealAt: string | null;
   atBatPlayerId: string | null;
   onDeckPlayerId: string | null;
