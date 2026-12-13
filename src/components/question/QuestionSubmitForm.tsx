@@ -5,6 +5,9 @@ import ImageAttachment from "./ImageAttachment";
 import CategorySelect from "./CategorySelect";
 import AssistButton, { type AssistedQuestion } from "./AssistButton";
 import Spinner from "@/components/ui/Spinner";
+import DraftReview from "./DraftReview";
+import type { ReviewablePayload } from "@/lib/ai";
+import { matchingReviewReceipt } from "@/lib/draft-review-client";
 
 interface QuestionSubmitFormProps {
   roundId: string;
@@ -14,6 +17,7 @@ interface QuestionSubmitFormProps {
 }
 
 interface Draft {
+  reviewReceipt?: string | null;
   id: string;
   category: string | null;
   questionText: string | null;
@@ -84,6 +88,7 @@ export default function QuestionSubmitForm({
   const [imageUrl, setImageUrl] = useState("");
   const [imageSource, setImageSource] = useState("");
   const [imageAttribution, setImageAttribution] = useState("");
+  const [bankReview, setBankReview] = useState<string | null>(null);
   const [assistOpen, setAssistOpen] = useState(false);
 
   // Difficulty check
@@ -136,6 +141,7 @@ export default function QuestionSubmitForm({
           if (autoSubmitDraft.originalQuestionId) {
             setOriginalQuestionId(autoSubmitDraft.originalQuestionId);
           }
+          setBankReview(autoSubmitDraft.reviewReceipt ?? null);
           setCategory(autoSubmitDraft.category);
           setQuestionText(autoSubmitDraft.questionText || "");
           setAnswerFormat(autoSubmitDraft.answerFormat);
@@ -246,55 +252,16 @@ export default function QuestionSubmitForm({
     setError("");
 
     try {
-      const body: Record<string, unknown> = {
+      const body = {
         roundId,
         leaguePlayerId,
-        category,
-        questionText: questionText.trim(),
-        answerFormat,
+        ...reviewDraft,
+        originalQuestionId: originalQuestionId ?? undefined,
+        imageUrl: imageUrl || undefined,
+        imageSource: imageUrl ? imageSource : undefined,
+        imageAttribution: imageUrl ? imageAttribution : undefined,
+        reviewReceipt: matchingReviewReceipt(reviewDraft) ?? bankReview,
       };
-
-      if (originalQuestionId) {
-        body.originalQuestionId = originalQuestionId;
-      }
-
-      if (imageUrl) {
-        body.imageUrl = imageUrl;
-        body.imageSource = imageSource;
-        body.imageAttribution = imageAttribution;
-      }
-
-      if (answerFormat === "multiple_choice") {
-        body.optionA = optionA;
-        body.optionB = optionB;
-        body.optionC = optionC;
-        body.optionD = optionD;
-        body.correctOption = correctOption;
-      } else if (answerFormat === "price_is_right") {
-        body.correctAnswer = correctAnswer.trim();
-        if (correctAnswerUnit.trim()) body.correctAnswerUnit = correctAnswerUnit.trim();
-      } else if (answerFormat === "ordering") {
-        const items: string[] = [];
-        const rawValues: string[] = [];
-        for (const [item, val] of [
-          [orderingItem1, orderingValue1],
-          [orderingItem2, orderingValue2],
-          [orderingItem3, orderingValue3],
-          [orderingItem4, orderingValue4],
-        ] as const) {
-          if (item) {
-            items.push(item);
-            rawValues.push(val.trim());
-          }
-        }
-        body.orderingItems = items;
-        body.orderingCorrectOrder = items.map((_, i) => i + 1);
-        body.orderingDirection = orderingDirection.trim();
-        body.orderingItemValues = rawValues.map((v) => {
-          const n = Number(v);
-          return !isNaN(n) && v.trim() !== "" ? n : v;
-        });
-      }
 
       const res = await fetch("/api/questions", {
         method: "POST",
@@ -395,6 +362,7 @@ export default function QuestionSubmitForm({
   ]);
 
   const fillFromDraft = (draft: Draft) => {
+    setBankReview(draft.reviewReceipt ?? null);
     let orderingItems: string[] | undefined;
     let orderingValues: Array<string | number | null> | undefined;
     if (draft.orderingItems) {
@@ -470,6 +438,21 @@ export default function QuestionSubmitForm({
     }
   };
 
+  const pairs = [
+    [orderingItem1, orderingValue1], [orderingItem2, orderingValue2],
+    [orderingItem3, orderingValue3], [orderingItem4, orderingValue4],
+  ].filter(([item]) => item);
+  const reviewDraft: ReviewablePayload = {
+    category, questionText: questionText.trim(), answerFormat,
+    ...(answerFormat === "multiple_choice" && { optionA, optionB, optionC, optionD, correctOption }),
+    ...(answerFormat === "price_is_right" && { correctAnswer: correctAnswer.trim(), correctAnswerUnit: correctAnswerUnit.trim() || undefined }),
+    ...(answerFormat === "ordering" && {
+      orderingItems: pairs.map(([item]) => item),
+      orderingCorrectOrder: pairs.map((_, idx) => idx + 1),
+      orderingDirection: orderingDirection.trim(),
+      orderingItemValues: pairs.map(([, v]) => v.trim() && Number.isFinite(Number(v)) ? Number(v) : v.trim()),
+    }),
+  };
   return (
     <div className="space-y-4">
       <div className="card p-6">
@@ -880,6 +863,11 @@ export default function QuestionSubmitForm({
             <span className="text-[#e8e8e8]">{difficultyResult.reasoning}</span>
           </div>
         )}
+
+        {questionText.trim() && category && hasAnswerForDifficulty && <DraftReview question={reviewDraft} onApply={q => {
+          if (q.correctOption) setCorrectOption(q.correctOption);
+          if (q.correctAnswer) setCorrectAnswer(q.correctAnswer);
+        }} />}
 
         {error && (
           <div className="text-red-400 text-sm bg-red-500/10 rounded-lg p-3 mb-4">

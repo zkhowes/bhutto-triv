@@ -1,0 +1,81 @@
+import type { ReviewablePayload } from "./ai";
+
+export type DraftFinding = {
+  kind: "clear" | "ambiguity" | "disagreement" | "uncertain";
+  note: string;
+  suggestedKey?: string;
+};
+
+// Keep this representation identical across the editor, draft bank, and submit route.
+export function reviewFields(q: ReviewablePayload): ReviewablePayload {
+  const common = { category: q.category, questionText: q.questionText?.trim(), answerFormat: q.answerFormat };
+  switch (q.answerFormat) {
+    case "multiple_choice":
+      return { ...common, optionA: q.optionA, optionB: q.optionB, optionC: q.optionC, optionD: q.optionD, correctOption: q.correctOption };
+    case "ordering":
+      return { ...common, orderingItems: q.orderingItems, orderingDirection: q.orderingDirection, orderingCorrectOrder: q.orderingCorrectOrder, orderingItemValues: q.orderingItemValues };
+    default:
+      return { ...common, correctAnswer: q.correctAnswer, correctAnswerUnit: q.correctAnswerUnit || undefined, acceptableAnswers: q.acceptableAnswers?.length ? q.acceptableAnswers : undefined };
+  }
+}
+
+export function withSuggestedKey(q: ReviewablePayload, key: string): ReviewablePayload {
+  return q.answerFormat === "multiple_choice" ? { ...q, correctOption: key } : { ...q, correctAnswer: key };
+}
+
+export function playerView(q: ReviewablePayload) {
+  const base = { category: q.category, questionText: q.questionText, answerFormat: q.answerFormat };
+  if (q.answerFormat === "multiple_choice") return { ...base, options: { A: q.optionA, B: q.optionB, C: q.optionC, D: q.optionD } };
+  if (q.answerFormat === "ordering") return { ...base, direction: q.orderingDirection, items: [...(q.orderingItems ?? [])].sort() };
+  return { ...base, unit: q.correctAnswerUnit };
+}
+
+export interface BlindAnswer {
+  answer: string | string[];
+  ambiguity: string | null;
+  explanation: string;
+  confident: boolean;
+}
+
+// Players' ordering answers are positions indexed by the original item array.
+// A correction to the key must preserve those indices, including past answers.
+export function remapOrderingCorrection(original: string[], suggested: string[], values: (string | number | null)[]) {
+  if (new Set(original).size !== original.length || original.length !== suggested.length ||
+    values.length !== original.length || new Set(suggested).size !== suggested.length) return null;
+  const positions = original.map(item => suggested.indexOf(item));
+  if (positions.includes(-1)) return null;
+  return { positions: positions.map(i => i + 1), values: positions.map(i => values[i]) };
+}
+
+export function compareBlindAnswer(q: ReviewablePayload, attempt: BlindAnswer): DraftFinding {
+  if (attempt.ambiguity) return { kind: "ambiguity", note: attempt.ambiguity };
+  if (!attempt.confident) return { kind: "uncertain", note: "The reviewer could not resolve this confidently. Check the wording or confirm the key with a reliable source." };
+  let agrees = false;
+  let suggestedKey: string | undefined;
+  const answer = attempt.answer;
+  if (q.answerFormat === "ordering" && Array.isArray(answer)) {
+    const items = q.orderingItems ?? [];
+    const distinct = new Set(answer);
+    agrees = answer.length === items.length && distinct.size === items.length && answer.every((item, pos) => {
+      const idx = items.indexOf(item);
+      return idx === pos || (idx >= 0 && q.orderingItemValues?.[idx] != null &&
+        String(q.orderingItemValues[idx]) === String(q.orderingItemValues[pos]));
+    });
+  } else if (typeof answer === "string") {
+    if (q.answerFormat === "multiple_choice" && /^[A-D]$/.test(answer)) {
+      agrees = answer === q.correctOption;
+      suggestedKey = answer;
+    } else if (q.answerFormat === "price_is_right" && answer.trim() && Number.isFinite(Number(answer))) {
+      agrees = Number(answer) === Number(q.correctAnswer);
+      suggestedKey = answer.trim();
+    } else if (q.answerFormat === "free_text") {
+      agrees = [q.correctAnswer, ...(q.acceptableAnswers ?? [])].some(v => v?.toLowerCase().trim() === answer.toLowerCase().trim());
+    }
+  }
+  if (agrees) return { kind: "clear", note: "The independent answer matched your key. No wording issue was flagged." };
+  return {
+    kind: "disagreement",
+    note: `The reviewer answered “${Array.isArray(answer) ? answer.join(" → ") : answer}”. ${attempt.explanation}`,
+    suggestedKey,
+  };
+}

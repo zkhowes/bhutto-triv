@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ROUND_STATUS } from "@/lib/constants";
+import { remapOrderingCorrection } from "@/lib/draft-review";
 
 /**
  * Submitter decides on a pending reviewer correction.
@@ -39,6 +40,10 @@ interface ReviewablePayload {
   correctAnswer?: string;
   correctAnswerUnit?: string;
   acceptableAnswers?: string[];
+  orderingItems?: string[];
+  orderingCorrectOrder?: number[];
+  orderingItemValues?: (string | number | null)[];
+  orderingDirection?: string;
 }
 
 export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
@@ -84,6 +89,12 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const now = new Date();
 
   if (body.decision === "accepted") {
+    const ordering = question.answerFormat === "ordering" ? remapOrderingCorrection(
+      JSON.parse(question.orderingItems || "[]"), proposed.orderingItems ?? [], proposed.orderingItemValues ?? [],
+    ) : null;
+    if (question.answerFormat === "ordering" && !ordering) {
+      return NextResponse.json({ error: "The suggested key changes the items players received. Keep the original or ask the commissioner to review." }, { status: 409 });
+    }
     await prisma.$transaction(async (tx) => {
       // Apply the answer-key fields from the proposal. Only update fields the
       // reviewer can change — text/options/correctOption for MC, correctAnswer
@@ -92,6 +103,8 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
         where: { id: question.id },
         data: {
           correctOption: proposed.correctOption ?? question.correctOption,
+          orderingCorrectOrder: ordering ? JSON.stringify(ordering.positions) : undefined,
+          orderingItemValues: ordering ? JSON.stringify(ordering.values) : undefined,
           correctAnswer: proposed.correctAnswer ?? question.correctAnswer,
           correctAnswerUnit: proposed.correctAnswerUnit ?? question.correctAnswerUnit,
           acceptableAnswers: proposed.acceptableAnswers

@@ -107,6 +107,7 @@ export async function POST(req: NextRequest) {
       orderingItemValues,
       leaguePlayerId,
       creatorUserId: actingUserId,
+      reviewReceipt: body.reviewReceipt,
       originalQuestionId,
     });
     return NextResponse.json({ questionId }, { status: 201 });

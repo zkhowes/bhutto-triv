@@ -14,6 +14,7 @@ interface ReviewablePayload {
   correctAnswer?: string;
   correctAnswerUnit?: string;
   acceptableAnswers?: string[];
+  orderingItems?: string[];
 }
 
 interface QuestionLite {
@@ -28,6 +29,7 @@ interface QuestionLite {
   pendingReviewProposal?: string | null;
   pendingReviewNotes?: string | null;
   pendingReviewConfidence?: number | null;
+  orderingItems?: string | string[] | null;
 }
 
 interface Props {
@@ -98,6 +100,9 @@ export default function ReviewProposalBanner({ question, onDecided }: Props) {
       current: letterToText(question, question.correctOption),
       proposed: letterToText(proposed, proposed.correctOption),
     });
+  } else if (question.answerFormat === "ordering") {
+    const current = typeof question.orderingItems === "string" ? JSON.parse(question.orderingItems) : question.orderingItems;
+    diffRows.push({ label: "Correct order", current: current?.join(" → ") || "Current order", proposed: proposed.orderingItems?.join(" → ") || "Unchanged" });
   } else {
     diffRows.push({
       label: "Correct answer",
