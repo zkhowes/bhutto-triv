@@ -178,16 +178,17 @@ export default function CreateLeaguePage() {
 
           {/* Max Players */}
           <div>
-            <label className="block text-sm font-medium text-[#a0a0b8] mb-1.5">
+            <label htmlFor="max-players" className="block text-sm font-medium text-[#a0a0b8] mb-1.5">
               Max Players: {maxPlayers}
             </label>
             <input
+              id="max-players"
               type="range"
               min={2}
               max={10}
               value={maxPlayers}
               onChange={(e) => setMaxPlayers(Number(e.target.value))}
-              className="w-full"
+              className="league-range"
             />
             <div className="flex justify-between text-xs text-[#666680]">
               <span>2</span>

@@ -121,10 +121,6 @@
     @apply absolute -top-1 -right-1 w-5 h-5 bg-[#e94560] rounded-full flex items-center justify-center text-xs font-bold text-white;
   }
 
-  .betting-slider {
-    @apply w-full h-2 bg-[#1e3a5f] rounded-lg appearance-none cursor-pointer accent-[#e94560];
-  }
-
   .countdown-timer {
     @apply font-mono text-3xl font-bold text-[#e94560];
   }
@@ -173,60 +169,133 @@
   background: #2a5a8f;
 }
 
-/* Range input styling */
-input[type="range"] {
-  -webkit-appearance: none;
-  height: 8px;
-  border-radius: 4px;
-  background: #1e3a5f;
-  outline: none;
-}
-input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #e94560;
-  cursor: pointer;
-  box-shadow: 0 0 10px rgba(233, 69, 96, 0.5);
+/* The native input handles mouse, touch, keyboard and assistive technology.
+   Its invisible thumb travels between the same endpoints as the visual track. */
+.wager-slider {
+  position: relative;
+  width: 100%;
+  height: 6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Bet slider — large thumb for mobile */
-.bet-slider {
-  -webkit-appearance: none;
+.wager-slider input {
   appearance: none;
-  height: 12px;
-  border-radius: 6px;
-  background: #1e3a5f;
-  outline: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
   touch-action: none;
 }
-.bet-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
+
+.wager-slider input::-webkit-slider-runnable-track { height: 100%; }
+.wager-slider input::-moz-range-track { height: 100%; }
+.wager-slider input::-webkit-slider-thumb {
   appearance: none;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: #fbbf24;
-  cursor: pointer;
-  box-shadow: 0 0 16px rgba(251, 191, 36, 0.5);
-  border: 4px solid #1a1a2e;
+  width: calc(2 * var(--wager-inset));
+  height: 100%;
 }
-.bet-slider::-moz-range-thumb {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: #fbbf24;
-  cursor: pointer;
-  box-shadow: 0 0 16px rgba(251, 191, 36, 0.5);
-  border: 4px solid #1a1a2e;
+.wager-slider input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: calc(2 * var(--wager-inset));
+  height: 100%;
+  border: 0;
 }
-.bet-slider::-webkit-slider-runnable-track {
+
+.wager-slider-track {
+  position: absolute;
+  inset-inline: var(--wager-inset);
+  bottom: 18px;
   height: 12px;
-  border-radius: 6px;
-}
-.bet-slider::-moz-range-track {
-  height: 12px;
-  border-radius: 6px;
+  border-radius: 99px;
   background: #1e3a5f;
+  pointer-events: none;
+}
+.wager-slider-fill {
+  width: var(--wager-position);
+  height: 100%;
+  border-radius: inherit;
+  background: #776947;
+}
+.wager-slider-thumb, .wager-slider-value {
+  position: absolute;
+  left: var(--wager-position);
+  background: #fbbf24;
+}
+.wager-slider-thumb {
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  transform: translate(-50%, -50%);
+  border: 4px solid #1a1a2e;
+  border-radius: 50%;
+  box-shadow: 0 0 12px #fbbf2440;
+}
+.wager-slider-value {
+  bottom: 34px;
+  transform: translateX(-50%);
+  border-radius: 99px;
+  padding: .125rem .5rem;
+  min-width: 2rem;
+  line-height: 1.5;
+  color: #15141b;
+  text-align: center;
+}
+.wager-slider-value::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: #fbbf24;
+}
+.wager-slider input:focus-visible + .wager-slider-track .wager-slider-thumb,
+.league-range:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.wager-slider input:disabled { cursor: not-allowed; }
+.wager-slider input:disabled + .wager-slider-track { opacity: .6; }
+
+.league-range {
+  --rail-height: 8px;
+  --thumb-size: 24px;
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.league-range::-webkit-slider-runnable-track {
+  height: var(--rail-height);
+  border-radius: 99px;
+  background: #1e3a5f;
+}
+.league-range::-moz-range-track {
+  height: var(--rail-height);
+  border-radius: 99px;
+  background: #1e3a5f;
+}
+.league-range::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb-size);
+  height: var(--thumb-size);
+  margin-top: calc((var(--rail-height) - var(--thumb-size)) / 2);
+  border: 0;
+  border-radius: 50%;
+  background: #e94560;
+}
+.league-range::-moz-range-thumb {
+  width: var(--thumb-size);
+  height: var(--thumb-size);
+  border: 0;
+  border-radius: 50%;
+  background: #e94560;
 }
