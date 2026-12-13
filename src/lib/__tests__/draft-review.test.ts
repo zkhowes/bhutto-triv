@@ -1,0 +1,58 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { playerView, compareBlindAnswer, remapOrderingCorrection, withSuggestedKey } from "../draft-review";
+import { draftQuestionSchema, signDraftReview, readDraftReview, independentDraftReview } from "../draft-review-server";
+
+const mc = { category: "Math", questionText: "Which is prime?", answerFormat: "multiple_choice",
+  optionA: "2", optionB: "4", optionC: "6", optionD: "8", correctOption: "B" };
+const ordering = { category: "Science", questionText: "Order by mass.", answerFormat: "ordering",
+  orderingItems: ["Z", "A", "B"], orderingDirection: "lowest first", orderingCorrectOrder: [1, 2, 3], orderingItemValues: [1, 1, 3] };
+const attempt = { answer: "A", explanation: "Two has exactly two positive divisors.", confident: true, ambiguity: null };
+afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
+
+describe("independent draft reviewer", () => {
+  it("the solver only sees player-facing clues; ordering is scrambled away from the stored key", () => {
+    expect(playerView(mc)).not.toHaveProperty("correctOption");
+    expect(playerView(ordering)).toEqual({ category: "Science", questionText: "Order by mass.", answerFormat: "ordering", items: ["A", "B", "Z"], direction: "lowest first" });
+    expect(playerView({ ...mc, answerFormat: "price_is_right", correctAnswer: "10", correctAnswerUnit: "cm" })).toMatchObject({ unit: "cm" });
+  });
+  it("catches a wrong key and accepts a sound key without rewriting the draft", () => {
+    expect(compareBlindAnswer(mc, attempt)).toMatchObject({ kind: "disagreement", suggestedKey: "A" });
+    expect(mc.correctOption).toBe("B");
+    expect(compareBlindAnswer(withSuggestedKey(mc, "A"), attempt).kind).toBe("clear");
+  });
+  it("prioritizes scope ambiguity and suppresses uncertain pop-culture corrections", () => {
+    expect(compareBlindAnswer(mc, { ...attempt, ambiguity: "Both options fit unless you specify the Summer Games." }))
+      .toEqual({ kind: "ambiguity", note: "Both options fit unless you specify the Summer Games." });
+    expect(compareBlindAnswer({ ...mc, questionText: "What does Dale put in the oven?", optionA: "Pillows", optionB: "Bike helmet", correctOption: "A" },
+      { ...attempt, answer: "B", confident: false })).not.toHaveProperty("suggestedKey");
+  });
+  it("handles numeric units, equivalent values, tied ordering positions and legacy aliases", () => {
+    expect(compareBlindAnswer({ ...mc, answerFormat: "price_is_right", correctAnswer: "10.0" }, { ...attempt, answer: "10" }).kind).toBe("clear");
+    expect(compareBlindAnswer(ordering, { ...attempt, answer: ["A", "Z", "B"] }).kind).toBe("clear");
+    expect(compareBlindAnswer(ordering, { ...attempt, answer: ["A", "B", "Z"] }).kind).toBe("disagreement");
+    expect(compareBlindAnswer({ ...mc, answerFormat: "free_text", correctAnswer: "Barack Obama", acceptableAnswers: ["Obama"] }, { ...attempt, answer: "obama" }).kind).toBe("clear");
+  });
+  it("keeps prior player answer indices valid when an author approves an ordering correction", () => {
+    expect(remapOrderingCorrection(["Frozen", "Snow White", "Moana"], ["Snow White", "Frozen", "Moana"], [1937, 2013, 2016]))
+      .toEqual({ positions: [2, 1, 3], values: [2013, 1937, 2016] });
+    expect(remapOrderingCorrection(["Frozen"], ["Snow White"], [1937])).toBeNull();
+  });
+  it("reuses a matching signed review for either author decision, and refuses stale, expired or tampered results", () => {
+    vi.stubEnv("NEXTAUTH_SECRET", "test-only"); vi.useFakeTimers();
+    const token = signDraftReview("author", mc, compareBlindAnswer(mc, attempt), 25)!;
+    expect(readDraftReview(token, "author", mc)?.decision).toBe("rejected");
+    expect(readDraftReview(token, "author", withSuggestedKey(mc, "A"))?.decision).toBe("accepted");
+    expect(readDraftReview(token, "author", { ...mc, optionA: "12" })).toBeNull();
+    expect(readDraftReview(token, "author", { ...mc, questionText: "Which is even?" })).toBeNull();
+    expect(readDraftReview(token, "other", mc)).toBeNull();
+    expect(readDraftReview(token.slice(1), "author", mc)).toBeNull();
+    vi.advanceTimersByTime(24 * 60 * 60 * 1000);
+    expect(readDraftReview(token, "author", mc)).toBeNull();
+  });
+  it("validates incomplete keys before contacting AI; unavailable reviewer cannot mint a successful review", async () => {
+    expect(draftQuestionSchema.safeParse({ ...mc, optionC: "" }).success).toBe(false);
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    await expect(independentDraftReview(mc)).rejects.toThrow();
+    expect(signDraftReview("author", mc, { kind: "uncertain", note: "Check the key." }, 0)).toBeNull();
+  });
+});

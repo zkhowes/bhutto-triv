@@ -224,6 +224,7 @@ export async function submitQuestion(
     correctAnswerUnit?: string;
     leaguePlayerId: string;
     creatorUserId: string;
+    reviewReceipt?: string | null;
     imageUrl?: string;
     imageSource?: string;
     imageAttribution?: string;
@@ -331,22 +332,22 @@ export async function submitQuestion(
   };
 
   const { reviewQuestion } = await import("./ai");
-  const review = isReplay
+  const { readDraftReview } = await import("./draft-review-server");
+  const draftReview = readDraftReview(questionData.reviewReceipt, questionData.creatorUserId, beforePayload);
+  const review = draftReview?.review ?? (isReplay
     ? null
-    : await reviewQuestion(beforePayload);
+    : await reviewQuestion(beforePayload));
   const finalPayload = review?.corrected ?? beforePayload;
 
   // Decide whether to APPLY the reviewer's correction now, STASH it for
   // submitter approval, or DROP it.
   //
-  // - Ordering: defensive structural validator catches reviewer drift. If it
-  //   passes, auto-apply (current behavior). False-positive risk is low.
+  // - Ordering: offer a structurally valid correction for the author's approval.
   // - MC / free-text / closest-guess: reviewer is most fallible here (real-world
   //   incidents: Step Brothers pillow→bike-helmet, SB margin D→B). When the
   //   reviewer has a high-confidence correction, STASH it on the question's
   //   pendingReview* fields and ship the submitter's original. Submitter
   //   accepts or rejects via a banner on the round page.
-  let usedReviewerCorrection = !!review?.changed;
   let stashAsPendingProposal = false;
   if (review?.changed && finalPayload.answerFormat === "ordering") {
     const { validateOrderingPayload } = await import("./ai");
@@ -363,14 +364,16 @@ export async function submitQuestion(
     });
     if (problem) {
       console.warn(`[reviewer] dropped correction (validation failed): ${problem}`);
-      usedReviewerCorrection = false;
+    } else {
+      const { remapOrderingCorrection } = await import("./draft-review");
+      stashAsPendingProposal = finalPayload.orderingDirection === beforePayload.orderingDirection &&
+        !!remapOrderingCorrection(beforePayload.orderingItems ?? [], finalPayload.orderingItems ?? [], finalPayload.orderingItemValues ?? []);
     }
   } else if (review?.changed && finalPayload.answerFormat !== "ordering") {
     // MC / free-text / closest-guess: don't apply silently. Stash for submitter.
-    usedReviewerCorrection = false;
     stashAsPendingProposal = true;
   }
-  const persistPayload = usedReviewerCorrection ? finalPayload : beforePayload;
+  const persistPayload = beforePayload;
 
   const question = await prisma.question.create({
     data: {
@@ -399,6 +402,8 @@ export async function submitQuestion(
       orderingItemValues: persistPayload.orderingItemValues ? JSON.stringify(persistPayload.orderingItemValues) : null,
       isReplay,
       originalQuestionId: rootOriginalId,
+      reviewDecision: draftReview?.decision ?? null,
+      reviewDecidedAt: draftReview?.decision ? new Date() : null,
       // Stash the reviewer's proposal for submitter accept/reject (MC/free-text only).
       pendingReviewProposal: stashAsPendingProposal && review ? JSON.stringify(review.proposed) : null,
       pendingReviewNotes: stashAsPendingProposal && review ? review.notes : null,
@@ -420,7 +425,7 @@ export async function submitQuestion(
           proposedJson: JSON.stringify(review.proposed),
           proposedChange: review.proposedChange,
           confidence: review.confidence,
-          changed: usedReviewerCorrection,
+          changed: false,
           notes: review.notes || null,
           modelUsed: review.modelUsed,
           status: review.status,
@@ -766,6 +771,7 @@ export async function pickAutoSubmitDraft(
   orderingDirection: string | null;
   orderingItemValues: string | null;
   originalQuestionId: string | null;
+  reviewReceipt: string | null;
 } | null> {
   const playedInLeague = await prisma.question.findMany({
     where: {
@@ -857,6 +863,7 @@ export async function tryAutoSubmitFromBank(roundId: string): Promise<void> {
       orderingItemValues: draft.orderingItemValues ? JSON.parse(draft.orderingItemValues) : undefined,
       // Forward replay link if the draft was loaded from a past question.
       originalQuestionId: draft.originalQuestionId ?? undefined,
+      reviewReceipt: draft.reviewReceipt,
     });
 
     // Mark question as from bank

@@ -106,6 +106,7 @@ export async function POST(req: NextRequest) {
     data: {
       userId: session.user.id,
       category: body.category,
+      reviewReceipt: typeof body.reviewReceipt === "string" && body.reviewReceipt.length <= 16384 ? body.reviewReceipt : null,
       questionText: body.questionText,
       answerFormat: body.answerFormat,
       optionA: body.optionA,
@@ -224,6 +225,9 @@ export async function PUT(req: NextRequest) {
 
   // Build update payload only from keys actually sent
   const data: Record<string, unknown> = {};
+  if ("reviewReceipt" in updateData) {
+    data.reviewReceipt = typeof updateData.reviewReceipt === "string" && updateData.reviewReceipt.length <= 16384 ? updateData.reviewReceipt : null;
+  }
   const fields = ["category", "questionText", "answerFormat", "optionA", "optionB", "optionC", "optionD", "correctOption", "correctAnswer", "correctAnswerUnit", "useOnNextRound", "imageUrl", "imageSource", "imageAttribution", "orderingDirection", "isReplay", "originalQuestionId"];
   for (const field of fields) {
     if (field in updateData) {

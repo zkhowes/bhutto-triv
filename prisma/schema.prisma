@@ -351,6 +351,7 @@ model QuestionReviewLog {
 }
 
 model QuestionDraft {
+  reviewReceipt     String? // signed second opinion, reusable only for the same author and exact content
   id                String  @id @default(cuid())
   userId            String
   category          String?
