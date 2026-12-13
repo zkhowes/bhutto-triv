@@ -244,10 +244,10 @@ export default function FlagReviewInterface({
             {isAgreed ? "Flag Upheld — Round Thrown Out" : "Flag Denied"}
           </span>
         </div>
-        <p className="text-xs text-[#a0a0b8] text-center">
+        <p className="text-xs text-[#b9b1d3] text-center">
           {review.flaggedBy.nickname}&apos;s objection: &ldquo;{review.objection}&rdquo;
         </p>
-        <div className="flex justify-center gap-4 mt-3 text-xs text-[#a0a0b8]">
+        <div className="flex justify-center gap-4 mt-3 text-xs text-[#b9b1d3]">
           <span>Agree: {review.tally.agree}</span>
           <span>Disagree: {review.tally.disagree}</span>
           <span>Needed: {review.tally.threshold}/{review.tally.totalEligible}</span>
@@ -263,32 +263,32 @@ export default function FlagReviewInterface({
         <p className="text-lg font-bold text-amber-400 mb-1">
           Flag Under Review
         </p>
-        <p className="text-sm text-[#a0a0b8]">
+        <p className="text-sm text-[#b9b1d3]">
           {review.flaggedBy.nickname} is contesting this round
         </p>
       </div>
 
       {/* Objection */}
-      <div className="bg-[#0f0f23] rounded-lg p-3 mb-4">
-        <p className="text-xs text-[#666680] uppercase tracking-wider mb-1">Objection</p>
-        <p className="text-sm text-[#e8e8e8]">&ldquo;{review.objection}&rdquo;</p>
+      <div className="bg-[#17132e] rounded-lg p-3 mb-4">
+        <p className="text-xs text-[#8a82a8] uppercase tracking-wider mb-1">Objection</p>
+        <p className="text-sm text-[#f2ede3]">&ldquo;{review.objection}&rdquo;</p>
       </div>
 
       {/* Round context: question, correct answer, player answers */}
       {roundContext && (
-        <div className="bg-[#0f0f23] rounded-lg p-3 mb-4 space-y-2">
-          <p className="text-xs text-[#666680] uppercase tracking-wider">Round Details</p>
+        <div className="bg-[#17132e] rounded-lg p-3 mb-4 space-y-2">
+          <p className="text-xs text-[#8a82a8] uppercase tracking-wider">Round Details</p>
           <p className="text-sm text-white font-medium">{roundContext.questionText}</p>
           {roundContext.correctAnswer && (
-            <p className="text-xs text-[#a0a0b8]">
+            <p className="text-xs text-[#b9b1d3]">
               Correct answer: <span className="text-emerald-400 font-medium">{roundContext.correctAnswer}</span>
             </p>
           )}
-          <div className="border-t border-[#1e3a5f] pt-2 mt-2 space-y-1">
+          <div className="border-t border-[#3a3163] pt-2 mt-2 space-y-1">
             {roundContext.answers.map((a) => (
               <div key={a.leaguePlayerId} className="flex justify-between items-center text-xs">
-                <span className="text-[#e8e8e8]">{a.nickname}</span>
-                <span className={a.isCorrect ? "text-emerald-400" : a.isCorrect === false ? "text-red-400" : "text-[#a0a0b8]"}>
+                <span className="text-[#f2ede3]">{a.nickname}</span>
+                <span className={a.isCorrect ? "text-emerald-400" : a.isCorrect === false ? "text-red-400" : "text-[#b9b1d3]"}>
                   {a.freeTextAnswer || a.selectedOption || "—"}
                   {a.isCorrect !== null && (a.isCorrect ? " ✓" : " ✗")}
                 </span>
@@ -308,13 +308,13 @@ export default function FlagReviewInterface({
             Disagree: {review.tally.disagree}
           </span>
         </div>
-        <span className="text-xs text-[#a0a0b8]">
+        <span className="text-xs text-[#b9b1d3]">
           {review.tally.threshold} of {review.tally.totalEligible} needed
         </span>
       </div>
 
       {/* Progress bar */}
-      <div className="w-full h-2 bg-[#0f0f23] rounded-full mb-4 overflow-hidden">
+      <div className="w-full h-2 bg-[#17132e] rounded-full mb-4 overflow-hidden">
         <div className="h-full flex">
           <div
             className="bg-emerald-500 transition-all"
@@ -349,7 +349,7 @@ export default function FlagReviewInterface({
 
       {/* Already voted */}
       {myVote && (
-        <p className="text-xs text-[#a0a0b8] text-center mb-4">
+        <p className="text-xs text-[#b9b1d3] text-center mb-4">
           You voted: <span className={myVote.vote === "agree" ? "text-emerald-400" : "text-red-400"}>{myVote.vote}</span>
         </p>
       )}
@@ -363,7 +363,7 @@ export default function FlagReviewInterface({
 
       {/* At-bat (excluded) view */}
       {isAtBat && (
-        <p className="text-xs text-[#a0a0b8] text-center mb-4">
+        <p className="text-xs text-[#b9b1d3] text-center mb-4">
           Your question is being reviewed. You cannot vote on this flag.
         </p>
       )}
@@ -371,13 +371,13 @@ export default function FlagReviewInterface({
       {/* Votes cast */}
       {review.votes.length > 0 && (
         <div className="mb-4">
-          <p className="text-xs text-[#666680] uppercase tracking-wider mb-2">Votes</p>
+          <p className="text-xs text-[#8a82a8] uppercase tracking-wider mb-2">Votes</p>
           <div className="space-y-1">
             {review.votes.map((v) => (
               <div key={v.leaguePlayerId} className="flex justify-between items-center text-xs">
-                <span className="text-[#e8e8e8]">
+                <span className="text-[#f2ede3]">
                   {v.nickname}
-                  {v.isProxyVote && <span className="text-[#666680] ml-1">(proxy)</span>}
+                  {v.isProxyVote && <span className="text-[#8a82a8] ml-1">(proxy)</span>}
                 </span>
                 <span className={v.vote === "agree" ? "text-emerald-400" : "text-red-400"}>
                   {v.vote}
@@ -390,8 +390,8 @@ export default function FlagReviewInterface({
 
       {/* Commissioner controls */}
       {isCommissioner && review.status === "pending" && (
-        <div className="border-t border-[#1e3a5f] pt-3 mt-3">
-          <p className="text-xs text-[#666680] uppercase tracking-wider mb-2">Commissioner</p>
+        <div className="border-t border-[#3a3163] pt-3 mt-3">
+          <p className="text-xs text-[#8a82a8] uppercase tracking-wider mb-2">Commissioner</p>
           <div className="flex gap-2 mb-2">
             <button
               onClick={() => handleForceClose("agree")}

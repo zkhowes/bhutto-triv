@@ -74,18 +74,18 @@ export default function QuestionPreviewCard({
         onSelect ? "cursor-pointer" : ""
       } ${
         selected
-          ? "border-[#e94560] ring-2 ring-[#e94560] bg-[#16162a]"
-          : "border-[#1e3a5f] bg-[#16162a] hover:border-[#2a5a8f]"
+          ? "border-[#f2a33a] ring-2 ring-[#f2a33a] bg-[#120f26]"
+          : "border-[#3a3163] bg-[#120f26] hover:border-[#574b8a]"
       } ${compact ? "p-3" : "p-4"}`}
     >
       {/* Hook teaser */}
       {hook && !compact && (
-        <p className="text-xs text-[#666680] italic mb-2">{hook}</p>
+        <p className="text-xs text-[#8a82a8] italic mb-2">{hook}</p>
       )}
 
       {/* Category + difficulty + format badges */}
       <div className="flex items-center gap-1.5 mb-2 flex-wrap">
-        <span className="text-xs text-[#a0a0b8] uppercase tracking-wider">
+        <span className="text-xs text-[#b9b1d3] uppercase tracking-wider">
           {category}
         </span>
         <span
@@ -93,7 +93,7 @@ export default function QuestionPreviewCard({
         >
           {difficulty}
         </span>
-        <span className="text-xs px-1.5 py-0.5 rounded-full bg-[#1e3a5f] text-[#a0a0b8]">
+        <span className="text-xs px-1.5 py-0.5 rounded-full bg-[#3a3163] text-[#b9b1d3]">
           {formatLabels[answerFormat] || answerFormat}
         </span>
       </div>
@@ -142,7 +142,7 @@ export default function QuestionPreviewCard({
               className={`w-full text-left px-3 py-2 rounded-lg border text-sm ${
                 correctOption === opt.key
                   ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
-                  : "border-[#1e3a5f] bg-[#0f0f23] text-[#a0a0b8]"
+                  : "border-[#3a3163] bg-[#17132e] text-[#b9b1d3]"
               }`}
             >
               <span className="font-bold mr-2">{opt.key}.</span>
@@ -154,7 +154,7 @@ export default function QuestionPreviewCard({
 
       {answerFormat === "free_text" && (
         <div className={compact ? "" : "mb-1"}>
-          <div className="px-3 py-2 rounded-lg border border-[#1e3a5f] bg-[#0f0f23] text-sm text-[#444460]">
+          <div className="px-3 py-2 rounded-lg border border-[#3a3163] bg-[#17132e] text-sm text-[#575073]">
             Type your answer...
           </div>
           {correctAnswer && (
@@ -167,7 +167,7 @@ export default function QuestionPreviewCard({
 
       {answerFormat === "price_is_right" && (
         <div className={compact ? "" : "mb-1"}>
-          <div className="px-3 py-2 rounded-lg border border-[#1e3a5f] bg-[#0f0f23] text-sm text-[#444460]">
+          <div className="px-3 py-2 rounded-lg border border-[#3a3163] bg-[#17132e] text-sm text-[#575073]">
             Enter your number{correctAnswerUnit ? ` (${correctAnswerUnit})` : "..."}
           </div>
           {correctAnswer && (
@@ -175,7 +175,7 @@ export default function QuestionPreviewCard({
               Answer: {correctAnswer}{correctAnswerUnit ? ` ${correctAnswerUnit}` : ""}
             </p>
           )}
-          <p className="mt-1 text-xs text-[#666680]">
+          <p className="mt-1 text-xs text-[#8a82a8]">
             Closest guess wins
           </p>
         </div>
@@ -184,7 +184,7 @@ export default function QuestionPreviewCard({
       {answerFormat === "ordering" && orderingItems && orderingItems.length > 0 && (
         <div className={compact ? "" : "mb-1"}>
           {orderingDirection && (
-            <p className="text-xs text-[#666680] mb-1">
+            <p className="text-xs text-[#8a82a8] mb-1">
               Order: {orderingDirection}
             </p>
           )}
@@ -199,13 +199,13 @@ export default function QuestionPreviewCard({
                 >
                   <span>{i + 1}. {item}</span>
                   {showValue && (
-                    <span className="text-[#a0a0b8] tabular-nums">[{value}]</span>
+                    <span className="text-[#b9b1d3] tabular-nums">[{value}]</span>
                   )}
                 </div>
               );
             })}
           </div>
-          <p className="mt-1 text-xs text-[#666680]">
+          <p className="mt-1 text-xs text-[#8a82a8]">
             Most correct positions wins{orderingItemValues ? " — equal values count as ties" : ""}
           </p>
         </div>

@@ -106,14 +106,14 @@ export default function NotificationsPage() {
         <div>
           <h1 className="text-2xl font-bold text-white">Notifications</h1>
           {unreadCount > 0 && (
-            <p className="text-sm text-[#a0a0b8] mt-1">{unreadCount} unread</p>
+            <p className="text-sm text-[#b9b1d3] mt-1">{unreadCount} unread</p>
           )}
         </div>
         <div className="flex items-center gap-3">
           {unreadCount > 0 && (
             <button
               onClick={markAllRead}
-              className="text-sm text-[#4fc3f7] hover:text-white transition-colors"
+              className="text-sm text-[#7fb2ff] hover:text-white transition-colors"
             >
               Mark all read
             </button>
@@ -132,8 +132,8 @@ export default function NotificationsPage() {
             onClick={() => { setFilter(tab); setPage(1); }}
             className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
               filter === tab
-                ? "bg-[#e94560] text-white"
-                : "text-[#a0a0b8] hover:text-white border border-[#1e3a5f]"
+                ? "bg-[#f2a33a] text-[#1b1530]"
+                : "text-[#b9b1d3] hover:text-white border border-[#3a3163]"
             }`}
           >
             {tab === "all" ? "All" : "Unread"}
@@ -144,22 +144,22 @@ export default function NotificationsPage() {
       {/* Notification List */}
       <div className="card p-0 overflow-hidden">
         {loading ? (
-          <div className="py-12 text-center text-[#a0a0b8]">Loading...</div>
+          <div className="py-12 text-center text-[#b9b1d3]">Loading...</div>
         ) : notifications.length === 0 ? (
           <div className="py-12 text-center">
             <p className="text-4xl mb-3">🔔</p>
-            <p className="text-[#a0a0b8]">
+            <p className="text-[#b9b1d3]">
               {filter === "unread" ? "No unread notifications" : "No notifications yet"}
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-[#1e3a5f]/50">
+          <div className="divide-y divide-[#3a3163]/50">
             {notifications.map((notif) => (
               <button
                 key={notif.id}
                 onClick={() => handleClick(notif)}
-                className={`w-full text-left px-4 py-4 hover:bg-[#1e3a5f]/20 transition-colors flex gap-3 ${
-                  !notif.isRead ? "bg-[#1e3a5f]/15" : ""
+                className={`w-full text-left px-4 py-4 hover:bg-[#3a3163]/20 transition-colors flex gap-3 ${
+                  !notif.isRead ? "bg-[#3a3163]/15" : ""
                 }`}
               >
                 <span className="text-2xl flex-shrink-0 mt-0.5">
@@ -168,7 +168,7 @@ export default function NotificationsPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="text-xs text-[#4fc3f7] font-medium uppercase tracking-wide">
+                      <span className="text-xs text-[#7fb2ff] font-medium uppercase tracking-wide">
                         {TYPE_LABELS[notif.type] ?? notif.type}
                       </span>
                       <p className={`text-sm font-semibold mt-0.5 ${notif.isRead ? "text-[#c0c0d8]" : "text-white"}`}>
@@ -176,11 +176,11 @@ export default function NotificationsPage() {
                       </p>
                     </div>
                     {!notif.isRead && (
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#e94560] flex-shrink-0 mt-1" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#f2a33a] flex-shrink-0 mt-1" />
                     )}
                   </div>
-                  <p className="text-sm text-[#a0a0b8] mt-1">{notif.message}</p>
-                  <p className="text-xs text-[#606080] mt-1.5">{timeAgo(notif.createdAt)}</p>
+                  <p className="text-sm text-[#b9b1d3] mt-1">{notif.message}</p>
+                  <p className="text-xs text-[#857da3] mt-1.5">{timeAgo(notif.createdAt)}</p>
                 </div>
               </button>
             ))}
@@ -198,7 +198,7 @@ export default function NotificationsPage() {
           >
             ← Prev
           </button>
-          <span className="text-sm text-[#a0a0b8]">
+          <span className="text-sm text-[#b9b1d3]">
             Page {page} of {totalPages}
           </span>
           <button

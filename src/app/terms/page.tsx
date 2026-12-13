@@ -9,21 +9,21 @@ export default function TermsPage() {
   const lastUpdated = "February 21, 2026";
 
   return (
-    <div className="min-h-screen bg-[#0f0f23] text-[#e8e8e8]">
+    <div className="min-h-screen bg-[#17132e] text-[#f2ede3]">
       <div className="max-w-3xl mx-auto px-4 py-12">
         {/* Header */}
         <div className="mb-10">
           <Link
             href="/"
-            className="text-sm text-[#a0a0b8] hover:text-[#e8e8e8] transition-colors mb-6 inline-block"
+            className="text-sm text-[#b9b1d3] hover:text-[#f2ede3] transition-colors mb-6 inline-block"
           >
             ← Back to Bhutto Wisdom
           </Link>
           <h1 className="text-3xl font-bold text-white mb-2">Terms &amp; Conditions</h1>
-          <p className="text-[#a0a0b8] text-sm">Last updated: {lastUpdated}</p>
+          <p className="text-[#b9b1d3] text-sm">Last updated: {lastUpdated}</p>
         </div>
 
-        <div className="space-y-8 text-[#c8c8d8] leading-relaxed">
+        <div className="space-y-8 text-[#ddd6ee] leading-relaxed">
 
           {/* Introduction */}
           <section>
@@ -35,7 +35,7 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <hr className="border-[#1e3a5f]" />
+          <hr className="border-[#3a3163]" />
 
           {/* Eligibility */}
           <section>
@@ -55,7 +55,7 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <hr className="border-[#1e3a5f]" />
+          <hr className="border-[#3a3163]" />
 
           {/* The Game */}
           <section>
@@ -79,7 +79,7 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <hr className="border-[#1e3a5f]" />
+          <hr className="border-[#3a3163]" />
 
           {/* Acceptable Use */}
           <section>
@@ -98,13 +98,13 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <hr className="border-[#1e3a5f]" />
+          <hr className="border-[#3a3163]" />
 
           {/* SMS Notifications */}
           <section>
             <h2 className="text-xl font-semibold text-white mb-4">4. SMS Notifications</h2>
 
-            <h3 className="text-base font-semibold text-[#e8e8e8] mb-2">4a. Consent</h3>
+            <h3 className="text-base font-semibold text-[#f2ede3] mb-2">4a. Consent</h3>
             <p className="mb-4">
               By providing your phone number during registration, you expressly consent to receive
               automated SMS text messages from Bhutto Wisdom at the phone number provided. These messages
@@ -113,27 +113,27 @@ export default function TermsPage() {
               purchase or service.
             </p>
 
-            <h3 className="text-base font-semibold text-[#e8e8e8] mb-2">4b. Notification Types</h3>
+            <h3 className="text-base font-semibold text-[#f2ede3] mb-2">4b. Notification Types</h3>
             <p className="mb-3">
               Depending on your notification level (set by you or your league commissioner), you may
               receive SMS messages for the following game events:
             </p>
-            <div className="bg-[#16213e] rounded-xl border border-[#1e3a5f] overflow-hidden mb-4">
+            <div className="bg-[#241e47] rounded-xl border border-[#3a3163] overflow-hidden mb-4">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-[#1e3a5f]">
-                    <th className="text-left px-4 py-3 text-[#a0a0b8] font-medium uppercase text-xs tracking-wider">
+                  <tr className="border-b border-[#3a3163]">
+                    <th className="text-left px-4 py-3 text-[#b9b1d3] font-medium uppercase text-xs tracking-wider">
                       Event
                     </th>
-                    <th className="text-left px-4 py-3 text-[#a0a0b8] font-medium uppercase text-xs tracking-wider">
+                    <th className="text-left px-4 py-3 text-[#b9b1d3] font-medium uppercase text-xs tracking-wider">
                       Recipient
                     </th>
-                    <th className="text-left px-4 py-3 text-[#a0a0b8] font-medium uppercase text-xs tracking-wider">
+                    <th className="text-left px-4 py-3 text-[#b9b1d3] font-medium uppercase text-xs tracking-wider">
                       Level
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1e3a5f]/50">
+                <tbody className="divide-y divide-[#3a3163]/50">
                   <tr>
                     <td className="px-4 py-3 text-white">You&rsquo;re up — submit your question</td>
                     <td className="px-4 py-3">At-bat player</td>
@@ -192,7 +192,7 @@ export default function TermsPage() {
               </table>
             </div>
 
-            <h3 className="text-base font-semibold text-[#e8e8e8] mb-2">4c. Notification Levels</h3>
+            <h3 className="text-base font-semibold text-[#f2ede3] mb-2">4c. Notification Levels</h3>
             <p className="mb-3">
               Three notification levels control which SMS messages you receive:
             </p>
@@ -216,7 +216,7 @@ export default function TermsPage() {
               your own account at any time from your Profile settings (see Section 4e).
             </p>
 
-            <h3 className="text-base font-semibold text-[#e8e8e8] mb-2">4d. Message Frequency</h3>
+            <h3 className="text-base font-semibold text-[#f2ede3] mb-2">4d. Message Frequency</h3>
             <p className="mb-4">
               Message frequency depends on game activity within your leagues. In an active league, you may
               receive several messages per day. Leagues that are paused or between games will generate no
@@ -226,14 +226,14 @@ export default function TermsPage() {
               Message and data rates may apply.
             </p>
 
-            <h3 className="text-base font-semibold text-[#e8e8e8] mb-2">4e. How to Opt Out</h3>
-            <div className="bg-[#16213e] rounded-xl border border-[#1e3a5f] p-5 space-y-4">
+            <h3 className="text-base font-semibold text-[#f2ede3] mb-2">4e. How to Opt Out</h3>
+            <div className="bg-[#241e47] rounded-xl border border-[#3a3163] p-5 space-y-4">
               <div>
                 <p className="font-semibold text-white mb-1">Reply STOP</p>
                 <p className="text-sm">
-                  Reply <strong className="text-[#e94560]">STOP</strong> to any SMS message to
+                  Reply <strong className="text-[#f2a33a]">STOP</strong> to any SMS message to
                   unsubscribe immediately from all future messages. Reply{" "}
-                  <strong className="text-[#e94560]">HELP</strong> for help or support information.
+                  <strong className="text-[#f2a33a]">HELP</strong> for help or support information.
                   After opting out via STOP, you will not receive further SMS messages unless you
                   re-enable notifications in your profile.
                 </p>
@@ -260,7 +260,7 @@ export default function TermsPage() {
               </div>
             </div>
 
-            <h3 className="text-base font-semibold text-[#e8e8e8] mt-5 mb-2">4f. SMS Provider</h3>
+            <h3 className="text-base font-semibold text-[#f2ede3] mt-5 mb-2">4f. SMS Provider</h3>
             <p>
               SMS messages are delivered via <strong className="text-white">Twilio</strong>. Messages
               will originate from a Twilio-provisioned number. Carrier message and data rates may apply.
@@ -268,7 +268,7 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <hr className="border-[#1e3a5f]" />
+          <hr className="border-[#3a3163]" />
 
           {/* Intellectual Property */}
           <section>
@@ -285,7 +285,7 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <hr className="border-[#1e3a5f]" />
+          <hr className="border-[#3a3163]" />
 
           {/* Disclaimers */}
           <section>
@@ -306,7 +306,7 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <hr className="border-[#1e3a5f]" />
+          <hr className="border-[#3a3163]" />
 
           {/* Governing Law */}
           <section>
@@ -319,7 +319,7 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <hr className="border-[#1e3a5f]" />
+          <hr className="border-[#3a3163]" />
 
           {/* Changes */}
           <section>
@@ -331,7 +331,7 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <hr className="border-[#1e3a5f]" />
+          <hr className="border-[#3a3163]" />
 
           {/* Contact */}
           <section>
@@ -345,11 +345,11 @@ export default function TermsPage() {
         </div>
 
         {/* Footer links */}
-        <div className="mt-12 pt-6 border-t border-[#1e3a5f] flex gap-6 text-sm text-[#a0a0b8]">
-          <Link href="/privacy" className="hover:text-[#e8e8e8] transition-colors">
+        <div className="mt-12 pt-6 border-t border-[#3a3163] flex gap-6 text-sm text-[#b9b1d3]">
+          <Link href="/privacy" className="hover:text-[#f2ede3] transition-colors">
             Privacy Policy
           </Link>
-          <Link href="/" className="hover:text-[#e8e8e8] transition-colors">
+          <Link href="/" className="hover:text-[#f2ede3] transition-colors">
             Back to Game
           </Link>
         </div>

@@ -51,10 +51,10 @@ export default function JoinLeaguePage() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-pulse text-[#e94560] text-xl mb-2">
+          <div className="animate-pulse text-[#f2a33a] text-xl mb-2">
             Joining league...
           </div>
-          <p className="text-[#666680] text-sm">Code: {code}</p>
+          <p className="text-[#8a82a8] text-sm">Code: {code}</p>
         </div>
       </div>
     );
@@ -67,13 +67,13 @@ export default function JoinLeaguePage() {
           <h1 className="text-2xl font-bold text-white mb-2">
             Join League
           </h1>
-          <p className="text-[#a0a0b8] text-sm mb-6">
+          <p className="text-[#b9b1d3] text-sm mb-6">
             Sign in to join this league
           </p>
           {signingIn ? (
             <div className="text-center py-4">
-              <div className="animate-spin w-6 h-6 border-2 border-[#e94560] border-t-transparent rounded-full mx-auto mb-3" />
-              <p className="text-[#a0a0b8] text-sm">
+              <div className="animate-spin w-6 h-6 border-2 border-[#f2a33a] border-t-transparent rounded-full mx-auto mb-3" />
+              <p className="text-[#b9b1d3] text-sm">
                 Connecting to {signingIn === "apple" ? "Apple" : "Google"}...
               </p>
             </div>
@@ -124,7 +124,7 @@ export default function JoinLeaguePage() {
             </button>
           </>
         ) : (
-          <div className="animate-pulse text-[#e94560]">Processing...</div>
+          <div className="animate-pulse text-[#f2a33a]">Processing...</div>
         )}
       </div>
     </div>

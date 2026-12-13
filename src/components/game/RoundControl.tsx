@@ -132,7 +132,7 @@ export default function RoundControl({
         {/* Row 1: Category + question + my result badge */}
         <div className="flex flex-col sm:flex-row items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
-            <p className="text-sm text-[#a0a0b8] uppercase tracking-wider mb-1">
+            <p className="text-sm text-[#b9b1d3] uppercase tracking-wider mb-1">
               Round {round.number} recap · {round.question.category}
             </p>
             <h2 data-question className="text-white font-medium leading-relaxed">
@@ -152,7 +152,7 @@ export default function RoundControl({
                   try {
                     const attr = JSON.parse(round.question!.imageAttribution!);
                     return (
-                      <p className="text-xs text-[#a0a0b8] mt-1">
+                      <p className="text-xs text-[#b9b1d3] mt-1">
                         Photo by{" "}
                         <a href={attr.profileUrl} target="_blank" rel="noopener noreferrer" className="underline">
                           {attr.name}
@@ -179,7 +179,7 @@ export default function RoundControl({
               >
                 {myAnswer.isCorrect ? "Correct!" : "Incorrect"}
               </p>
-              <p className="text-sm text-[#a0a0b8]">
+              <p className="text-sm text-[#b9b1d3]">
                 {myAnswer.pointsWon > 0 ? "+" : ""}
                 {myAnswer.pointsWon} round {Math.abs(myAnswer.pointsWon) === 1 ? "point" : "points"} {myAnswer.placement != null && <>· #{myAnswer.placement}</>}
                 {myAnswer.fastestLap && (
@@ -242,7 +242,7 @@ export default function RoundControl({
                 const target = parseFloat(round.question!.correctAnswer ?? "NaN");
                 if (winner && winnerGuess) {
                   return (
-                    <p className="text-xs text-[#a0a0b8] mt-0.5">
+                    <p className="text-xs text-[#b9b1d3] mt-0.5">
                       Closest:{" "}
                       <span className="text-white font-semibold">{winnerGuess}</span>
                       {" "}by {winnerName}
@@ -291,11 +291,11 @@ export default function RoundControl({
         {/* Question rating — left-aligned below answer */}
         {round.questionScore?.composite != null && (
           <div className="mt-2 flex items-center gap-2 flex-wrap">
-            <span className="text-xs text-[#a0a0b8] uppercase tracking-wider font-semibold">Question Rating:</span>
-            <span className="text-base text-[#fbbf24] font-bold">{round.questionScore.composite.toFixed(1)}</span>
-            <span className="text-sm text-[#666680]">/ 5</span>
+            <span className="text-xs text-[#b9b1d3] uppercase tracking-wider font-semibold">Question Rating:</span>
+            <span className="text-base text-[#ffd27f] font-bold">{round.questionScore.composite.toFixed(1)}</span>
+            <span className="text-sm text-[#8a82a8]">/ 5</span>
             {round.questionScore.successRate != null && (
-              <span className="text-sm text-[#a0a0b8]">
+              <span className="text-sm text-[#b9b1d3]">
                 {Math.round(round.questionScore.successRate * 100)}% correct
               </span>
             )}
@@ -305,14 +305,14 @@ export default function RoundControl({
         {/* Retroactive rating fallback (for players who didn't rate during answer) */}
         {canRate && !existingRating && (
           <div className="mt-2 flex items-center gap-2">
-            <span className="text-xs text-[#666680] uppercase tracking-wider">Rate Question:</span>
+            <span className="text-xs text-[#8a82a8] uppercase tracking-wider">Rate Question:</span>
             <StarRating
               value={existingRating || 0}
               size="sm"
               onChange={handleRate}
             />
             {ratingSubmitting && (
-              <span className="text-xs text-[#666680]">saving...</span>
+              <span className="text-xs text-[#8a82a8]">saving...</span>
             )}
           </div>
         )}

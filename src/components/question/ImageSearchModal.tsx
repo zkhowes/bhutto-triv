@@ -207,18 +207,18 @@ export default function ImageSearchModal({
         {/* Modal body */}
         <div
           className="
-            fixed inset-0 z-50 bg-[#0a0a1a] flex flex-col overflow-hidden
-            md:static md:inset-auto md:rounded-xl md:border md:border-[#1e3a5f]
+            fixed inset-0 z-50 bg-[#120f26] flex flex-col overflow-hidden
+            md:static md:inset-auto md:rounded-xl md:border md:border-[#3a3163]
             md:max-w-2xl md:w-full md:max-h-[90vh] md:shadow-2xl
           "
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-[#1e3a5f] flex-shrink-0 bg-[#0f0f23]">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-[#3a3163] flex-shrink-0 bg-[#17132e]">
             <h2 className="text-base font-semibold text-white">Add Image</h2>
             <button
               onClick={onClose}
-              className="w-9 h-9 flex items-center justify-center rounded-lg text-[#a0a0b8] hover:text-white hover:bg-[#1e3a5f] transition-colors"
+              className="w-9 h-9 flex items-center justify-center rounded-lg text-[#b9b1d3] hover:text-white hover:bg-[#3a3163] transition-colors"
               aria-label="Close"
             >
               <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
@@ -233,7 +233,7 @@ export default function ImageSearchModal({
           </div>
 
           {/* Sticky search bar */}
-          <div className="px-4 pt-3 pb-3 border-b border-[#1e3a5f] flex-shrink-0 bg-[#0a0a1a]">
+          <div className="px-4 pt-3 pb-3 border-b border-[#3a3163] flex-shrink-0 bg-[#120f26]">
             <form onSubmit={handleSearch} className="flex gap-2">
               <input
                 type="text"
@@ -241,16 +241,16 @@ export default function ImageSearchModal({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search for images..."
                 className="
-                  flex-1 bg-[#0f0f23] border border-[#1e3a5f] rounded-lg px-3 py-2.5
-                  text-sm text-white placeholder-[#666680] outline-none
-                  focus:border-[#4a9eff] transition-colors
+                  flex-1 bg-[#17132e] border border-[#3a3163] rounded-lg px-3 py-2.5
+                  text-sm text-white placeholder-[#8a82a8] outline-none
+                  focus:border-[#7fb2ff] transition-colors
                 "
               />
               <button
                 type="submit"
                 disabled={searchLoading || !query.trim() || !searchAvailable}
                 className="
-                  px-4 py-2.5 bg-[#4a9eff] text-white text-sm font-medium rounded-lg
+                  px-4 py-2.5 bg-[#7fb2ff] text-white text-sm font-medium rounded-lg
                   hover:bg-[#3a8eef] disabled:opacity-50 disabled:cursor-not-allowed
                   transition-colors whitespace-nowrap
                 "
@@ -260,7 +260,7 @@ export default function ImageSearchModal({
             </form>
 
             {sourcesLoaded && !searchAvailable && (
-              <p className="text-xs text-[#666680] mt-2">
+              <p className="text-xs text-[#8a82a8] mt-2">
                 Image search is unavailable. Use upload or URL paste below.
               </p>
             )}
@@ -273,12 +273,12 @@ export default function ImageSearchModal({
               <div>
                 {searchLoading && (
                   <div className="flex items-center justify-center py-12">
-                    <div className="w-8 h-8 border-2 border-[#4a9eff] border-t-transparent rounded-full animate-spin" />
+                    <div className="w-8 h-8 border-2 border-[#7fb2ff] border-t-transparent rounded-full animate-spin" />
                   </div>
                 )}
 
                 {!searchLoading && searchError && (
-                  <div className="text-center py-8 text-[#a0a0b8] text-sm">
+                  <div className="text-center py-8 text-[#b9b1d3] text-sm">
                     {searchError}
                   </div>
                 )}
@@ -299,8 +299,8 @@ export default function ImageSearchModal({
                             aspect-square focus:outline-none
                             ${
                               isSelected
-                                ? "border-[#4a9eff] ring-2 ring-[#4a9eff]/30"
-                                : "border-transparent hover:border-[#2a5a8f]"
+                                ? "border-[#7fb2ff] ring-2 ring-[#7fb2ff]/30"
+                                : "border-transparent hover:border-[#574b8a]"
                             }
                           `}
                         >
@@ -313,8 +313,8 @@ export default function ImageSearchModal({
                           />
                           {/* Selection overlay */}
                           {isSelected && (
-                            <div className="absolute inset-0 bg-[#4a9eff]/20 flex items-center justify-center">
-                              <div className="w-7 h-7 rounded-full bg-[#4a9eff] flex items-center justify-center">
+                            <div className="absolute inset-0 bg-[#7fb2ff]/20 flex items-center justify-center">
+                              <div className="w-7 h-7 rounded-full bg-[#7fb2ff] flex items-center justify-center">
                                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                                   <path
                                     d="M2 7l4 4 6-6"
@@ -347,11 +347,11 @@ export default function ImageSearchModal({
             )}
 
             {/* Divider */}
-            <div className="border-t border-[#1e3a5f]" />
+            <div className="border-t border-[#3a3163]" />
 
             {/* Upload from device */}
             <div>
-              <p className="text-xs font-medium text-[#a0a0b8] uppercase tracking-wider mb-2.5">
+              <p className="text-xs font-medium text-[#b9b1d3] uppercase tracking-wider mb-2.5">
                 Upload from Device
               </p>
               <input
@@ -367,15 +367,15 @@ export default function ImageSearchModal({
                 disabled={uploadLoading}
                 className="
                   w-full min-h-[44px] flex items-center justify-center gap-2
-                  border border-dashed border-[#1e3a5f] rounded-lg
-                  text-sm text-[#a0a0b8] hover:text-white hover:border-[#4a9eff]
+                  border border-dashed border-[#3a3163] rounded-lg
+                  text-sm text-[#b9b1d3] hover:text-white hover:border-[#7fb2ff]
                   disabled:opacity-50 disabled:cursor-not-allowed
                   transition-colors px-4 py-3
                 "
               >
                 {uploadLoading ? (
                   <>
-                    <div className="w-4 h-4 border-2 border-[#4a9eff] border-t-transparent rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-[#7fb2ff] border-t-transparent rounded-full animate-spin" />
                     Uploading...
                   </>
                 ) : (
@@ -397,14 +397,14 @@ export default function ImageSearchModal({
                 <p className="text-xs text-red-400 mt-1.5">{uploadError}</p>
               )}
               {selected?.source === "upload" && !uploadLoading && (
-                <div className="mt-2 flex items-center gap-2 p-2 bg-[#4a9eff]/10 border border-[#4a9eff]/30 rounded-lg">
+                <div className="mt-2 flex items-center gap-2 p-2 bg-[#7fb2ff]/10 border border-[#7fb2ff]/30 rounded-lg">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={selected.url}
                     alt="Uploaded preview"
                     className="w-10 h-10 object-cover rounded"
                   />
-                  <span className="text-xs text-[#4a9eff] font-medium">Image uploaded</span>
+                  <span className="text-xs text-[#7fb2ff] font-medium">Image uploaded</span>
                 </div>
               )}
             </div>
@@ -414,7 +414,7 @@ export default function ImageSearchModal({
               <button
                 type="button"
                 onClick={() => setShowUrlInput((v) => !v)}
-                className="flex items-center gap-2 text-xs font-medium text-[#a0a0b8] hover:text-white transition-colors w-full"
+                className="flex items-center gap-2 text-xs font-medium text-[#b9b1d3] hover:text-white transition-colors w-full"
               >
                 <svg
                   width="14"
@@ -445,9 +445,9 @@ export default function ImageSearchModal({
                     }}
                     placeholder="https://example.com/image.jpg"
                     className="
-                      w-full bg-[#0f0f23] border border-[#1e3a5f] rounded-lg px-3 py-2.5
-                      text-sm text-white placeholder-[#666680] outline-none
-                      focus:border-[#4a9eff] transition-colors
+                      w-full bg-[#17132e] border border-[#3a3163] rounded-lg px-3 py-2.5
+                      text-sm text-white placeholder-[#8a82a8] outline-none
+                      focus:border-[#7fb2ff] transition-colors
                     "
                   />
                   {urlError && (
@@ -458,8 +458,8 @@ export default function ImageSearchModal({
                     disabled={urlLoading || !pasteUrl.trim()}
                     className="
                       w-full min-h-[44px] py-2.5 px-4 rounded-lg text-sm font-medium
-                      bg-[#0f0f23] border border-[#1e3a5f] text-[#a0a0b8]
-                      hover:border-[#4a9eff] hover:text-white
+                      bg-[#17132e] border border-[#3a3163] text-[#b9b1d3]
+                      hover:border-[#7fb2ff] hover:text-white
                       disabled:opacity-50 disabled:cursor-not-allowed
                       transition-colors
                     "
@@ -467,14 +467,14 @@ export default function ImageSearchModal({
                     {urlLoading ? "Validating..." : "Use this URL"}
                   </button>
                   {selected?.source === "url" && !urlLoading && (
-                    <div className="flex items-center gap-2 p-2 bg-[#4a9eff]/10 border border-[#4a9eff]/30 rounded-lg">
+                    <div className="flex items-center gap-2 p-2 bg-[#7fb2ff]/10 border border-[#7fb2ff]/30 rounded-lg">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={selected.url}
                         alt="URL preview"
                         className="w-10 h-10 object-cover rounded"
                       />
-                      <span className="text-xs text-[#4a9eff] font-medium">URL validated</span>
+                      <span className="text-xs text-[#7fb2ff] font-medium">URL validated</span>
                     </div>
                   )}
                 </form>
@@ -486,7 +486,7 @@ export default function ImageSearchModal({
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-[#1e3a5f] flex-shrink-0 bg-[#0f0f23]">
+          <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-[#3a3163] flex-shrink-0 bg-[#17132e]">
             {selected ? (
               <div className="flex items-center gap-2 min-w-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -495,7 +495,7 @@ export default function ImageSearchModal({
                   alt="Selected"
                   className="w-9 h-9 object-cover rounded flex-shrink-0"
                 />
-                <span className="text-xs text-[#a0a0b8] truncate">
+                <span className="text-xs text-[#b9b1d3] truncate">
                   {selected.source === "upload"
                     ? "Uploaded image"
                     : selected.source === "url"
@@ -504,7 +504,7 @@ export default function ImageSearchModal({
                 </span>
               </div>
             ) : (
-              <span className="text-xs text-[#666680]">No image selected</span>
+              <span className="text-xs text-[#8a82a8]">No image selected</span>
             )}
 
             <button
@@ -513,7 +513,7 @@ export default function ImageSearchModal({
               disabled={!selected}
               className="
                 flex-shrink-0 min-h-[44px] px-5 py-2.5 rounded-lg text-sm font-semibold
-                bg-[#4a9eff] text-white hover:bg-[#3a8eef]
+                bg-[#7fb2ff] text-white hover:bg-[#3a8eef]
                 disabled:opacity-40 disabled:cursor-not-allowed
                 transition-colors
               "

@@ -26,7 +26,7 @@ export function formatSkipRemaining(ms: number): string {
 export function skipColorClass(remaining: number): string {
   if (remaining <= ONE_HOUR_MS) return "text-red-400 animate-pulse";
   if (remaining <= THREE_HOURS_MS) return "text-amber-400";
-  return "text-[#666680]";
+  return "text-[#8a82a8]";
 }
 
 function computeDeadline(roundUpdatedAt: string, quietHours: QuietHoursProps | null | undefined): number {

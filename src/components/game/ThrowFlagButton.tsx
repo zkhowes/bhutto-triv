@@ -93,7 +93,7 @@ export default function ThrowFlagButton({
       <p className="text-sm font-semibold text-amber-400 mb-2">
         Challenge this round
       </p>
-      <p className="text-xs text-[#a0a0b8] mb-3">
+      <p className="text-xs text-[#b9b1d3] mb-3">
         If your flag is denied, you lose 50% of your points ({penaltyAmount} pts).
         Other players will vote on your objection.
       </p>
@@ -106,7 +106,7 @@ export default function ThrowFlagButton({
         rows={3}
         disabled={submitting}
       />
-      <p className="text-xs text-[#666680] mb-3 text-right">
+      <p className="text-xs text-[#8a82a8] mb-3 text-right">
         {objection.length}/500
       </p>
 

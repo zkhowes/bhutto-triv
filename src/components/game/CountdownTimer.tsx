@@ -33,7 +33,7 @@ export default function CountdownTimer({ deadlineTime, onExpired }: CountdownTim
 
   if (isExpired) {
     return (
-      <div className="text-sm text-[#a0a0b8]">
+      <div className="text-sm text-[#b9b1d3]">
         Pace target reached · Answers stay open until the round closes
       </div>
     );

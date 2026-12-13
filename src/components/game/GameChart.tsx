@@ -12,8 +12,8 @@ import {
 import { useState } from "react";
 
 export const CHART_COLORS = [
-  "#e94560",
-  "#fbbf24",
+  "#f2a33a",
+  "#ffd27f",
   "#34d399",
   "#60a5fa",
   "#a78bfa",
@@ -77,14 +77,14 @@ function CustomTooltip({ active, payload, label, hoveredPlayer }: { active?: boo
   return (
     <div
       style={{
-        backgroundColor: "#1a1a2e",
-        border: "1px solid #1e3a5f",
+        backgroundColor: "#1f1a3d",
+        border: "1px solid #3a3163",
         borderRadius: "8px",
         padding: "8px 12px",
         fontSize: "12px",
       }}
     >
-      <p style={{ color: "#a0a0b8", margin: 0, marginBottom: 4 }}>
+      <p style={{ color: "#b9b1d3", margin: 0, marginBottom: 4 }}>
         {label === "Start" ? "Start" : `Round ${label}`}
       </p>
       <p style={{ color: entry.color, margin: 0, fontWeight: 600 }}>
@@ -101,23 +101,23 @@ export default function GameChart({ data, playerNames, playerAvatars }: GameChar
 
   return (
     <div className="card p-5">
-      <h2 className="text-sm font-semibold text-[#a0a0b8] uppercase tracking-wider mb-4">
+      <h2 className="text-sm font-semibold text-[#b9b1d3] uppercase tracking-wider mb-4">
         Game Progress
       </h2>
       <div className="h-64">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#1e3a5f" />
+            <CartesianGrid strokeDasharray="3 3" stroke="#3a3163" />
             <XAxis
               dataKey="round"
-              stroke="#666680"
-              tick={{ fill: "#a0a0b8", fontSize: 12 }}
-              label={{ value: "Round", position: "insideBottom", offset: -5, fill: "#666680", fontSize: 11 }}
+              stroke="#8a82a8"
+              tick={{ fill: "#b9b1d3", fontSize: 12 }}
+              label={{ value: "Round", position: "insideBottom", offset: -5, fill: "#8a82a8", fontSize: 11 }}
             />
             <YAxis
-              stroke="#666680"
-              tick={{ fill: "#a0a0b8", fontSize: 12 }}
-              label={{ value: "Balance", angle: -90, position: "insideLeft", fill: "#666680", fontSize: 11 }}
+              stroke="#8a82a8"
+              tick={{ fill: "#b9b1d3", fontSize: 12 }}
+              label={{ value: "Balance", angle: -90, position: "insideLeft", fill: "#8a82a8", fontSize: 11 }}
             />
             <Tooltip
               content={<CustomTooltip hoveredPlayer={hoveredPlayer} />}

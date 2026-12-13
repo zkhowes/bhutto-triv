@@ -192,7 +192,7 @@ export default function LeagueDetailPage() {
       <div className="min-h-screen">
         <NavBar />
         <div className="flex items-center justify-center py-20">
-          <div className="animate-pulse text-[#e94560]">Loading...</div>
+          <div className="animate-pulse text-[#f2a33a]">Loading...</div>
         </div>
       </div>
     );
@@ -245,14 +245,14 @@ export default function LeagueDetailPage() {
 
         {/* Invite Players — shown until the first game starts */}
         {!currentGame && league.type !== "test" && (
-          <div className="card p-5 mb-6 border border-[#e94560]/30 bg-gradient-to-br from-[#e94560]/5 to-[#1a1a2e]">
+          <div className="card p-5 mb-6 border border-[#f2a33a]/30 bg-gradient-to-br from-[#f2a33a]/5 to-[#1f1a3d]">
             <h2 className="text-lg font-bold text-white mb-1">Invite Players</h2>
-            <p className="text-sm text-[#a0a0b8] mb-4">
+            <p className="text-sm text-[#b9b1d3] mb-4">
               Share the code or link below to invite players to {league.name}.
             </p>
             <div className="flex flex-col sm:flex-row gap-3">
-              <div className="flex-1 flex items-center gap-2 bg-[#0f0f23] rounded-lg px-4 py-3">
-                <span className="text-xs text-[#666680] uppercase tracking-wider">Code</span>
+              <div className="flex-1 flex items-center gap-2 bg-[#17132e] rounded-lg px-4 py-3">
+                <span className="text-xs text-[#8a82a8] uppercase tracking-wider">Code</span>
                 <span className="font-mono text-white text-lg tracking-widest flex-1 text-center select-all">
                   {league.inviteCode}
                 </span>
@@ -262,7 +262,7 @@ export default function LeagueDetailPage() {
                     setInviteCopied("code");
                     setTimeout(() => setInviteCopied(null), 2000);
                   }}
-                  className="text-xs text-[#a0a0b8] hover:text-white transition-colors"
+                  className="text-xs text-[#b9b1d3] hover:text-white transition-colors"
                 >
                   {inviteCopied === "code" ? (
                     <span className="text-emerald-400">Copied!</span>
@@ -292,12 +292,12 @@ export default function LeagueDetailPage() {
                 )}
               </button>
             </div>
-            <p className="text-xs text-[#666680] mt-3 mb-3">
+            <p className="text-xs text-[#8a82a8] mt-3 mb-3">
               {league.players.length} / {league.maxPlayers} players joined
             </p>
             <div className="flex flex-wrap gap-2">
               {league.players.map((p) => (
-                <div key={p.id} className="flex items-center gap-1.5 bg-[#0d1b2a] rounded-full px-2.5 py-1">
+                <div key={p.id} className="flex items-center gap-1.5 bg-[#120f26] rounded-full px-2.5 py-1">
                   <Avatar src={p.user.avatarUrl || p.user.image} name={p.fakeNickname || p.user.nickname} size="sm" />
                   <span className="text-xs text-white">{p.fakeNickname || p.user.nickname || p.user.name}</span>
                 </div>
@@ -308,11 +308,11 @@ export default function LeagueDetailPage() {
 
         {/* Completed Season - Champion Display */}
         {currentSeason?.status === "completed" && league.seasonStandings.length > 0 && (
-          <div className="card p-6 mb-6 text-center bg-gradient-to-br from-[#fbbf24]/10 to-[#1a1a2e]">
-            <p className="text-xs text-[#a0a0b8] uppercase tracking-wider mb-2">
+          <div className="card p-6 mb-6 text-center bg-gradient-to-br from-[#ffd27f]/10 to-[#1f1a3d]">
+            <p className="text-xs text-[#b9b1d3] uppercase tracking-wider mb-2">
               Season {currentSeason.number} Complete
             </p>
-            <p className="text-3xl font-bold text-[#fbbf24] mb-3">Champion</p>
+            <p className="text-3xl font-bold text-[#ffd27f] mb-3">Champion</p>
             <div className="flex items-center justify-center gap-3 mb-4">
               <Avatar
                 src={league.seasonStandings[0].avatarUrl}
@@ -323,7 +323,7 @@ export default function LeagueDetailPage() {
                 <p className="text-xl font-bold text-white">
                   {league.seasonStandings[0].nickname}
                 </p>
-                <p className="text-sm text-[#a0a0b8]">
+                <p className="text-sm text-[#b9b1d3]">
                   {league.seasonStandings[0].totalF1Points} game points · {league.seasonStandings[0].gamesPlayed} games
                 </p>
               </div>
@@ -348,7 +348,7 @@ export default function LeagueDetailPage() {
 
             {league.players.length > 1 && (
               <div>
-                <p className="text-xs text-[#a0a0b8] mb-1.5">Act As Player</p>
+                <p className="text-xs text-[#b9b1d3] mb-1.5">Act As Player</p>
                 <select
                   value={activeTestPlayerId || ""}
                   onChange={(e) => setActiveTestPlayerId(e.target.value || null)}
@@ -368,7 +368,7 @@ export default function LeagueDetailPage() {
 
             {activeSeason && currentRound && currentRound.status !== "graded" && (
               <div>
-                <p className="text-xs text-[#a0a0b8] mb-1.5">
+                <p className="text-xs text-[#b9b1d3] mb-1.5">
                   Round {currentRound.number} &mdash;{" "}
                   <span className="text-purple-400">{currentRound.status.replace(/_/g, " ")}</span>
                   {" "}&rarr;{" "}
@@ -420,7 +420,7 @@ export default function LeagueDetailPage() {
 
             {activeSeason && currentGame?.status === "completed" && (
               <div>
-                <p className="text-xs text-[#fbbf24] mb-1.5">
+                <p className="text-xs text-[#ffd27f] mb-1.5">
                   Game {currentGame.number} complete!
                 </p>
                 <button
@@ -448,7 +448,7 @@ export default function LeagueDetailPage() {
 
             {activeSeason && (
               <div className="border-t border-purple-500/20 pt-3">
-                <p className="text-xs text-[#a0a0b8] mb-1.5">Quick Complete</p>
+                <p className="text-xs text-[#b9b1d3] mb-1.5">Quick Complete</p>
                 <div className="flex gap-2">
                   <button
                     onClick={() => testAdvance("end_season")}
@@ -473,7 +473,7 @@ export default function LeagueDetailPage() {
             )}
 
             {advanceMessage && (
-              <p className="text-xs text-[#a0a0b8] bg-[#0f0f23] rounded-lg p-2">
+              <p className="text-xs text-[#b9b1d3] bg-[#17132e] rounded-lg p-2">
                 {advanceMessage}
               </p>
             )}
@@ -485,8 +485,8 @@ export default function LeagueDetailPage() {
           <>
             {currentSeason?.status === "completed" ? (
               <div className="card p-4 mb-4 text-center">
-                <p className="text-[#fbbf24] text-lg mb-2">Season Complete!</p>
-                <p className="text-[#a0a0b8] text-sm mb-4">
+                <p className="text-[#ffd27f] text-lg mb-2">Season Complete!</p>
+                <p className="text-[#b9b1d3] text-sm mb-4">
                   View the Hall of Fame to see all awards and final standings.
                 </p>
                 {isCommissioner && hasEnoughPlayers && (
@@ -499,7 +499,7 @@ export default function LeagueDetailPage() {
                   </button>
                 )}
                 {!hasEnoughPlayers && (
-                  <p className="text-sm text-[#666680] mt-2">
+                  <p className="text-sm text-[#8a82a8] mt-2">
                     Need at least 2 players to start a new season.
                   </p>
                 )}
@@ -516,7 +516,7 @@ export default function LeagueDetailPage() {
                   </button>
                 )}
                 {!hasEnoughPlayers && (
-                  <p className="text-sm text-[#666680] text-center mb-4">
+                  <p className="text-sm text-[#8a82a8] text-center mb-4">
                     Need at least 2 players to start a season.
                   </p>
                 )}
@@ -559,11 +559,11 @@ export default function LeagueDetailPage() {
 
         {/* Self-Pause Controls (non-commissioner players) */}
         {league.myPlayerId && league.myRole !== "commissioner" && league.myPaused && (
-          <div className="card p-4 mb-6 border border-[#fbbf24]/30 bg-gradient-to-br from-[#fbbf24]/5 to-[#1a1a2e]">
+          <div className="card p-4 mb-6 border border-[#ffd27f]/30 bg-gradient-to-br from-[#ffd27f]/5 to-[#1f1a3d]">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[#fbbf24] font-semibold text-sm">You are paused</p>
-                <p className="text-xs text-[#a0a0b8] mt-0.5">
+                <p className="text-[#ffd27f] font-semibold text-sm">You are paused</p>
+                <p className="text-xs text-[#b9b1d3] mt-0.5">
                   You won&apos;t be included in new games until you unpause.
                 </p>
               </div>
@@ -586,7 +586,7 @@ export default function LeagueDetailPage() {
                 }
               }}
               disabled={togglingPause}
-              className="text-xs text-[#666680] hover:text-[#a0a0b8] transition-colors"
+              className="text-xs text-[#8a82a8] hover:text-[#b9b1d3] transition-colors"
             >
               {togglingPause ? "Pausing..." : "Sit out next game"}
             </button>
@@ -596,24 +596,24 @@ export default function LeagueDetailPage() {
         {/* Season Standings */}
         {league.seasonStandings && league.seasonStandings.length > 0 && (
           <div className="card p-5 mb-6">
-            <h2 className="text-sm font-semibold text-[#a0a0b8] uppercase tracking-wider mb-3">
+            <h2 className="text-sm font-semibold text-[#b9b1d3] uppercase tracking-wider mb-3">
               Season {currentSeason?.number} Standings
             </h2>
             <div className="space-y-1">
               {league.seasonStandings.map((ps, i) => (
                 <div
                   key={ps.leaguePlayerId}
-                  className="flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-[#0f0f23]/50"
+                  className="flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-[#17132e]/50"
                 >
                   <span
                     className={`w-6 text-center font-bold ${
                       i === 0
-                        ? "text-[#fbbf24]"
+                        ? "text-[#ffd27f]"
                         : i === 1
                           ? "text-gray-300"
                           : i === 2
                             ? "text-amber-700"
-                            : "text-[#666680]"
+                            : "text-[#8a82a8]"
                     }`}
                   >
                     {i + 1}
@@ -626,7 +626,7 @@ export default function LeagueDetailPage() {
                   <span className="flex-1 text-white text-sm font-medium">
                     {ps.nickname}
                   </span>
-                  <span className="text-sm font-mono text-[#fbbf24]">
+                  <span className="text-sm font-mono text-[#ffd27f]">
                     {ps.totalF1Points} game points
                   </span>
                   {ps.lastGameF1Points > 0 && (
@@ -634,7 +634,7 @@ export default function LeagueDetailPage() {
                       (+{ps.lastGameF1Points})
                     </span>
                   )}
-                  <span className="text-xs text-[#a0a0b8]">
+                  <span className="text-xs text-[#b9b1d3]">
                     {ps.gamesPlayed} games
                   </span>
                 </div>

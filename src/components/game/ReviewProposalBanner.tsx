@@ -129,7 +129,7 @@ export default function ReviewProposalBanner({ question, onDecided }: Props) {
           <span className="text-amber-400 text-lg">⚠</span>
           <span className="font-semibold text-amber-300">Reviewer suggests a change to your answer key</span>
         </div>
-        <p className="text-sm text-[#a0a0b8] mt-1">
+        <p className="text-sm text-[#b9b1d3] mt-1">
           The fact-checker thinks your answer might be wrong
           {confidencePct !== null && ` (${confidencePct}% confident)`}. Tap to review and decide.
           Until you decide, your original answer ships.
@@ -146,18 +146,18 @@ export default function ReviewProposalBanner({ question, onDecided }: Props) {
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-xl font-bold mb-1">Reviewer wants to change your answer key</h3>
-            <p className="text-sm text-[#a0a0b8] mb-4">
+            <p className="text-sm text-[#b9b1d3] mb-4">
               The at-submit fact-checker (Sonnet 4.6) flagged your question. It only proposes a change when
               it&apos;s highly confident, but it can be wrong on pop-culture and sports questions in particular.
               You decide.
             </p>
 
             {question.pendingReviewNotes && (
-              <div className="mb-4 p-3 rounded bg-[#1a1a2e] border border-[#2a2a4a]">
-                <div className="text-xs uppercase text-[#8a8aa8] mb-1">Reviewer&apos;s reasoning</div>
+              <div className="mb-4 p-3 rounded bg-[#1f1a3d] border border-[#2a2a4a]">
+                <div className="text-xs uppercase text-[#a299c2] mb-1">Reviewer&apos;s reasoning</div>
                 <div className="text-sm text-white">{question.pendingReviewNotes}</div>
                 {confidencePct !== null && (
-                  <div className="text-xs text-[#8a8aa8] mt-2">Confidence: {confidencePct}%</div>
+                  <div className="text-xs text-[#a299c2] mt-2">Confidence: {confidencePct}%</div>
                 )}
               </div>
             )}
@@ -166,8 +166,8 @@ export default function ReviewProposalBanner({ question, onDecided }: Props) {
               {diffRows.map((row) => (
                 <div key={row.label} className="grid grid-cols-2 gap-3 text-sm">
                   <div>
-                    <div className="text-xs uppercase text-[#8a8aa8] mb-1">Your answer (current)</div>
-                    <div className="p-2 rounded bg-[#1a1a2e] border border-[#2a2a4a] text-white">{row.current}</div>
+                    <div className="text-xs uppercase text-[#a299c2] mb-1">Your answer (current)</div>
+                    <div className="p-2 rounded bg-[#1f1a3d] border border-[#2a2a4a] text-white">{row.current}</div>
                   </div>
                   <div>
                     <div className="text-xs uppercase text-amber-400 mb-1">Reviewer proposes</div>
@@ -205,7 +205,7 @@ export default function ReviewProposalBanner({ question, onDecided }: Props) {
               type="button"
               disabled={submitting !== null}
               onClick={() => setOpen(false)}
-              className="mt-3 w-full text-xs text-[#8a8aa8] hover:text-white"
+              className="mt-3 w-full text-xs text-[#a299c2] hover:text-white"
             >
               Close (decide later)
             </button>

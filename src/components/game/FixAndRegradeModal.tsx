@@ -200,18 +200,18 @@ export default function FixAndRegradeModal({
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-      <div className="bg-[#0f0f23] border border-[#1e3a5f] rounded-xl max-w-3xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div className="bg-[#17132e] border border-[#3a3163] rounded-xl max-w-3xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex justify-between items-start mb-4">
           <div>
             <h2 className="text-lg font-bold text-white">Fix answer key & regrade</h2>
-            <p className="text-xs text-[#a0a0b8] mt-1">
+            <p className="text-xs text-[#b9b1d3] mt-1">
               Game {gameNumber} · Round {roundNumber} · {question.category}
             </p>
           </div>
           <button
             onClick={onClose}
-            className="text-[#a0a0b8] hover:text-white text-xl leading-none"
+            className="text-[#b9b1d3] hover:text-white text-xl leading-none"
             aria-label="Close"
           >
             ×
@@ -219,14 +219,14 @@ export default function FixAndRegradeModal({
         </div>
 
         {/* Question */}
-        <div className="bg-[#1a1a2e] rounded-lg p-3 mb-4">
-          <p className="text-xs text-[#666680] uppercase tracking-wider mb-1">Question</p>
+        <div className="bg-[#1f1a3d] rounded-lg p-3 mb-4">
+          <p className="text-xs text-[#8a82a8] uppercase tracking-wider mb-1">Question</p>
           <p className="text-sm text-white">{question.questionText}</p>
         </div>
 
         {/* Editor */}
         <div className="mb-4">
-          <p className="text-xs text-[#666680] uppercase tracking-wider mb-2">Correct answer</p>
+          <p className="text-xs text-[#8a82a8] uppercase tracking-wider mb-2">Correct answer</p>
 
           {format === "multiple_choice" && (
             <div className="space-y-2">
@@ -240,7 +240,7 @@ export default function FixAndRegradeModal({
                     onChange={(e) => setCorrectOption(e.target.value)}
                   />
                   <span className="text-sm text-white">
-                    {letter}. {optionsByLetter[letter] ?? <em className="text-[#666680]">empty</em>}
+                    {letter}. {optionsByLetter[letter] ?? <em className="text-[#8a82a8]">empty</em>}
                   </span>
                 </label>
               ))}
@@ -253,14 +253,14 @@ export default function FixAndRegradeModal({
                 type="text"
                 value={correctAnswer}
                 onChange={(e) => setCorrectAnswer(e.target.value)}
-                className="w-full bg-[#1a1a2e] border border-[#1e3a5f] rounded px-3 py-2 text-sm text-white"
+                className="w-full bg-[#1f1a3d] border border-[#3a3163] rounded px-3 py-2 text-sm text-white"
                 placeholder="Correct answer"
               />
               <input
                 type="text"
                 value={acceptableAnswers}
                 onChange={(e) => setAcceptableAnswers(e.target.value)}
-                className="w-full bg-[#1a1a2e] border border-[#1e3a5f] rounded px-3 py-2 text-sm text-white"
+                className="w-full bg-[#1f1a3d] border border-[#3a3163] rounded px-3 py-2 text-sm text-white"
                 placeholder="Acceptable variations (comma-separated)"
               />
               <p className="text-xs text-amber-400/80">
@@ -277,14 +277,14 @@ export default function FixAndRegradeModal({
                 inputMode="decimal"
                 value={correctAnswer}
                 onChange={(e) => setCorrectAnswer(e.target.value)}
-                className="flex-1 bg-[#1a1a2e] border border-[#1e3a5f] rounded px-3 py-2 text-sm text-white"
+                className="flex-1 bg-[#1f1a3d] border border-[#3a3163] rounded px-3 py-2 text-sm text-white"
                 placeholder="Target value"
               />
               <input
                 type="text"
                 value={correctAnswerUnit}
                 onChange={(e) => setCorrectAnswerUnit(e.target.value)}
-                className="w-32 bg-[#1a1a2e] border border-[#1e3a5f] rounded px-3 py-2 text-sm text-white"
+                className="w-32 bg-[#1f1a3d] border border-[#3a3163] rounded px-3 py-2 text-sm text-white"
                 placeholder="Unit"
               />
             </div>
@@ -299,7 +299,7 @@ export default function FixAndRegradeModal({
 
         {/* Reason */}
         <div className="mb-4">
-          <label className="block text-xs text-[#666680] uppercase tracking-wider mb-2">
+          <label className="block text-xs text-[#8a82a8] uppercase tracking-wider mb-2">
             Reason (sent to players)
           </label>
           <textarea
@@ -307,23 +307,23 @@ export default function FixAndRegradeModal({
             onChange={(e) => setReason(e.target.value)}
             maxLength={500}
             rows={2}
-            className="w-full bg-[#1a1a2e] border border-[#1e3a5f] rounded px-3 py-2 text-sm text-white"
+            className="w-full bg-[#1f1a3d] border border-[#3a3163] rounded px-3 py-2 text-sm text-white"
             placeholder="e.g. The largest SB margin was 49ers-Broncos 45 pts, not Seahawks-Broncos 35 pts."
           />
-          <p className="text-xs text-[#666680] mt-1">{reason.length}/500</p>
+          <p className="text-xs text-[#8a82a8] mt-1">{reason.length}/500</p>
         </div>
 
         {/* Flag resolution + SMS */}
         <div className="grid grid-cols-2 gap-3 mb-4">
           {hasFlag && (
             <div>
-              <label className="block text-xs text-[#666680] uppercase tracking-wider mb-2">
+              <label className="block text-xs text-[#8a82a8] uppercase tracking-wider mb-2">
                 Flag resolution
               </label>
               <select
                 value={resolveFlag}
                 onChange={(e) => setResolveFlag(e.target.value as "agreed" | "disagreed" | "leave")}
-                className="w-full bg-[#1a1a2e] border border-[#1e3a5f] rounded px-3 py-2 text-sm text-white"
+                className="w-full bg-[#1f1a3d] border border-[#3a3163] rounded px-3 py-2 text-sm text-white"
               >
                 <option value="agreed">Mark flag agreed</option>
                 <option value="disagreed">Mark flag disagreed</option>
@@ -360,13 +360,13 @@ export default function FixAndRegradeModal({
             {projection.previewNote && (
               <p className="text-xs text-amber-400/80 mb-2">{projection.previewNote}</p>
             )}
-            <p className="text-xs text-[#666680] uppercase tracking-wider mb-2">
+            <p className="text-xs text-[#8a82a8] uppercase tracking-wider mb-2">
               Per-answer change
             </p>
-            <div className="bg-[#1a1a2e] rounded-lg overflow-hidden mb-3">
+            <div className="bg-[#1f1a3d] rounded-lg overflow-hidden mb-3">
               <table className="w-full text-xs">
-                <thead className="bg-[#0f0f23]">
-                  <tr className="text-[#a0a0b8]">
+                <thead className="bg-[#17132e]">
+                  <tr className="text-[#b9b1d3]">
                     <th className="text-left px-2 py-1.5">Player</th>
                     <th className="text-right px-2 py-1.5">Before</th>
                     <th className="text-right px-2 py-1.5">After</th>
@@ -377,9 +377,9 @@ export default function FixAndRegradeModal({
                     const delta = r.after.pointsWon - r.before.pointsWon;
                     const moved = r.before.placement !== r.after.placement;
                     return (
-                      <tr key={r.answerId} className="border-t border-[#1e3a5f]">
+                      <tr key={r.answerId} className="border-t border-[#3a3163]">
                         <td className="px-2 py-1.5 text-white">{r.nickname}</td>
-                        <td className="px-2 py-1.5 text-right text-[#a0a0b8]">
+                        <td className="px-2 py-1.5 text-right text-[#b9b1d3]">
                           {r.before.isCorrect ? "✓" : r.before.isCorrect === false ? "✗" : "—"}{" "}
                           {r.before.pointsWon >= 0 ? "+" : ""}
                           {r.before.pointsWon} · P{r.before.placement ?? "-"}
@@ -391,7 +391,7 @@ export default function FixAndRegradeModal({
                             {r.after.pointsWon >= 0 ? "+" : ""}
                             {r.after.pointsWon}
                           </span>{" "}
-                          <span className={moved ? "text-amber-400" : "text-[#a0a0b8]"}>
+                          <span className={moved ? "text-amber-400" : "text-[#b9b1d3]"}>
                             P{r.after.placement ?? "-"}
                           </span>
                           {r.after.fastestLap ? " ⚡" : ""}
@@ -409,13 +409,13 @@ export default function FixAndRegradeModal({
               </table>
             </div>
 
-            <p className="text-xs text-[#666680] uppercase tracking-wider mb-2">
+            <p className="text-xs text-[#8a82a8] uppercase tracking-wider mb-2">
               Balances after regrading
             </p>
-            <div className="bg-[#1a1a2e] rounded-lg overflow-hidden">
+            <div className="bg-[#1f1a3d] rounded-lg overflow-hidden">
               <table className="w-full text-xs">
-                <thead className="bg-[#0f0f23]">
-                  <tr className="text-[#a0a0b8]">
+                <thead className="bg-[#17132e]">
+                  <tr className="text-[#b9b1d3]">
                     <th className="text-left px-2 py-1.5">Player</th>
                     <th className="text-right px-2 py-1.5">Before</th>
                     <th className="text-right px-2 py-1.5">After</th>
@@ -425,14 +425,14 @@ export default function FixAndRegradeModal({
                   {projection.players.map((p) => {
                     const delta = p.after.points - p.before.points;
                     return (
-                      <tr key={p.leaguePlayerId} className="border-t border-[#1e3a5f]">
+                      <tr key={p.leaguePlayerId} className="border-t border-[#3a3163]">
                         <td className="px-2 py-1.5 text-white">{p.nickname}</td>
-                        <td className="px-2 py-1.5 text-right text-[#a0a0b8]">
+                        <td className="px-2 py-1.5 text-right text-[#b9b1d3]">
                           {p.before.points}
                           {p.before.isEliminated ? " 🪦" : ""}
                         </td>
                         <td className="px-2 py-1.5 text-right">
-                          <span className={delta === 0 ? "text-[#a0a0b8]" : delta > 0 ? "text-emerald-400" : "text-red-400"}>
+                          <span className={delta === 0 ? "text-[#b9b1d3]" : delta > 0 ? "text-emerald-400" : "text-red-400"}>
                             {p.after.points}
                           </span>
                           {p.after.isEliminated ? " 🪦" : ""}
@@ -455,10 +455,10 @@ export default function FixAndRegradeModal({
         {error && <p className="text-xs text-red-400 mb-3 text-center">{error}</p>}
 
         {/* Action buttons */}
-        <div className="flex gap-2 pt-3 border-t border-[#1e3a5f]">
+        <div className="flex gap-2 pt-3 border-t border-[#3a3163]">
           <button
             onClick={onClose}
-            className="flex-1 py-2 rounded-lg bg-[#1a1a2e] border border-[#1e3a5f] text-[#a0a0b8] text-sm hover:bg-[#1e3a5f]/30 transition-colors"
+            className="flex-1 py-2 rounded-lg bg-[#1f1a3d] border border-[#3a3163] text-[#b9b1d3] text-sm hover:bg-[#3a3163]/30 transition-colors"
           >
             Cancel
           </button>
@@ -468,7 +468,7 @@ export default function FixAndRegradeModal({
                 setProjection(null);
                 setError(null);
               }}
-              className="px-3 py-2 rounded-lg bg-[#1a1a2e] border border-[#1e3a5f] text-[#a0a0b8] text-sm hover:bg-[#1e3a5f]/30 transition-colors"
+              className="px-3 py-2 rounded-lg bg-[#1f1a3d] border border-[#3a3163] text-[#b9b1d3] text-sm hover:bg-[#3a3163]/30 transition-colors"
             >
               Re-preview
             </button>
@@ -484,7 +484,7 @@ export default function FixAndRegradeModal({
 
         {/* Stash answers reference for clarity */}
         {answers.length === 0 && (
-          <p className="text-xs text-[#666680] mt-3">No answers found for this round.</p>
+          <p className="text-xs text-[#8a82a8] mt-3">No answers found for this round.</p>
         )}
       </div>
     </div>

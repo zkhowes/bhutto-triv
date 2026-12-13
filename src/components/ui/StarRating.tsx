@@ -48,8 +48,8 @@ export default function StarRating({
               width={starSize}
               height={starSize}
               viewBox="0 0 24 24"
-              fill={filled ? "#fbbf24" : partial ? "#fbbf24" : "none"}
-              stroke={filled || partial ? "#fbbf24" : "#666680"}
+              fill={filled ? "#ffd27f" : partial ? "#ffd27f" : "none"}
+              stroke={filled || partial ? "#ffd27f" : "#8a82a8"}
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -61,7 +61,7 @@ export default function StarRating({
         );
       })}
       {showLabel && value > 0 && (
-        <span className="text-sm text-[#fbbf24] font-medium ml-1">
+        <span className="text-sm text-[#ffd27f] font-medium ml-1">
           {value.toFixed(1)}
         </span>
       )}

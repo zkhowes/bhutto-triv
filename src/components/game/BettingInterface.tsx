@@ -108,34 +108,34 @@ export default function BettingInterface({
         <h2 data-question className="font-bold text-white">Choose your wager</h2>
         {showCategory ? (
           <>
-            <p className="text-2xl font-bold text-[#fbbf24] mt-1">{category}</p>
+            <p className="text-2xl font-bold text-[#ffd27f] mt-1">{category}</p>
             {answerFormat && (
               <div className="mt-2">
-                <span className="inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-[#1e3a5f] text-[#a0a0b8]">
+                <span className="inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-[#3a3163] text-[#b9b1d3]">
                   {FORMAT_LABELS[answerFormat] ?? answerFormat}
                 </span>
               </div>
             )}
           </>
         ) : (
-          <div className="mt-2 px-4 py-3 rounded-lg bg-[#1a1a2e] border border-amber-500/30">
+          <div className="mt-2 px-4 py-3 rounded-lg bg-[#1f1a3d] border border-amber-500/30">
             <p className="text-base text-amber-200">Reveal the category, or bet blind for a double payout.</p>
           </div>
         )}
         {showCategory && (atBatAvgRating != null || atBatSuccessRate != null) && (
-          <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#fbbf24]/10 border border-[#fbbf24]/20 flex-wrap">
-            <span className="text-xs text-[#a0a0b8] font-medium">Question submitter stats:</span>
+          <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#ffd27f]/10 border border-[#ffd27f]/20 flex-wrap">
+            <span className="text-xs text-[#b9b1d3] font-medium">Question submitter stats:</span>
             {atBatAvgRating != null && (
               <>
-                <span className="text-sm text-[#fbbf24] font-bold">{atBatAvgRating.toFixed(1)}</span>
-                <span className="text-xs text-[#666680]">/ 5</span>
+                <span className="text-sm text-[#ffd27f] font-bold">{atBatAvgRating.toFixed(1)}</span>
+                <span className="text-xs text-[#8a82a8]">/ 5</span>
               </>
             )}
             {atBatAvgRating != null && atBatSuccessRate != null && (
-              <span className="text-xs text-[#666680]">|</span>
+              <span className="text-xs text-[#8a82a8]">|</span>
             )}
             {atBatSuccessRate != null && (
-              <span className="text-sm text-[#a0a0b8] font-bold">{Math.round(atBatSuccessRate * 100)}% correct</span>
+              <span className="text-sm text-[#b9b1d3] font-bold">{Math.round(atBatSuccessRate * 100)}% correct</span>
             )}
             <InfoTooltip text="Star rating: average from players who rated this submitter's questions. Success %: how often players answer their questions correctly." />
           </div>
@@ -144,7 +144,7 @@ export default function BettingInterface({
           <div className="mt-2">
             <CountdownTimer deadlineTime={answerDeadline} />
             {answerDeadlineExtended && (
-              <p className="text-[11px] text-[#666680] mt-0.5">Extended for quiet hours</p>
+              <p className="text-[11px] text-[#8a82a8] mt-0.5">Extended for quiet hours</p>
             )}
           </div>
         )}
@@ -153,8 +153,8 @@ export default function BettingInterface({
       {maxPoints > 1 && (
         <div className="mb-6">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-base text-[#a0a0b8]">1</span>
-            <span className="text-base text-[#a0a0b8]">
+            <span className="text-base text-[#b9b1d3]">1</span>
+            <span className="text-base text-[#b9b1d3]">
               Available: <span className="text-white font-bold">{maxPoints}</span>
             </span>
           </div>
@@ -181,7 +181,7 @@ export default function BettingInterface({
           <p className="text-sm text-amber-400 font-bold mb-1">
             Go Blind?
           </p>
-          <p className="text-xs text-[#a0a0b8] mb-3">
+          <p className="text-xs text-[#b9b1d3] mb-3">
             Win {betAmount * 2} point{betAmount * 2 === 1 ? "" : "s"} if correct, lose {betAmount} if not.
             This can only be used once per game.
           </p>
@@ -243,7 +243,7 @@ export default function BettingInterface({
         </div>
       )}
 
-      <p className="text-center text-xs text-[#666680] mt-3">
+      <p className="text-center text-xs text-[#8a82a8] mt-3">
         Bet is locked once placed. Question revealed after betting.
       </p>
     </div>

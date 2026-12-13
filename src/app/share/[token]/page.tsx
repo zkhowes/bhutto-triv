@@ -92,7 +92,7 @@ export default function SharePage() {
   if (!data?.snapshot) {
     return (
       <main className="min-h-screen flex items-center justify-center">
-        <div className="animate-pulse text-[#e94560] text-xl">Loading scoreboard…</div>
+        <div className="animate-pulse text-[#f2a33a] text-xl">Loading scoreboard…</div>
       </main>
     );
   }
@@ -100,55 +100,55 @@ export default function SharePage() {
   const { snapshot } = data;
   return (
     <main className="min-h-screen pb-16">
-      <header className="border-b border-[#1e3a5f] bg-[#0f0f23]/95">
+      <header className="border-b border-[#3a3163] bg-[#17132e]/95">
         <div className="max-w-4xl mx-auto px-4 py-5 flex items-center justify-between gap-4">
           <div>
             <Link href="/" className="text-xl font-black tracking-tight">
-              <span className="text-[#e94560]">BHUTTO</span>{" "}
-              <span className="text-[#fbbf24]">WISDOM</span>
+              <span className="text-[#f2a33a]">BHUTTO</span>{" "}
+              <span className="text-[#ffd27f]">WISDOM</span>
             </Link>
-            <p className="text-xs text-[#666680] mt-1">Live public scoreboard</p>
+            <p className="text-xs text-[#8a82a8] mt-1">Live public scoreboard</p>
           </div>
           <Link href="/demo" className="btn-secondary text-sm">Try the demo</Link>
         </div>
       </header>
 
       <div className="max-w-4xl mx-auto px-4 py-8">
-        <section className="card p-6 mb-6 bg-gradient-to-br from-[#e94560]/10 via-[#1a1a2e] to-[#fbbf24]/5">
+        <section className="card p-6 mb-6 bg-gradient-to-br from-[#f2a33a]/10 via-[#1f1a3d] to-[#ffd27f]/5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-[#fbbf24] mb-1">{data.league.name}</p>
+              <p className="text-sm font-semibold text-[#ffd27f] mb-1">{data.league.name}</p>
               <h1 className="text-2xl sm:text-3xl font-bold text-white">{snapshot.title}</h1>
-              <p className="text-sm text-[#a0a0b8] mt-1">{snapshot.subtitle}</p>
+              <p className="text-sm text-[#b9b1d3] mt-1">{snapshot.subtitle}</p>
             </div>
-            <span className="px-3 py-1 rounded-full bg-[#0d1b2a] border border-[#2a4a6f] text-xs text-[#a0a0b8]">
+            <span className="px-3 py-1 rounded-full bg-[#120f26] border border-[#4a3f78] text-xs text-[#b9b1d3]">
               {statusLabel(snapshot.status)}
             </span>
           </div>
         </section>
 
         <section className="card p-5 mb-6">
-          <h2 className="text-xs font-semibold text-[#a0a0b8] uppercase tracking-wider mb-4">Standings</h2>
+          <h2 className="text-xs font-semibold text-[#b9b1d3] uppercase tracking-wider mb-4">Standings</h2>
           {snapshot.standings.length === 0 ? (
-            <p className="text-sm text-[#666680]">No standings yet. Check back after the first game begins.</p>
+            <p className="text-sm text-[#8a82a8]">No standings yet. Check back after the first game begins.</p>
           ) : (
             <div className="space-y-2">
               {snapshot.standings.map((player, index) => (
-                <div key={player.leaguePlayerId} className="grid grid-cols-[2rem_1fr_auto] items-center gap-3 rounded-lg bg-[#0f0f23]/70 px-3 py-2.5">
-                  <span className={"text-center font-bold " + (index === 0 ? "text-[#fbbf24]" : "text-[#666680]")}>{index + 1}</span>
+                <div key={player.leaguePlayerId} className="grid grid-cols-[2rem_1fr_auto] items-center gap-3 rounded-lg bg-[#17132e]/70 px-3 py-2.5">
+                  <span className={"text-center font-bold " + (index === 0 ? "text-[#ffd27f]" : "text-[#8a82a8]")}>{index + 1}</span>
                   <div className="flex items-center gap-3 min-w-0">
                     {player.avatarUrl ? (
                       <Image src={player.avatarUrl} alt="" width={32} height={32} className="rounded-full" />
                     ) : (
-                      <div className="w-8 h-8 rounded-full bg-[#1e3a5f] flex items-center justify-center text-xs font-bold text-white">
+                      <div className="w-8 h-8 rounded-full bg-[#3a3163] flex items-center justify-center text-xs font-bold text-white">
                         {player.nickname.slice(0, 1).toUpperCase()}
                       </div>
                     )}
-                    <span className={"font-medium truncate " + (player.isEliminated ? "text-[#666680]" : "text-white")}>{player.nickname}</span>
+                    <span className={"font-medium truncate " + (player.isEliminated ? "text-[#8a82a8]" : "text-white")}>{player.nickname}</span>
                   </div>
                   <div className="text-right">
-                    {snapshot.hasCompletedGame && <p className="font-bold text-white">{player.seasonPoints} <span className="text-xs font-normal text-[#a0a0b8]">game points</span></p>}
-                    <p className="text-sm text-[#b5b5c9]">Balance: {player.points}</p>
+                    {snapshot.hasCompletedGame && <p className="font-bold text-white">{player.seasonPoints} <span className="text-xs font-normal text-[#b9b1d3]">game points</span></p>}
+                    <p className="text-sm text-[#cfc8e2]">Balance: {player.points}</p>
                   </div>
                 </div>
               ))}
@@ -158,7 +158,7 @@ export default function SharePage() {
 
         {snapshot.rounds.length > 0 && (
           <section>
-            <h2 className="text-xs font-semibold text-[#a0a0b8] uppercase tracking-wider mb-3 px-1">
+            <h2 className="text-xs font-semibold text-[#b9b1d3] uppercase tracking-wider mb-3 px-1">
               {snapshot.latestGameNumber ? "Latest Game · Game " + snapshot.latestGameNumber : "Rounds"}
             </h2>
             <div className="space-y-3">
@@ -169,14 +169,14 @@ export default function SharePage() {
                     <div className="flex items-center justify-between gap-3 mb-3">
                       <div>
                         <span className="text-white font-semibold">Round {round.number}</span>
-                        {round.question?.category && <span className="ml-2 text-xs text-[#4fc3f7]">{round.question.category}</span>}
+                        {round.question?.category && <span className="ml-2 text-xs text-[#7fb2ff]">{round.question.category}</span>}
                       </div>
-                      <span className="text-xs text-[#666680]">{statusLabel(round.status)}</span>
+                      <span className="text-xs text-[#8a82a8]">{statusLabel(round.status)}</span>
                     </div>
                     {revealed ? (
                       <>
                         {round.question?.imageUrl && (
-                          <div className="relative w-full aspect-video mb-4 overflow-hidden rounded-lg bg-[#0f0f23]">
+                          <div className="relative w-full aspect-video mb-4 overflow-hidden rounded-lg bg-[#17132e]">
                             <Image src={round.question.imageUrl} alt="" fill className="object-contain" sizes="(max-width: 896px) 100vw, 896px" />
                           </div>
                         )}
@@ -185,13 +185,13 @@ export default function SharePage() {
                           <p className="text-sm text-emerald-400 mb-4">Answer: <span className="font-semibold">{round.question.correctAnswer}</span></p>
                         )}
                         {round.answers.length > 0 && (
-                          <div className="border-t border-[#1e3a5f] pt-3 space-y-2">
+                          <div className="border-t border-[#3a3163] pt-3 space-y-2">
                             {round.answers.map((answer, index) => (
                               <div key={answer.nickname + "-" + index} className="flex items-center justify-between text-sm">
-                                <span className={answer.isAbsent ? "text-[#666680]" : "text-[#a0a0b8]"}>
+                                <span className={answer.isAbsent ? "text-[#8a82a8]" : "text-[#b9b1d3]"}>
                                   {answer.placement ? "#" + answer.placement + " " : ""}{answer.nickname}{answer.fastestLap ? " ⚡" : ""}
                                 </span>
-                                <span className={answer.pointsWon > 0 ? "text-emerald-400" : answer.pointsWon < 0 ? "text-red-400" : "text-[#666680]"}>
+                                <span className={answer.pointsWon > 0 ? "text-emerald-400" : answer.pointsWon < 0 ? "text-red-400" : "text-[#8a82a8]"}>
                                   {answer.pointsWon > 0 ? "+" : ""}{answer.pointsWon} round {Math.abs(answer.pointsWon) === 1 ? "point" : "points"}
                                 </span>
                               </div>
@@ -200,7 +200,7 @@ export default function SharePage() {
                         )}
                       </>
                     ) : (
-                      <p className="text-sm text-[#666680]">The question and answers stay hidden until this round is final.</p>
+                      <p className="text-sm text-[#8a82a8]">The question and answers stay hidden until this round is final.</p>
                     )}
                   </article>
                 );
@@ -210,7 +210,7 @@ export default function SharePage() {
         )}
 
         <div className="mt-10 text-center">
-          <p className="text-sm text-[#a0a0b8] mb-3">Think you know better?</p>
+          <p className="text-sm text-[#b9b1d3] mb-3">Think you know better?</p>
           <Link href="/" className="btn-primary inline-block">Play Bhutto Wisdom</Link>
         </div>
       </div>

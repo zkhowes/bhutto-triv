@@ -144,7 +144,7 @@ export default function WorkshopEditor({ initialDraft, actionLabel, onUse }: Pro
           ))}
         </div>
       )}
-      {reply && <p className="text-[#e8e8e8] whitespace-pre-wrap" role="status">{reply}</p>}
+      {reply && <p className="text-[#f2ede3] whitespace-pre-wrap" role="status">{reply}</p>}
       <form className="space-y-2" onSubmit={event => { event.preventDefault(); void ask(input); }}>
         <label className="block">
           <span className="text-sm font-semibold text-white">{draft ? "What would you change?" : "What do you have in mind?"}</span>
@@ -169,7 +169,7 @@ export default function WorkshopEditor({ initialDraft, actionLabel, onUse }: Pro
       </div>}
       {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
       {!initialDraft && history.length > 0 && <button type="button" disabled={!!busy}
-        className="text-sm text-[#a0a0b8] underline" onClick={() => {
+        className="text-sm text-[#b9b1d3] underline" onClick={() => {
           setDraft(undefined); setChoices([]); setInput(""); setHistory([]); setError(""); setReply("");
         }}>Start over</button>}
       <ImageSearchModal isOpen={imageFor !== null} onClose={() => setImageFor(null)}

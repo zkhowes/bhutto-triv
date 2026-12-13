@@ -836,7 +836,7 @@ export default function AdminPage() {
       <div className="min-h-screen">
         <NavBar />
         <div className="flex items-center justify-center py-20">
-          <div className="animate-pulse text-[#e94560]">Loading...</div>
+          <div className="animate-pulse text-[#f2a33a]">Loading...</div>
         </div>
       </div>
     );
@@ -848,11 +848,11 @@ export default function AdminPage() {
         <NavBar />
         <div className="flex items-center justify-center py-20">
           <div className="w-full max-w-md px-4">
-            <div className="bg-[#1e3a5f] rounded-lg p-8 border border-[#2a4a6f] text-center">
+            <div className="bg-[#3a3163] rounded-lg p-8 border border-[#4a3f78] text-center">
               <h1 className="text-2xl font-bold text-amber-400 mb-2">
                 Access Denied
               </h1>
-              <p className="text-[#a0a0b8] text-sm">
+              <p className="text-[#b9b1d3] text-sm">
                 You don&apos;t have permission to view this page.
               </p>
             </div>
@@ -867,7 +867,7 @@ export default function AdminPage() {
       <div className="min-h-screen">
         <NavBar />
         <div className="flex items-center justify-center py-20">
-          <div className="animate-pulse text-[#e94560]">Loading...</div>
+          <div className="animate-pulse text-[#f2a33a]">Loading...</div>
         </div>
       </div>
     );
@@ -913,15 +913,15 @@ export default function AdminPage() {
             onFocus={() =>
               searchResults.length > 0 && setShowSearchResults(true)
             }
-            className="w-full px-4 py-3 bg-[#1e3a5f] border border-[#2a4a6f] rounded-lg text-white placeholder-[#666680] focus:outline-none focus:border-amber-500"
+            className="w-full px-4 py-3 bg-[#3a3163] border border-[#4a3f78] rounded-lg text-white placeholder-[#8a82a8] focus:outline-none focus:border-amber-500"
           />
           {showSearchResults && searchResults.length > 0 && (
-            <div className="absolute top-full mt-2 w-full bg-[#1e3a5f] border border-[#2a4a6f] rounded-lg shadow-lg max-h-96 overflow-y-auto z-50">
+            <div className="absolute top-full mt-2 w-full bg-[#3a3163] border border-[#4a3f78] rounded-lg shadow-lg max-h-96 overflow-y-auto z-50">
               {searchResults.map((result) => (
                 <button
                   key={`${result.type}-${result.id}`}
                   onClick={() => handleResultClick(result)}
-                  className="w-full px-4 py-3 text-left hover:bg-[#2a4a6f] transition flex items-center gap-3 border-b border-[#2a4a6f] last:border-b-0"
+                  className="w-full px-4 py-3 text-left hover:bg-[#4a3f78] transition flex items-center gap-3 border-b border-[#4a3f78] last:border-b-0"
                 >
                   <span
                     className={`px-2 py-1 rounded text-xs font-medium ${
@@ -938,7 +938,7 @@ export default function AdminPage() {
                   </span>
                   <div className="flex-1">
                     <div className="text-white font-medium">{result.title}</div>
-                    <div className="text-sm text-[#a0a0b8]">
+                    <div className="text-sm text-[#b9b1d3]">
                       {result.subtitle}
                     </div>
                   </div>
@@ -970,9 +970,9 @@ export default function AdminPage() {
               className={`px-4 py-2 rounded-lg text-sm font-medium capitalize whitespace-nowrap ${
                 tab === t
                   ? t === "test"
-                    ? "bg-[#e94560] text-white"
+                    ? "bg-[#f2a33a] text-[#1b1530]"
                     : "bg-amber-500 text-black"
-                  : "bg-[#1e3a5f] text-[#a0a0b8]"
+                  : "bg-[#3a3163] text-[#b9b1d3]"
               }`}
             >
               {t}
@@ -1042,16 +1042,16 @@ export default function AdminPage() {
                 placeholder="Filter leagues by name, commissioner, type…"
                 value={leaguesFilter}
                 onChange={(e) => setLeaguesFilter(e.target.value)}
-                className="px-3 py-2 bg-[#1e3a5f] border border-[#2a4a6f] rounded-lg text-white text-sm placeholder-[#666680] focus:outline-none focus:border-amber-500 flex-1 min-w-[260px]"
+                className="px-3 py-2 bg-[#3a3163] border border-[#4a3f78] rounded-lg text-white text-sm placeholder-[#8a82a8] focus:outline-none focus:border-amber-500 flex-1 min-w-[260px]"
               />
-              <span className="text-xs text-[#666680]">
+              <span className="text-xs text-[#8a82a8]">
                 {filteredLeagues.length} of {data.leagues.length}
               </span>
             </div>
             <div className="card overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr className="border-b border-[#1e3a5f]">
+                  <tr className="border-b border-[#3a3163]">
                     <th className="table-header p-3 text-left">League</th>
                     <th className="table-header p-3 text-left">Commissioner</th>
                     <th className="table-header p-3 text-center">Players</th>
@@ -1079,7 +1079,7 @@ export default function AdminPage() {
                                 if (e.key === "Escape")
                                   setEditingLeagueId(null);
                               }}
-                              className="px-2 py-1 bg-[#0f0f23] border border-[#2a4a6f] rounded text-white text-sm focus:outline-none focus:border-amber-500 w-40"
+                              className="px-2 py-1 bg-[#17132e] border border-[#4a3f78] rounded text-white text-sm focus:outline-none focus:border-amber-500 w-40"
                               autoFocus
                             />
                             <button
@@ -1090,7 +1090,7 @@ export default function AdminPage() {
                             </button>
                             <button
                               onClick={() => setEditingLeagueId(null)}
-                              className="text-xs text-[#666680] hover:text-[#a0a0b8]"
+                              className="text-xs text-[#8a82a8] hover:text-[#b9b1d3]"
                             >
                               Cancel
                             </button>
@@ -1099,7 +1099,7 @@ export default function AdminPage() {
                           l.name
                         )}
                       </td>
-                      <td className="p-3 text-[#a0a0b8] text-sm">
+                      <td className="p-3 text-[#b9b1d3] text-sm">
                         {l.commissionerUserId ? (
                           <button
                             onClick={() =>
@@ -1154,7 +1154,7 @@ export default function AdminPage() {
                           {l.notificationMode}
                         </span>
                       </td>
-                      <td className="p-3 text-center text-sm text-[#a0a0b8]">
+                      <td className="p-3 text-center text-sm text-[#b9b1d3]">
                         {l.currentGameId ? (
                           <button
                             onClick={() =>
@@ -1181,7 +1181,7 @@ export default function AdminPage() {
                           </button>
                         )}
                       </td>
-                      <td className="p-3 text-right text-sm text-[#666680]">
+                      <td className="p-3 text-right text-sm text-[#8a82a8]">
                         {new Date(l.createdAt).toLocaleDateString()}
                       </td>
                       <td className="p-3 text-center">
@@ -1198,7 +1198,7 @@ export default function AdminPage() {
                             </button>
                             <button
                               onClick={() => setDeletingLeagueId(null)}
-                              className="px-2 py-1 bg-[#1e3a5f] text-[#a0a0b8] rounded text-xs hover:bg-[#2a4a6f]"
+                              className="px-2 py-1 bg-[#3a3163] text-[#b9b1d3] rounded text-xs hover:bg-[#4a3f78]"
                             >
                               No
                             </button>
@@ -1239,9 +1239,9 @@ export default function AdminPage() {
                 placeholder="Search players by name, email, phone…"
                 value={playersQuery}
                 onChange={(e) => setPlayersQuery(e.target.value)}
-                className="px-3 py-2 bg-[#1e3a5f] border border-[#2a4a6f] rounded-lg text-white text-sm placeholder-[#666680] focus:outline-none focus:border-amber-500 flex-1 min-w-[260px]"
+                className="px-3 py-2 bg-[#3a3163] border border-[#4a3f78] rounded-lg text-white text-sm placeholder-[#8a82a8] focus:outline-none focus:border-amber-500 flex-1 min-w-[260px]"
               />
-              <span className="text-xs text-[#666680]">
+              <span className="text-xs text-[#8a82a8]">
                 {playersTotal} player{playersTotal === 1 ? "" : "s"}
                 {globalOverride === "none" && (
                   <span className="ml-2 text-red-400">
@@ -1253,10 +1253,10 @@ export default function AdminPage() {
 
             {playersLoading ? (
               <div className="card p-8 text-center">
-                <div className="animate-pulse text-[#a0a0b8]">Loading…</div>
+                <div className="animate-pulse text-[#b9b1d3]">Loading…</div>
               </div>
             ) : players.length === 0 ? (
-              <div className="card p-8 text-center text-[#666680]">
+              <div className="card p-8 text-center text-[#8a82a8]">
                 No players found
               </div>
             ) : (
@@ -1264,7 +1264,7 @@ export default function AdminPage() {
                 <div className="card overflow-x-auto">
                   <table className="w-full">
                     <thead>
-                      <tr className="border-b border-[#1e3a5f]">
+                      <tr className="border-b border-[#3a3163]">
                         <th className="table-header p-3 text-left">Player</th>
                         <th className="table-header p-3 text-left">Email</th>
                         <th className="table-header p-3 text-left">Phone</th>
@@ -1316,12 +1316,12 @@ export default function AdminPage() {
                                   )}
                                 </div>
                               </td>
-                              <td className="p-3 text-[#a0a0b8] text-sm">
+                              <td className="p-3 text-[#b9b1d3] text-sm">
                                 {p.email}
                               </td>
                               <td className="p-3 text-sm">
                                 {p.hasPhone ? (
-                                  <span className="text-[#a0a0b8]">
+                                  <span className="text-[#b9b1d3]">
                                     {formatPhone(p.phoneNumber)}
                                   </span>
                                 ) : (
@@ -1358,7 +1358,7 @@ export default function AdminPage() {
                                     {p.notificationPreference}
                                   </span>
                                 ) : (
-                                  <span className="text-[#666680]">—</span>
+                                  <span className="text-[#8a82a8]">—</span>
                                 )}
                               </td>
                               <td className="p-3 text-center text-sm">
@@ -1366,7 +1366,7 @@ export default function AdminPage() {
                                   className={
                                     anyMembershipInactive
                                       ? "text-amber-400"
-                                      : "text-[#a0a0b8]"
+                                      : "text-[#b9b1d3]"
                                   }
                                   title={
                                     anyMembershipInactive
@@ -1389,21 +1389,21 @@ export default function AdminPage() {
                                           p.nickname || p.email || "Player",
                                       });
                                     }}
-                                    className="text-[#a0a0b8] hover:text-amber-400 transition underline-offset-2 hover:underline"
+                                    className="text-[#b9b1d3] hover:text-amber-400 transition underline-offset-2 hover:underline"
                                     title={`${p.questionAnswerCount} answers to their questions — view all`}
                                   >
                                     {p.questionSuccessRate}%
                                   </button>
                                 ) : (
-                                  <span className="text-[#666680]">—</span>
+                                  <span className="text-[#8a82a8]">—</span>
                                 )}
                               </td>
-                              <td className="p-3 text-right text-sm text-[#666680]">
+                              <td className="p-3 text-right text-sm text-[#8a82a8]">
                                 {p.lastLogin
                                   ? new Date(p.lastLogin).toLocaleDateString()
                                   : "Never"}
                               </td>
-                              <td className="p-3 text-center text-xs text-[#666680]">
+                              <td className="p-3 text-center text-xs text-[#8a82a8]">
                                 {expanded ? "▾" : "▸"}
                               </td>
                             </tr>
@@ -1413,11 +1413,11 @@ export default function AdminPage() {
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     {/* Memberships */}
                                     <div>
-                                      <h4 className="text-xs uppercase tracking-wider text-[#a0a0b8] mb-2">
+                                      <h4 className="text-xs uppercase tracking-wider text-[#b9b1d3] mb-2">
                                         League Memberships
                                       </h4>
                                       {p.memberships.length === 0 ? (
-                                        <div className="text-xs text-[#666680]">
+                                        <div className="text-xs text-[#8a82a8]">
                                           Not in any league
                                         </div>
                                       ) : (
@@ -1425,7 +1425,7 @@ export default function AdminPage() {
                                           {p.memberships.map((m) => (
                                             <div
                                               key={m.leaguePlayerId}
-                                              className="flex items-center justify-between gap-2 px-3 py-2 bg-[#1e3a5f] rounded text-xs"
+                                              className="flex items-center justify-between gap-2 px-3 py-2 bg-[#3a3163] rounded text-xs"
                                             >
                                               <button
                                                 onClick={(e) => {
@@ -1482,11 +1482,11 @@ export default function AdminPage() {
 
                                     {/* Recent notifications */}
                                     <div>
-                                      <h4 className="text-xs uppercase tracking-wider text-[#a0a0b8] mb-2">
+                                      <h4 className="text-xs uppercase tracking-wider text-[#b9b1d3] mb-2">
                                         Recent Notifications (last 5)
                                       </h4>
                                       {p.recentNotifications.length === 0 ? (
-                                        <div className="text-xs text-[#666680]">
+                                        <div className="text-xs text-[#8a82a8]">
                                           No notifications recorded
                                         </div>
                                       ) : (
@@ -1494,9 +1494,9 @@ export default function AdminPage() {
                                           {p.recentNotifications.map((n) => (
                                             <div
                                               key={n.id}
-                                              className="flex items-center justify-between gap-2 px-3 py-2 bg-[#1e3a5f] rounded text-xs"
+                                              className="flex items-center justify-between gap-2 px-3 py-2 bg-[#3a3163] rounded text-xs"
                                             >
-                                              <span className="text-[#a0a0b8] capitalize">
+                                              <span className="text-[#b9b1d3] capitalize">
                                                 {n.type.replace(/_/g, " ")}
                                               </span>
                                               <div className="flex items-center gap-2">
@@ -1506,12 +1506,12 @@ export default function AdminPage() {
                                                       ? "text-emerald-400"
                                                       : n.smsStatus === "failed"
                                                       ? "text-red-400"
-                                                      : "text-[#666680]"
+                                                      : "text-[#8a82a8]"
                                                   }`}
                                                 >
                                                   SMS {n.smsStatus ?? "—"}
                                                 </span>
-                                                <span className="text-[#666680] text-[10px]">
+                                                <span className="text-[#8a82a8] text-[10px]">
                                                   {new Date(
                                                     n.createdAt
                                                   ).toLocaleDateString()}
@@ -1555,11 +1555,11 @@ export default function AdminPage() {
                         setPlayersPage((p) => Math.max(1, p - 1))
                       }
                       disabled={playersPage === 1}
-                      className="px-3 py-1 bg-[#1e3a5f] text-white rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#2a4a6f] transition"
+                      className="px-3 py-1 bg-[#3a3163] text-white rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#4a3f78] transition"
                     >
                       Previous
                     </button>
-                    <span className="text-sm text-[#a0a0b8]">
+                    <span className="text-sm text-[#b9b1d3]">
                       Page {playersPage} of {playersTotalPages}
                     </span>
                     <button
@@ -1569,7 +1569,7 @@ export default function AdminPage() {
                         )
                       }
                       disabled={playersPage === playersTotalPages}
-                      className="px-3 py-1 bg-[#1e3a5f] text-white rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#2a4a6f] transition"
+                      className="px-3 py-1 bg-[#3a3163] text-white rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#4a3f78] transition"
                     >
                       Next
                     </button>
@@ -1588,16 +1588,16 @@ export default function AdminPage() {
                 placeholder="Filter commissioners…"
                 value={commissionersFilter}
                 onChange={(e) => setCommissionersFilter(e.target.value)}
-                className="px-3 py-2 bg-[#1e3a5f] border border-[#2a4a6f] rounded-lg text-white text-sm placeholder-[#666680] focus:outline-none focus:border-amber-500 flex-1 min-w-[260px]"
+                className="px-3 py-2 bg-[#3a3163] border border-[#4a3f78] rounded-lg text-white text-sm placeholder-[#8a82a8] focus:outline-none focus:border-amber-500 flex-1 min-w-[260px]"
               />
-              <span className="text-xs text-[#666680]">
+              <span className="text-xs text-[#8a82a8]">
                 {filteredCommissioners.length} of {data.commissioners.length}
               </span>
             </div>
             <div className="card overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr className="border-b border-[#1e3a5f]">
+                  <tr className="border-b border-[#3a3163]">
                     <th className="table-header p-3 text-left">Name</th>
                     <th className="table-header p-3 text-left">Email</th>
                     <th className="table-header p-3 text-center">
@@ -1625,8 +1625,8 @@ export default function AdminPage() {
                           {c.nickname || "—"}
                         </button>
                       </td>
-                      <td className="p-3 text-[#a0a0b8] text-sm">{c.email}</td>
-                      <td className="p-3 text-center text-sm text-[#a0a0b8]">
+                      <td className="p-3 text-[#b9b1d3] text-sm">{c.email}</td>
+                      <td className="p-3 text-center text-sm text-[#b9b1d3]">
                         <div className="flex flex-wrap justify-center gap-1">
                           {c.leagues.map((l) => (
                             <button
@@ -1642,10 +1642,10 @@ export default function AdminPage() {
                           ))}
                         </div>
                       </td>
-                      <td className="p-3 text-center text-sm text-[#a0a0b8]">
+                      <td className="p-3 text-center text-sm text-[#b9b1d3]">
                         {c.totalPlayers}
                       </td>
-                      <td className="p-3 text-right text-sm text-[#666680]">
+                      <td className="p-3 text-right text-sm text-[#8a82a8]">
                         {new Date(c.createdAt).toLocaleDateString()}
                       </td>
                     </tr>
@@ -1664,19 +1664,19 @@ export default function AdminPage() {
                 placeholder="Filter games by league, status…"
                 value={gamesFilter}
                 onChange={(e) => setGamesFilter(e.target.value)}
-                className="px-3 py-2 bg-[#1e3a5f] border border-[#2a4a6f] rounded-lg text-white text-sm placeholder-[#666680] focus:outline-none focus:border-amber-500 flex-1 min-w-[260px]"
+                className="px-3 py-2 bg-[#3a3163] border border-[#4a3f78] rounded-lg text-white text-sm placeholder-[#8a82a8] focus:outline-none focus:border-amber-500 flex-1 min-w-[260px]"
               />
             </div>
             {gamesLoading ? (
               <div className="card p-8 text-center">
-                <div className="animate-pulse text-[#a0a0b8]">Loading…</div>
+                <div className="animate-pulse text-[#b9b1d3]">Loading…</div>
               </div>
             ) : (
               <>
                 <div className="card overflow-x-auto">
                   <table className="w-full">
                     <thead>
-                      <tr className="border-b border-[#1e3a5f]">
+                      <tr className="border-b border-[#3a3163]">
                         <th className="table-header p-3 text-left">Game</th>
                         <th className="table-header p-3 text-left">League</th>
                         <th className="table-header p-3 text-center">Season</th>
@@ -1704,7 +1704,7 @@ export default function AdminPage() {
                               Game {g.number}
                             </button>
                           </td>
-                          <td className="p-3 text-[#a0a0b8] text-sm">
+                          <td className="p-3 text-[#b9b1d3] text-sm">
                             <button
                               onClick={() => {
                                 goTo("leagues");
@@ -1715,7 +1715,7 @@ export default function AdminPage() {
                               {g.league.name}
                             </button>
                           </td>
-                          <td className="p-3 text-center text-sm text-[#a0a0b8]">
+                          <td className="p-3 text-center text-sm text-[#b9b1d3]">
                             {g.season.number}
                           </td>
                           <td className="p-3 text-center">
@@ -1744,12 +1744,12 @@ export default function AdminPage() {
                               {g.completedRounds} / {g.totalRounds}
                             </button>
                           </td>
-                          <td className="p-3 text-right text-sm text-[#666680]">
+                          <td className="p-3 text-right text-sm text-[#8a82a8]">
                             {g.startedAt
                               ? new Date(g.startedAt).toLocaleDateString()
                               : "—"}
                           </td>
-                          <td className="p-3 text-right text-sm text-[#666680]">
+                          <td className="p-3 text-right text-sm text-[#8a82a8]">
                             {g.completedAt
                               ? new Date(g.completedAt).toLocaleDateString()
                               : "—"}
@@ -1764,11 +1764,11 @@ export default function AdminPage() {
                     <button
                       onClick={() => setGamesPage((p) => Math.max(1, p - 1))}
                       disabled={gamesPage === 1}
-                      className="px-3 py-1 bg-[#1e3a5f] text-white rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#2a4a6f] transition"
+                      className="px-3 py-1 bg-[#3a3163] text-white rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#4a3f78] transition"
                     >
                       Previous
                     </button>
-                    <span className="text-sm text-[#a0a0b8]">
+                    <span className="text-sm text-[#b9b1d3]">
                       Page {gamesPage} of {gamesTotalPages}
                     </span>
                     <button
@@ -1776,7 +1776,7 @@ export default function AdminPage() {
                         setGamesPage((p) => Math.min(gamesTotalPages, p + 1))
                       }
                       disabled={gamesPage === gamesTotalPages}
-                      className="px-3 py-1 bg-[#1e3a5f] text-white rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#2a4a6f] transition"
+                      className="px-3 py-1 bg-[#3a3163] text-white rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#4a3f78] transition"
                     >
                       Next
                     </button>
@@ -1795,19 +1795,19 @@ export default function AdminPage() {
                 placeholder="Filter rounds by league, status, player, category…"
                 value={roundsFilter}
                 onChange={(e) => setRoundsFilter(e.target.value)}
-                className="px-3 py-2 bg-[#1e3a5f] border border-[#2a4a6f] rounded-lg text-white text-sm placeholder-[#666680] focus:outline-none focus:border-amber-500 flex-1 min-w-[260px]"
+                className="px-3 py-2 bg-[#3a3163] border border-[#4a3f78] rounded-lg text-white text-sm placeholder-[#8a82a8] focus:outline-none focus:border-amber-500 flex-1 min-w-[260px]"
               />
             </div>
             {roundsLoading ? (
               <div className="card p-8 text-center">
-                <div className="animate-pulse text-[#a0a0b8]">Loading…</div>
+                <div className="animate-pulse text-[#b9b1d3]">Loading…</div>
               </div>
             ) : (
               <>
                 <div className="card overflow-x-auto">
                   <table className="w-full">
                     <thead>
-                      <tr className="border-b border-[#1e3a5f]">
+                      <tr className="border-b border-[#3a3163]">
                         <th className="table-header p-3 text-left">Round</th>
                         <th className="table-header p-3 text-left">
                           Game / League
@@ -1834,7 +1834,7 @@ export default function AdminPage() {
                               R{r.number}
                             </a>
                           </td>
-                          <td className="p-3 text-[#a0a0b8] text-sm">
+                          <td className="p-3 text-[#b9b1d3] text-sm">
                             <button
                               onClick={() => {
                                 goTo("leagues");
@@ -1856,7 +1856,7 @@ export default function AdminPage() {
                               (G{r.game.number})
                             </button>
                           </td>
-                          <td className="p-3 text-[#a0a0b8] text-sm">
+                          <td className="p-3 text-[#b9b1d3] text-sm">
                             {r.atBatPlayer ? (
                               <button
                                 onClick={() =>
@@ -1886,10 +1886,10 @@ export default function AdminPage() {
                               {r.status}
                             </span>
                           </td>
-                          <td className="p-3 text-[#a0a0b8] text-sm">
+                          <td className="p-3 text-[#b9b1d3] text-sm">
                             {r.category || "—"}
                           </td>
-                          <td className="p-3 text-right text-sm text-[#666680]">
+                          <td className="p-3 text-right text-sm text-[#8a82a8]">
                             {new Date(r.deadlineAt).toLocaleDateString()}
                           </td>
                         </tr>
@@ -1902,11 +1902,11 @@ export default function AdminPage() {
                     <button
                       onClick={() => setRoundsPage((p) => Math.max(1, p - 1))}
                       disabled={roundsPage === 1}
-                      className="px-3 py-1 bg-[#1e3a5f] text-white rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#2a4a6f] transition"
+                      className="px-3 py-1 bg-[#3a3163] text-white rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#4a3f78] transition"
                     >
                       Previous
                     </button>
-                    <span className="text-sm text-[#a0a0b8]">
+                    <span className="text-sm text-[#b9b1d3]">
                       Page {roundsPage} of {roundsTotalPages}
                     </span>
                     <button
@@ -1916,7 +1916,7 @@ export default function AdminPage() {
                         )
                       }
                       disabled={roundsPage === roundsTotalPages}
-                      className="px-3 py-1 bg-[#1e3a5f] text-white rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#2a4a6f] transition"
+                      className="px-3 py-1 bg-[#3a3163] text-white rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#4a3f78] transition"
                     >
                       Next
                     </button>
@@ -1936,7 +1936,7 @@ export default function AdminPage() {
                 placeholder="Filter loaded questions (text, creator, league)…"
                 value={questionsTextFilter}
                 onChange={(e) => setQuestionsTextFilter(e.target.value)}
-                className="px-3 py-2 bg-[#1e3a5f] border border-[#2a4a6f] rounded-lg text-white text-sm placeholder-[#666680] focus:outline-none focus:border-amber-500 flex-1 min-w-[240px]"
+                className="px-3 py-2 bg-[#3a3163] border border-[#4a3f78] rounded-lg text-white text-sm placeholder-[#8a82a8] focus:outline-none focus:border-amber-500 flex-1 min-w-[240px]"
               />
 
               <select
@@ -1945,7 +1945,7 @@ export default function AdminPage() {
                   setFilterLeague(e.target.value);
                   setQuestionsPage(1);
                 }}
-                className="px-3 py-2 bg-[#1e3a5f] border border-[#2a4a6f] rounded-lg text-white text-sm focus:outline-none focus:border-amber-500"
+                className="px-3 py-2 bg-[#3a3163] border border-[#4a3f78] rounded-lg text-white text-sm focus:outline-none focus:border-amber-500"
               >
                 <option value="">All Leagues</option>
                 {data.leagues.map((l) => (
@@ -1963,7 +1963,7 @@ export default function AdminPage() {
                   setFilterCategory(e.target.value);
                   setQuestionsPage(1);
                 }}
-                className="px-3 py-2 bg-[#1e3a5f] border border-[#2a4a6f] rounded-lg text-white text-sm placeholder-[#666680] focus:outline-none focus:border-amber-500"
+                className="px-3 py-2 bg-[#3a3163] border border-[#4a3f78] rounded-lg text-white text-sm placeholder-[#8a82a8] focus:outline-none focus:border-amber-500"
               />
 
               <input
@@ -1973,7 +1973,7 @@ export default function AdminPage() {
                   setFilterDateFrom(e.target.value);
                   setQuestionsPage(1);
                 }}
-                className="px-3 py-2 bg-[#1e3a5f] border border-[#2a4a6f] rounded-lg text-white text-sm focus:outline-none focus:border-amber-500"
+                className="px-3 py-2 bg-[#3a3163] border border-[#4a3f78] rounded-lg text-white text-sm focus:outline-none focus:border-amber-500"
               />
 
               <input
@@ -1983,7 +1983,7 @@ export default function AdminPage() {
                   setFilterDateTo(e.target.value);
                   setQuestionsPage(1);
                 }}
-                className="px-3 py-2 bg-[#1e3a5f] border border-[#2a4a6f] rounded-lg text-white text-sm focus:outline-none focus:border-amber-500"
+                className="px-3 py-2 bg-[#3a3163] border border-[#4a3f78] rounded-lg text-white text-sm focus:outline-none focus:border-amber-500"
               />
 
               <div className="flex gap-1">
@@ -1994,7 +1994,7 @@ export default function AdminPage() {
                     className={`px-3 py-2 rounded-lg text-sm font-medium transition ${
                       filterImage === opt
                         ? "bg-amber-500 text-black"
-                        : "bg-[#1e3a5f] text-[#a0a0b8] hover:bg-[#2a4a6f]"
+                        : "bg-[#3a3163] text-[#b9b1d3] hover:bg-[#4a3f78]"
                     }`}
                   >
                     {opt === "all"
@@ -2030,16 +2030,16 @@ export default function AdminPage() {
             </div>
 
             {!questionsLoading && questions.length > 0 && (
-              <div className="mb-4 p-4 bg-[#1e3a5f] rounded-lg border border-[#2a4a6f]">
+              <div className="mb-4 p-4 bg-[#3a3163] rounded-lg border border-[#4a3f78]">
                 <div className="flex flex-wrap gap-6 text-sm">
                   <div>
-                    <span className="text-[#a0a0b8]">
+                    <span className="text-[#b9b1d3]">
                       Questions with images:{" "}
                     </span>
                     <span className="text-white font-medium">
                       {imageStats.withImage} / {imageStats.total}
                       {imageStats.total > 0 && (
-                        <span className="text-[#666680] ml-1">
+                        <span className="text-[#8a82a8] ml-1">
                           (
                           {Math.round(
                             (imageStats.withImage / imageStats.total) * 100
@@ -2054,7 +2054,7 @@ export default function AdminPage() {
                       {Object.entries(imageStats.sources).map(
                         ([src, count]) => (
                           <span key={src}>
-                            <span className="text-[#a0a0b8] capitalize">
+                            <span className="text-[#b9b1d3] capitalize">
                               {src}:{" "}
                             </span>
                             <span className="text-white font-medium">
@@ -2071,12 +2071,12 @@ export default function AdminPage() {
 
             {questionsLoading ? (
               <div className="card p-8 text-center">
-                <div className="animate-pulse text-[#a0a0b8]">
+                <div className="animate-pulse text-[#b9b1d3]">
                   Loading questions...
                 </div>
               </div>
             ) : filteredQuestions.length === 0 ? (
-              <div className="card p-8 text-center text-[#666680]">
+              <div className="card p-8 text-center text-[#8a82a8]">
                 No questions found
               </div>
             ) : (
@@ -2084,7 +2084,7 @@ export default function AdminPage() {
                 <div className="card overflow-x-auto">
                   <table className="w-full">
                     <thead>
-                      <tr className="border-b border-[#1e3a5f]">
+                      <tr className="border-b border-[#3a3163]">
                         <th className="table-header p-3 text-left">Question</th>
                         <th className="table-header p-3 text-left">Category</th>
                         <th className="table-header p-3 text-left">Creator</th>
@@ -2113,10 +2113,10 @@ export default function AdminPage() {
                               {q.category}
                             </span>
                           </td>
-                          <td className="p-3 text-[#a0a0b8] text-sm">
+                          <td className="p-3 text-[#b9b1d3] text-sm">
                             {q.creator?.nickname || "—"}
                           </td>
-                          <td className="p-3 text-[#a0a0b8] text-sm">
+                          <td className="p-3 text-[#b9b1d3] text-sm">
                             {q.league ? (
                               <button
                                 onClick={() => {
@@ -2147,7 +2147,7 @@ export default function AdminPage() {
                                 />
                               </button>
                             ) : (
-                              <span className="text-[#666680] text-sm">—</span>
+                              <span className="text-[#8a82a8] text-sm">—</span>
                             )}
                           </td>
                           <td className="p-3 text-center">
@@ -2156,7 +2156,7 @@ export default function AdminPage() {
                               if (!log)
                                 return (
                                   <span
-                                    className="text-[#666680] text-sm"
+                                    className="text-[#8a82a8] text-sm"
                                     title="No reviewer log"
                                   >
                                     —
@@ -2171,7 +2171,7 @@ export default function AdminPage() {
                                     }
                                   : log.status === "review_unavailable"
                                   ? {
-                                      cls: "bg-[#666680]/20 text-[#a0a0b8]",
+                                      cls: "bg-[#8a82a8]/20 text-[#b9b1d3]",
                                       label: "·",
                                       title: "Reviewer unavailable when this question shipped",
                                     }
@@ -2202,10 +2202,10 @@ export default function AdminPage() {
                               );
                             })()}
                           </td>
-                          <td className="p-3 text-center text-sm text-[#a0a0b8]">
+                          <td className="p-3 text-center text-sm text-[#b9b1d3]">
                             {q.stats.accuracy}%
                           </td>
-                          <td className="p-3 text-center text-sm text-[#a0a0b8]">
+                          <td className="p-3 text-center text-sm text-[#b9b1d3]">
                             {q.stats.avgBet}
                           </td>
                           <td className="p-3 text-center">
@@ -2229,11 +2229,11 @@ export default function AdminPage() {
                         setQuestionsPage((p) => Math.max(1, p - 1))
                       }
                       disabled={questionsPage === 1}
-                      className="px-3 py-1 bg-[#1e3a5f] text-white rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#2a4a6f] transition"
+                      className="px-3 py-1 bg-[#3a3163] text-white rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#4a3f78] transition"
                     >
                       Previous
                     </button>
-                    <span className="text-sm text-[#a0a0b8]">
+                    <span className="text-sm text-[#b9b1d3]">
                       Page {questionsPage} of {questionsTotalPages}
                     </span>
                     <button
@@ -2243,7 +2243,7 @@ export default function AdminPage() {
                         )
                       }
                       disabled={questionsPage === questionsTotalPages}
-                      className="px-3 py-1 bg-[#1e3a5f] text-white rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#2a4a6f] transition"
+                      className="px-3 py-1 bg-[#3a3163] text-white rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#4a3f78] transition"
                     >
                       Next
                     </button>
@@ -2293,9 +2293,9 @@ export default function AdminPage() {
                 ].map((c) => (
                   <div
                     key={c.label}
-                    className="bg-[#1e3a5f] border border-[#2a4a6f] rounded-lg p-3"
+                    className="bg-[#3a3163] border border-[#4a3f78] rounded-lg p-3"
                   >
-                    <div className="text-xs text-[#a0a0b8] mb-1">{c.label}</div>
+                    <div className="text-xs text-[#b9b1d3] mb-1">{c.label}</div>
                     <div
                       className={`text-xl font-bold ${
                         c.accent ?? "text-white"
@@ -2304,7 +2304,7 @@ export default function AdminPage() {
                       {c.value}
                     </div>
                     {c.sub && (
-                      <div className="text-xs text-[#666680] mt-0.5">
+                      <div className="text-xs text-[#8a82a8] mt-0.5">
                         {c.sub}
                       </div>
                     )}
@@ -2319,21 +2319,21 @@ export default function AdminPage() {
                 placeholder="Filter by question text, notes, category…"
                 value={reviewQuery}
                 onChange={(e) => setReviewQuery(e.target.value)}
-                className="px-3 py-2 bg-[#1e3a5f] border border-[#2a4a6f] rounded-lg text-white text-sm placeholder-[#666680] focus:outline-none focus:border-amber-500 flex-1 min-w-[240px]"
+                className="px-3 py-2 bg-[#3a3163] border border-[#4a3f78] rounded-lg text-white text-sm placeholder-[#8a82a8] focus:outline-none focus:border-amber-500 flex-1 min-w-[240px]"
               />
               <select
                 value={reviewStatusFilter}
                 onChange={(e) =>
                   setReviewStatusFilter(e.target.value as typeof reviewStatusFilter)
                 }
-                className="px-3 py-2 bg-[#1e3a5f] border border-[#2a4a6f] rounded-lg text-white text-sm focus:outline-none focus:border-amber-500"
+                className="px-3 py-2 bg-[#3a3163] border border-[#4a3f78] rounded-lg text-white text-sm focus:outline-none focus:border-amber-500"
               >
                 <option value="">All statuses</option>
                 <option value="ok">OK</option>
                 <option value="review_error">Errors</option>
                 <option value="review_unavailable">Unavailable</option>
               </select>
-              <label className="flex items-center gap-2 px-3 py-2 bg-[#1e3a5f] border border-[#2a4a6f] rounded-lg text-sm text-white cursor-pointer">
+              <label className="flex items-center gap-2 px-3 py-2 bg-[#3a3163] border border-[#4a3f78] rounded-lg text-sm text-white cursor-pointer">
                 <input
                   type="checkbox"
                   checked={reviewChangedOnly}
@@ -2361,10 +2361,10 @@ export default function AdminPage() {
 
             {reviewLogsLoading ? (
               <div className="text-center py-12">
-                <div className="animate-pulse text-[#a0a0b8]">Loading…</div>
+                <div className="animate-pulse text-[#b9b1d3]">Loading…</div>
               </div>
             ) : reviewLogs.length === 0 ? (
-              <div className="text-center py-12 text-[#666680]">
+              <div className="text-center py-12 text-[#8a82a8]">
                 No reviewer logs found.
               </div>
             ) : (
@@ -2372,7 +2372,7 @@ export default function AdminPage() {
                 <div className="card overflow-x-auto">
                   <table className="w-full">
                     <thead>
-                      <tr className="border-b border-[#1e3a5f]">
+                      <tr className="border-b border-[#3a3163]">
                         <th className="table-header p-3 text-left">When</th>
                         <th className="table-header p-3 text-left">Question</th>
                         <th className="table-header p-3 text-left">League</th>
@@ -2386,7 +2386,7 @@ export default function AdminPage() {
                     <tbody>
                       {reviewLogs.map((log) => (
                         <tr key={log.id} className="table-row">
-                          <td className="p-3 text-xs text-[#a0a0b8] whitespace-nowrap">
+                          <td className="p-3 text-xs text-[#b9b1d3] whitespace-nowrap">
                             {new Date(log.createdAt).toLocaleString()}
                           </td>
                           <td className="p-3 text-white text-sm max-w-md truncate">
@@ -2395,7 +2395,7 @@ export default function AdminPage() {
                             </span>
                             {log.questionText}
                           </td>
-                          <td className="p-3 text-sm text-[#a0a0b8] whitespace-nowrap">
+                          <td className="p-3 text-sm text-[#b9b1d3] whitespace-nowrap">
                             {log.league ? (
                               <button
                                 onClick={() => {
@@ -2411,7 +2411,7 @@ export default function AdminPage() {
                             )}
                             {log.seasonNumber !== null &&
                               log.gameNumber !== null && (
-                                <span className="text-[#666680] text-xs ml-2">
+                                <span className="text-[#8a82a8] text-xs ml-2">
                                   S{log.seasonNumber}G{log.gameNumber}
                                   {log.roundNumber !== null
                                     ? `R${log.roundNumber}`
@@ -2426,7 +2426,7 @@ export default function AdminPage() {
                                   ? "bg-green-500/20 text-green-400"
                                   : log.status === "review_error"
                                   ? "bg-red-500/20 text-red-400"
-                                  : "bg-[#666680]/20 text-[#a0a0b8]"
+                                  : "bg-[#8a82a8]/20 text-[#b9b1d3]"
                               }`}
                             >
                               {log.status === "ok"
@@ -2449,13 +2449,13 @@ export default function AdminPage() {
                                 ✎ Changed
                               </span>
                             ) : (
-                              <span className="text-[#666680] text-xs">—</span>
+                              <span className="text-[#8a82a8] text-xs">—</span>
                             )}
                           </td>
-                          <td className="p-3 text-sm text-[#a0a0b8] max-w-xs truncate">
+                          <td className="p-3 text-sm text-[#b9b1d3] max-w-xs truncate">
                             {log.notes || "—"}
                           </td>
-                          <td className="p-3 text-right text-xs text-[#a0a0b8] whitespace-nowrap">
+                          <td className="p-3 text-right text-xs text-[#b9b1d3] whitespace-nowrap">
                             {log.latencyMs}ms
                           </td>
                           <td className="p-3 text-center">
@@ -2479,11 +2479,11 @@ export default function AdminPage() {
                         setReviewLogsPage((p) => Math.max(1, p - 1))
                       }
                       disabled={reviewLogsPage === 1}
-                      className="px-3 py-1 bg-[#1e3a5f] text-white rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#2a4a6f] transition"
+                      className="px-3 py-1 bg-[#3a3163] text-white rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#4a3f78] transition"
                     >
                       Previous
                     </button>
-                    <span className="text-sm text-[#a0a0b8]">
+                    <span className="text-sm text-[#b9b1d3]">
                       Page {reviewLogsPage} of {reviewLogsTotalPages}
                     </span>
                     <button
@@ -2493,7 +2493,7 @@ export default function AdminPage() {
                         )
                       }
                       disabled={reviewLogsPage === reviewLogsTotalPages}
-                      className="px-3 py-1 bg-[#1e3a5f] text-white rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#2a4a6f] transition"
+                      className="px-3 py-1 bg-[#3a3163] text-white rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#4a3f78] transition"
                     >
                       Next
                     </button>
@@ -2511,7 +2511,7 @@ export default function AdminPage() {
             onClick={() => setSelectedReview(null)}
           >
             <div
-              className="bg-[#1e3a5f] rounded-lg p-6 max-w-5xl w-full max-h-[90vh] overflow-y-auto border border-[#2a4a6f]"
+              className="bg-[#3a3163] rounded-lg p-6 max-w-5xl w-full max-h-[90vh] overflow-y-auto border border-[#4a3f78]"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex justify-between items-start mb-4">
@@ -2519,14 +2519,14 @@ export default function AdminPage() {
                   <h2 className="text-xl font-bold text-amber-400">
                     Reviewer Log
                   </h2>
-                  <p className="text-xs text-[#a0a0b8] mt-1">
+                  <p className="text-xs text-[#b9b1d3] mt-1">
                     {new Date(selectedReview.createdAt).toLocaleString()} ·{" "}
                     {selectedReview.modelUsed} · {selectedReview.latencyMs}ms
                   </p>
                 </div>
                 <button
                   onClick={() => setSelectedReview(null)}
-                  className="text-[#a0a0b8] hover:text-white transition"
+                  className="text-[#b9b1d3] hover:text-white transition"
                 >
                   ✕
                 </button>
@@ -2534,12 +2534,12 @@ export default function AdminPage() {
 
               <div className="mb-4">
                 <p className="text-white mb-2">{selectedReview.questionText}</p>
-                <p className="text-sm text-[#a0a0b8]">
+                <p className="text-sm text-[#b9b1d3]">
                   <strong>Category:</strong> {selectedReview.category} ·{" "}
                   <strong>Format:</strong> {selectedReview.format}
                 </p>
                 {selectedReview.notes && (
-                  <p className="text-sm text-[#a0a0b8] mt-2">
+                  <p className="text-sm text-[#b9b1d3] mt-2">
                     <strong>Notes:</strong> {selectedReview.notes}
                   </p>
                 )}
@@ -2547,10 +2547,10 @@ export default function AdminPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <h3 className="text-sm font-semibold text-[#a0a0b8] mb-2">
+                  <h3 className="text-sm font-semibold text-[#b9b1d3] mb-2">
                     Before (submitter / AI draft)
                   </h3>
-                  <pre className="bg-[#0f1e30] border border-[#2a4a6f] rounded p-3 text-xs text-white overflow-x-auto whitespace-pre-wrap break-words">
+                  <pre className="bg-[#120f26] border border-[#4a3f78] rounded p-3 text-xs text-white overflow-x-auto whitespace-pre-wrap break-words">
                     {(() => {
                       try {
                         return JSON.stringify(
@@ -2565,7 +2565,7 @@ export default function AdminPage() {
                   </pre>
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-[#a0a0b8] mb-2">
+                  <h3 className="text-sm font-semibold text-[#b9b1d3] mb-2">
                     After (what shipped)
                     {selectedReview.changed && (
                       <span className="ml-2 px-2 py-0.5 rounded text-xs font-medium bg-yellow-500/20 text-yellow-400">
@@ -2573,7 +2573,7 @@ export default function AdminPage() {
                       </span>
                     )}
                   </h3>
-                  <pre className="bg-[#0f1e30] border border-[#2a4a6f] rounded p-3 text-xs text-white overflow-x-auto whitespace-pre-wrap break-words">
+                  <pre className="bg-[#120f26] border border-[#4a3f78] rounded p-3 text-xs text-white overflow-x-auto whitespace-pre-wrap break-words">
                     {(() => {
                       try {
                         return JSON.stringify(
@@ -2612,7 +2612,7 @@ export default function AdminPage() {
             onClick={closeQuestionDetails}
           >
             <div
-              className="bg-[#1e3a5f] rounded-lg p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto border border-[#2a4a6f]"
+              className="bg-[#3a3163] rounded-lg p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto border border-[#4a3f78]"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex justify-between items-start mb-4">
@@ -2621,7 +2621,7 @@ export default function AdminPage() {
                 </h2>
                 <button
                   onClick={closeQuestionDetails}
-                  className="text-[#a0a0b8] hover:text-white transition"
+                  className="text-[#b9b1d3] hover:text-white transition"
                 >
                   ✕
                 </button>
@@ -2629,14 +2629,14 @@ export default function AdminPage() {
 
               <div className="mb-6">
                 <p className="text-white mb-2">{selectedQuestion.questionText}</p>
-                <p className="text-sm text-[#a0a0b8]">
+                <p className="text-sm text-[#b9b1d3]">
                   <strong>Correct Answer:</strong>{" "}
                   {selectedQuestion.correctAnswer}
                 </p>
-                <p className="text-sm text-[#a0a0b8]">
+                <p className="text-sm text-[#b9b1d3]">
                   <strong>Category:</strong> {selectedQuestion.category}
                 </p>
-                <p className="text-sm text-[#a0a0b8]">
+                <p className="text-sm text-[#b9b1d3]">
                   <strong>Format:</strong> {selectedQuestion.answerFormat}
                 </p>
                 {selectedQuestion.imageUrl && (
@@ -2655,7 +2655,7 @@ export default function AdminPage() {
                     </button>
                     <div className="flex flex-col gap-2">
                       {selectedQuestion.imageSource && (
-                        <p className="text-sm text-[#a0a0b8]">
+                        <p className="text-sm text-[#b9b1d3]">
                           <strong>Image source:</strong>{" "}
                           <span className="capitalize">
                             {selectedQuestion.imageSource}
@@ -2698,7 +2698,7 @@ export default function AdminPage() {
                       <button
                         key={log.id}
                         onClick={() => setSelectedReview(log)}
-                        className="w-full text-left bg-[#0f1e30] border border-[#2a4a6f] rounded p-3 hover:border-amber-500/50 transition"
+                        className="w-full text-left bg-[#120f26] border border-[#4a3f78] rounded p-3 hover:border-amber-500/50 transition"
                       >
                         <div className="flex items-center gap-2 mb-1">
                           <span
@@ -2707,7 +2707,7 @@ export default function AdminPage() {
                                 ? "bg-green-500/20 text-green-400"
                                 : log.status === "review_error"
                                 ? "bg-red-500/20 text-red-400"
-                                : "bg-[#666680]/20 text-[#a0a0b8]"
+                                : "bg-[#8a82a8]/20 text-[#b9b1d3]"
                             }`}
                           >
                             {log.status === "ok"
@@ -2721,13 +2721,13 @@ export default function AdminPage() {
                               ✎ Changed
                             </span>
                           )}
-                          <span className="text-xs text-[#a0a0b8]">
+                          <span className="text-xs text-[#b9b1d3]">
                             {new Date(log.createdAt).toLocaleString()} ·{" "}
                             {log.latencyMs}ms
                           </span>
                         </div>
                         {log.notes && (
-                          <p className="text-sm text-[#a0a0b8]">{log.notes}</p>
+                          <p className="text-sm text-[#b9b1d3]">{log.notes}</p>
                         )}
                       </button>
                     ))}
@@ -2741,47 +2741,47 @@ export default function AdminPage() {
 
               {questionDetailsLoading ? (
                 <div className="text-center py-8">
-                  <div className="animate-pulse text-[#a0a0b8]">Loading...</div>
+                  <div className="animate-pulse text-[#b9b1d3]">Loading...</div>
                 </div>
               ) : questionAnswers.length === 0 ? (
-                <div className="text-center py-8 text-[#666680]">
+                <div className="text-center py-8 text-[#8a82a8]">
                   No answers yet
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full">
                     <thead>
-                      <tr className="border-b border-[#2a4a6f]">
-                        <th className="p-2 text-left text-sm text-[#a0a0b8]">
+                      <tr className="border-b border-[#4a3f78]">
+                        <th className="p-2 text-left text-sm text-[#b9b1d3]">
                           Player
                         </th>
-                        <th className="p-2 text-left text-sm text-[#a0a0b8]">
+                        <th className="p-2 text-left text-sm text-[#b9b1d3]">
                           Answer
                         </th>
-                        <th className="p-2 text-center text-sm text-[#a0a0b8]">
+                        <th className="p-2 text-center text-sm text-[#b9b1d3]">
                           Bet
                         </th>
-                        <th className="p-2 text-center text-sm text-[#a0a0b8]">
+                        <th className="p-2 text-center text-sm text-[#b9b1d3]">
                           Correct?
                         </th>
-                        <th className="p-2 text-right text-sm text-[#a0a0b8]">
+                        <th className="p-2 text-right text-sm text-[#b9b1d3]">
                           Points
                         </th>
-                        <th className="p-2 text-left text-sm text-[#a0a0b8]">
+                        <th className="p-2 text-left text-sm text-[#b9b1d3]">
                           Power-Up
                         </th>
                       </tr>
                     </thead>
                     <tbody>
                       {questionAnswers.map((a: any) => (
-                        <tr key={a.id} className="border-b border-[#2a4a6f]">
+                        <tr key={a.id} className="border-b border-[#4a3f78]">
                           <td className="p-2 text-sm text-white">
                             {a.player.nickname}
                           </td>
-                          <td className="p-2 text-sm text-[#a0a0b8]">
+                          <td className="p-2 text-sm text-[#b9b1d3]">
                             {a.freeTextAnswer || a.selectedOption || "—"}
                           </td>
-                          <td className="p-2 text-center text-sm text-[#a0a0b8]">
+                          <td className="p-2 text-center text-sm text-[#b9b1d3]">
                             {a.betAmount}
                           </td>
                           <td className="p-2 text-center">
@@ -2816,7 +2816,7 @@ export default function AdminPage() {
                                 ({a.powerUpCost}pt)
                               </span>
                             ) : (
-                              <span className="text-[#666680] text-xs">
+                              <span className="text-[#8a82a8] text-xs">
                                 {a.powerUpEligibility || "—"}
                               </span>
                             )}
@@ -2849,17 +2849,17 @@ export default function AdminPage() {
         {/* Test Tab */}
         {tab === "test" && (
           <div className="space-y-6 max-w-2xl">
-            <div className="bg-[#1e3a5f] rounded-lg p-5 border border-[#2a4a6f]">
+            <div className="bg-[#3a3163] rounded-lg p-5 border border-[#4a3f78]">
               <h2 className="text-base font-semibold text-white mb-1">
                 SMS Test Console
               </h2>
-              <p className="text-xs text-[#666680] mb-5">
+              <p className="text-xs text-[#8a82a8] mb-5">
                 Sends a real SMS via Mosio. Notifications are not recorded in
                 the database.
               </p>
 
               <div className="mb-4">
-                <label className="block text-xs font-medium text-[#a0a0b8] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-medium text-[#b9b1d3] uppercase tracking-wider mb-1.5">
                   Destination phone number
                 </label>
                 <input
@@ -2867,12 +2867,12 @@ export default function AdminPage() {
                   value={testPhone}
                   onChange={(e) => setTestPhone(e.target.value)}
                   placeholder="+1 (555) 123-4567"
-                  className="w-full px-3 py-2 bg-[#0f0f23] border border-[#2a4a6f] rounded-lg text-white placeholder-[#666680] text-sm focus:outline-none focus:border-[#e94560]"
+                  className="w-full px-3 py-2 bg-[#17132e] border border-[#4a3f78] rounded-lg text-white placeholder-[#8a82a8] text-sm focus:outline-none focus:border-[#f2a33a]"
                 />
               </div>
 
               <div className="mb-6">
-                <label className="block text-xs font-medium text-[#a0a0b8] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-medium text-[#b9b1d3] uppercase tracking-wider mb-1.5">
                   Additional text to append (optional)
                 </label>
                 <textarea
@@ -2880,11 +2880,11 @@ export default function AdminPage() {
                   onChange={(e) => setTestAppend(e.target.value)}
                   placeholder="Paste anything extra here to include at the end of the message…"
                   rows={3}
-                  className="w-full px-3 py-2 bg-[#0f0f23] border border-[#2a4a6f] rounded-lg text-white placeholder-[#666680] text-sm focus:outline-none focus:border-[#e94560] resize-none"
+                  className="w-full px-3 py-2 bg-[#17132e] border border-[#4a3f78] rounded-lg text-white placeholder-[#8a82a8] text-sm focus:outline-none focus:border-[#f2a33a] resize-none"
                 />
               </div>
 
-              <div className="text-xs font-medium text-[#a0a0b8] uppercase tracking-wider mb-3">
+              <div className="text-xs font-medium text-[#b9b1d3] uppercase tracking-wider mb-3">
                 Send test notification
               </div>
               <div className="space-y-2">
@@ -2930,7 +2930,7 @@ export default function AdminPage() {
                   return (
                     <div
                       key={type}
-                      className="flex items-center justify-between gap-3 px-4 py-3 bg-[#0f0f23] rounded-lg border border-[#2a4a6f]"
+                      className="flex items-center justify-between gap-3 px-4 py-3 bg-[#17132e] rounded-lg border border-[#4a3f78]"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <span className="text-xl shrink-0">{icon}</span>
@@ -2938,7 +2938,7 @@ export default function AdminPage() {
                           <div className="text-sm font-medium text-white">
                             {label}
                           </div>
-                          <div className="text-xs text-[#666680] truncate">
+                          <div className="text-xs text-[#8a82a8] truncate">
                             {desc}
                           </div>
                         </div>
@@ -2990,10 +2990,10 @@ export default function AdminPage() {
                             : s === "failed"
                             ? "bg-red-500/20 border-red-500/50 text-red-400"
                             : s === "sending"
-                            ? "bg-[#1e3a5f] border-[#2a4a6f] text-[#666680] cursor-wait"
+                            ? "bg-[#3a3163] border-[#4a3f78] text-[#8a82a8] cursor-wait"
                             : !testPhone.trim()
-                            ? "bg-[#1e3a5f] border-[#2a4a6f] text-[#666680] cursor-not-allowed"
-                            : "bg-[#e94560]/10 border-[#e94560]/40 text-[#e94560] hover:bg-[#e94560]/20"
+                            ? "bg-[#3a3163] border-[#4a3f78] text-[#8a82a8] cursor-not-allowed"
+                            : "bg-[#f2a33a]/10 border-[#f2a33a]/40 text-[#f2a33a] hover:bg-[#f2a33a]/20"
                         }`}
                       >
                         {s === "sending"
@@ -3016,16 +3016,16 @@ export default function AdminPage() {
         {tab === "notifications" && (
           <div className="space-y-6">
             {notifLoading ? (
-              <div className="py-12 text-center text-[#a0a0b8]">Loading...</div>
+              <div className="py-12 text-center text-[#b9b1d3]">Loading...</div>
             ) : !notifStats ? (
-              <div className="py-12 text-center text-[#a0a0b8]">No data</div>
+              <div className="py-12 text-center text-[#b9b1d3]">No data</div>
             ) : (
               <>
-                <div className="bg-[#1e3a5f] rounded-lg p-5 border border-[#2a4a6f]">
-                  <h2 className="text-sm font-semibold text-[#a0a0b8] uppercase tracking-wider mb-2">
+                <div className="bg-[#3a3163] rounded-lg p-5 border border-[#4a3f78]">
+                  <h2 className="text-sm font-semibold text-[#b9b1d3] uppercase tracking-wider mb-2">
                     Global Notification Override
                   </h2>
-                  <p className="text-xs text-[#666680] mb-3">
+                  <p className="text-xs text-[#8a82a8] mb-3">
                     Overrides all league commissioner settings. Use &quot;Force
                     None&quot; if SMS is going haywire.
                   </p>
@@ -3057,7 +3057,7 @@ export default function AdminPage() {
                         className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors border ${
                           notifStats.globalOverride === opt.value
                             ? "border-amber-500 bg-amber-500/10 text-amber-400"
-                            : "border-[#2a4a6f] text-[#a0a0b8] hover:border-amber-500/50"
+                            : "border-[#4a3f78] text-[#b9b1d3] hover:border-amber-500/50"
                         }`}
                       >
                         {opt.label}
@@ -3088,32 +3088,32 @@ export default function AdminPage() {
                   ].map((stat) => (
                     <div
                       key={stat.label}
-                      className="bg-[#1e3a5f] rounded-lg p-4 border border-[#2a4a6f] text-center"
+                      className="bg-[#3a3163] rounded-lg p-4 border border-[#4a3f78] text-center"
                     >
                       <div className="text-2xl font-bold text-amber-400">
                         {stat.value}
                       </div>
-                      <div className="text-xs text-[#a0a0b8] mt-1">
+                      <div className="text-xs text-[#b9b1d3] mt-1">
                         {stat.label}
                       </div>
                     </div>
                   ))}
                 </div>
 
-                <div className="bg-[#1e3a5f] rounded-lg p-5 border border-[#2a4a6f]">
-                  <h2 className="text-sm font-semibold text-[#a0a0b8] uppercase tracking-wider mb-3">
+                <div className="bg-[#3a3163] rounded-lg p-5 border border-[#4a3f78]">
+                  <h2 className="text-sm font-semibold text-[#b9b1d3] uppercase tracking-wider mb-3">
                     Notifications by Type
                   </h2>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-[#2a4a6f]">
-                          <th className="p-2 text-left text-[#a0a0b8]">Type</th>
-                          <th className="p-2 text-right text-[#a0a0b8]">
+                        <tr className="border-b border-[#4a3f78]">
+                          <th className="p-2 text-left text-[#b9b1d3]">Type</th>
+                          <th className="p-2 text-right text-[#b9b1d3]">
                             Total
                           </th>
-                          <th className="p-2 text-right text-[#a0a0b8]">SMS</th>
-                          <th className="p-2 text-right text-[#a0a0b8]">
+                          <th className="p-2 text-right text-[#b9b1d3]">SMS</th>
+                          <th className="p-2 text-right text-[#b9b1d3]">
                             Clicks
                           </th>
                         </tr>
@@ -3122,18 +3122,18 @@ export default function AdminPage() {
                         {notifStats.byType.map((row) => (
                           <tr
                             key={row.type}
-                            className="border-b border-[#2a4a6f]/50"
+                            className="border-b border-[#4a3f78]/50"
                           >
                             <td className="p-2 text-white capitalize">
                               {row.type.replace(/_/g, " ")}
                             </td>
-                            <td className="p-2 text-right text-[#a0a0b8]">
+                            <td className="p-2 text-right text-[#b9b1d3]">
                               {row.count}
                             </td>
-                            <td className="p-2 text-right text-[#a0a0b8]">
+                            <td className="p-2 text-right text-[#b9b1d3]">
                               {row.smsCount}
                             </td>
-                            <td className="p-2 text-right text-[#a0a0b8]">
+                            <td className="p-2 text-right text-[#b9b1d3]">
                               {row.clickCount}
                             </td>
                           </tr>
@@ -3143,28 +3143,28 @@ export default function AdminPage() {
                   </div>
                 </div>
 
-                <div className="bg-[#1e3a5f] rounded-lg p-5 border border-[#2a4a6f]">
-                  <h2 className="text-sm font-semibold text-[#a0a0b8] uppercase tracking-wider mb-3">
+                <div className="bg-[#3a3163] rounded-lg p-5 border border-[#4a3f78]">
+                  <h2 className="text-sm font-semibold text-[#b9b1d3] uppercase tracking-wider mb-3">
                     Recent Notifications (last 50)
                   </h2>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-[#2a4a6f]">
-                          <th className="p-2 text-left text-[#a0a0b8]">Type</th>
-                          <th className="p-2 text-left text-[#a0a0b8]">
+                        <tr className="border-b border-[#4a3f78]">
+                          <th className="p-2 text-left text-[#b9b1d3]">Type</th>
+                          <th className="p-2 text-left text-[#b9b1d3]">
                             Title
                           </th>
-                          <th className="p-2 text-left text-[#a0a0b8]">
+                          <th className="p-2 text-left text-[#b9b1d3]">
                             Player
                           </th>
-                          <th className="p-2 text-center text-[#a0a0b8]">
+                          <th className="p-2 text-center text-[#b9b1d3]">
                             SMS
                           </th>
-                          <th className="p-2 text-center text-[#a0a0b8]">
+                          <th className="p-2 text-center text-[#b9b1d3]">
                             Clicked
                           </th>
-                          <th className="p-2 text-right text-[#a0a0b8]">
+                          <th className="p-2 text-right text-[#b9b1d3]">
                             Sent
                           </th>
                         </tr>
@@ -3173,15 +3173,15 @@ export default function AdminPage() {
                         {notifStats.recentNotifications.map((n) => (
                           <tr
                             key={n.id}
-                            className="border-b border-[#2a4a6f]/50"
+                            className="border-b border-[#4a3f78]/50"
                           >
-                            <td className="p-2 text-[#a0a0b8] capitalize text-xs">
+                            <td className="p-2 text-[#b9b1d3] capitalize text-xs">
                               {n.type.replace(/_/g, " ")}
                             </td>
                             <td className="p-2 text-white text-xs max-w-[180px] truncate">
                               {n.title}
                             </td>
-                            <td className="p-2 text-[#a0a0b8] text-xs">
+                            <td className="p-2 text-[#b9b1d3] text-xs">
                               <button
                                 onClick={() =>
                                   goTo("players", {
@@ -3201,7 +3201,7 @@ export default function AdminPage() {
                                     ? "text-green-400"
                                     : n.smsStatus === "failed"
                                     ? "text-red-400"
-                                    : "text-[#666680]"
+                                    : "text-[#8a82a8]"
                                 }`}
                               >
                                 {n.smsStatus ?? "—"}
@@ -3211,10 +3211,10 @@ export default function AdminPage() {
                               {n.clickedAt ? (
                                 <span className="text-green-400">✓</span>
                               ) : (
-                                <span className="text-[#666680]">—</span>
+                                <span className="text-[#8a82a8]">—</span>
                               )}
                             </td>
-                            <td className="p-2 text-right text-xs text-[#666680]">
+                            <td className="p-2 text-right text-xs text-[#8a82a8]">
                               {new Date(n.createdAt).toLocaleDateString()}
                             </td>
                           </tr>

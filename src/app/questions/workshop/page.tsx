@@ -379,13 +379,13 @@ function WorkshopPageInner() {
       <NavBar />
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-10">
         {inSubmissionContext && ctxRoundId && (
-          <div className="card p-3 flex items-center justify-between gap-3 bg-[#0f1a2e] border border-[#2a5a8f]">
-            <p className="text-sm text-[#a0a0b8]">
+          <div className="card p-3 flex items-center justify-between gap-3 bg-[#120f26] border border-[#574b8a]">
+            <p className="text-sm text-[#b9b1d3]">
               Workshopping a question for the current round.
             </p>
             <button
               onClick={() => router.push(`/rounds/${ctxRoundId}`)}
-              className="text-xs text-[#4fc3f7] hover:text-white font-medium"
+              className="text-xs text-[#7fb2ff] hover:text-white font-medium"
             >
               ← Back to submission
             </button>
@@ -409,12 +409,12 @@ function WorkshopPageInner() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-lg font-bold text-white">Question Bank</h2>
-              <p className="text-sm text-[#a0a0b8]">
+              <p className="text-sm text-[#b9b1d3]">
                 Saved questions and past rounds
               </p>
             </div>
             {!bankLoading && totalCount > 0 && (
-              <span className="text-sm text-[#666680]">
+              <span className="text-sm text-[#8a82a8]">
                 {totalCount} question{totalCount !== 1 ? "s" : ""}
               </span>
             )}
@@ -429,8 +429,8 @@ function WorkshopPageInner() {
                   onClick={() => setBankFilter(f)}
                   className={`text-xs px-3 py-1.5 rounded-full transition-all ${
                     bankFilter === f
-                      ? "bg-[#e94560]/20 text-[#e94560] font-bold"
-                      : "bg-[#1e3a5f] text-[#a0a0b8] hover:text-white"
+                      ? "bg-[#f2a33a]/20 text-[#f2a33a] font-bold"
+                      : "bg-[#3a3163] text-[#b9b1d3] hover:text-white"
                   }`}
                 >
                   {f === "all" ? "All" : f === "drafts" ? `Drafts (${drafts.length})` : `Past (${pastQuestions.length})`}
@@ -440,11 +440,11 @@ function WorkshopPageInner() {
           )}
 
           {bankLoading ? (
-            <div className="card p-8 text-center animate-pulse text-[#e94560]">
+            <div className="card p-8 text-center animate-pulse text-[#f2a33a]">
               Loading...
             </div>
           ) : totalCount === 0 ? (
-            <div className="card p-8 text-center text-[#666680]">
+            <div className="card p-8 text-center text-[#8a82a8]">
               <p>No saved questions yet. Use the workshop above to create some!</p>
             </div>
           ) : (
@@ -481,7 +481,7 @@ function WorkshopPageInner() {
                       {/* Overlay badges and actions */}
                       <div className="absolute top-3 right-3 flex items-center gap-1.5">
                         {draft.useOnNextRound && (
-                          <span className="text-xs px-1.5 py-0.5 rounded-full bg-[#e94560]/20 text-[#e94560]">
+                          <span className="text-xs px-1.5 py-0.5 rounded-full bg-[#f2a33a]/20 text-[#f2a33a]">
                             Auto ON
                           </span>
                         )}
@@ -494,8 +494,8 @@ function WorkshopPageInner() {
                         onClick={() => toggleAutoSubmit(draft.id, draft.useOnNextRound)}
                         className={`text-xs px-2 py-1 rounded transition-all ${
                           draft.useOnNextRound
-                            ? "bg-[#e94560]/20 text-[#e94560]"
-                            : "bg-[#1e3a5f] text-[#a0a0b8] hover:text-white"
+                            ? "bg-[#f2a33a]/20 text-[#f2a33a]"
+                            : "bg-[#3a3163] text-[#b9b1d3] hover:text-white"
                         }`}
                       >
                         {draft.useOnNextRound ? "Auto ON" : "Auto"}
@@ -506,7 +506,7 @@ function WorkshopPageInner() {
                             ? setEditingDraftId(null)
                             : setEditingDraftId(draft.id)
                         }
-                        className="text-xs px-2 py-1 rounded bg-[#1e3a5f] text-[#a0a0b8] hover:text-white"
+                        className="text-xs px-2 py-1 rounded bg-[#3a3163] text-[#b9b1d3] hover:text-white"
                       >
                         {isEditing ? "Done" : "Edit"}
                       </button>
@@ -541,11 +541,11 @@ function WorkshopPageInner() {
                         <span className="text-xs px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-400 font-bold uppercase">
                           Past
                         </span>
-                        <span className="text-xs text-[#666680]">
+                        <span className="text-xs text-[#8a82a8]">
                           {pq.leagueName} &middot; S{pq.seasonNumber}G{pq.gameNumber}R{pq.roundNumber}
                         </span>
                         {pq.playedLeagues && pq.playedLeagues.length > 1 && (
-                          <span className="text-xs text-[#666680]">
+                          <span className="text-xs text-[#8a82a8]">
                             Played in: {pq.playedLeagues.map((l) => l.name).join(", ")}
                           </span>
                         )}
@@ -557,7 +557,7 @@ function WorkshopPageInner() {
                       </div>
 
                       {/* Question content */}
-                      <p className="text-xs text-[#a0a0b8] uppercase tracking-wider mb-0.5">
+                      <p className="text-xs text-[#b9b1d3] uppercase tracking-wider mb-0.5">
                         {pq.question.category}
                       </p>
                       <p className="text-white text-sm font-medium mb-2">
@@ -577,7 +577,7 @@ function WorkshopPageInner() {
                                 className={`text-xs px-2 py-1 rounded ${
                                   isCorrect
                                     ? "bg-emerald-500/10 text-emerald-400"
-                                    : "text-[#a0a0b8]"
+                                    : "text-[#b9b1d3]"
                                 }`}
                               >
                                 {opt}. {text} {isCorrect && "  ✓"}
@@ -596,7 +596,7 @@ function WorkshopPageInner() {
 
                       {/* Stats + actions row */}
                       <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3 text-xs text-[#666680]">
+                        <div className="flex items-center gap-3 text-xs text-[#8a82a8]">
                           {pq.successRate != null && (
                             <span>{Math.round(pq.successRate * 100)}% correct</span>
                           )}
@@ -615,14 +615,14 @@ function WorkshopPageInner() {
                             <button
                               onClick={() => savePastToBank(pq)}
                               disabled={savingPastId === pq.roundId}
-                              className="text-xs px-2 py-1 rounded bg-[#1e3a5f] text-[#a0a0b8] hover:text-white transition-colors"
+                              className="text-xs px-2 py-1 rounded bg-[#3a3163] text-[#b9b1d3] hover:text-white transition-colors"
                             >
                               {savingPastId === pq.roundId ? "Saving..." : "Save to Bank"}
                             </button>
                           )}
                           <button
                             onClick={() => setExpandedPastId(isExpanded ? null : pq.roundId)}
-                            className="text-xs px-2 py-1 rounded bg-[#1e3a5f] text-[#a0a0b8] hover:text-white transition-colors"
+                            className="text-xs px-2 py-1 rounded bg-[#3a3163] text-[#b9b1d3] hover:text-white transition-colors"
                           >
                             {isExpanded ? "Hide Answers" : "Player Answers"}
                           </button>
@@ -631,7 +631,7 @@ function WorkshopPageInner() {
 
                       {/* Expanded player answers */}
                       {isExpanded && (
-                        <div className="mt-3 pt-3 border-t border-[#1e3a5f] space-y-2">
+                        <div className="mt-3 pt-3 border-t border-[#3a3163] space-y-2">
                           {[...pq.playerResults]
                             .sort((a, b) => (a.placement || 999) - (b.placement || 999))
                             .map((pr, i) => (
@@ -657,7 +657,7 @@ function WorkshopPageInner() {
                                           ? "text-emerald-400"
                                           : pr.pointsWon < 0
                                             ? "text-red-400"
-                                            : "text-[#666680]"
+                                            : "text-[#8a82a8]"
                                       }`}
                                     >
                                       {pr.pointsWon > 0 ? "+" : ""}{pr.pointsWon}
@@ -672,12 +672,12 @@ function WorkshopPageInner() {
                                   </div>
                                 </div>
                                 {!pr.isAbsent && (
-                                  <p className="text-[#a0a0b8] mt-1 truncate">
+                                  <p className="text-[#b9b1d3] mt-1 truncate">
                                     {pq.question.answerFormat === "multiple_choice" && pr.selectedOption
                                       ? `${pr.selectedOption}. ${getOptionText(pq.question, pr.selectedOption)}`
                                       : pr.freeTextAnswer || "(no answer)"}
                                     {pr.betAmount != null && (
-                                      <span className="text-[#666680] ml-2">Bet: {pr.betAmount}</span>
+                                      <span className="text-[#8a82a8] ml-2">Bet: {pr.betAmount}</span>
                                     )}
                                     {pr.fastestLap && (
                                       <span className="text-purple-400 ml-1">Top winning wager</span>
