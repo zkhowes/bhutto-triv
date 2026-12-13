@@ -163,7 +163,7 @@ function StepAnswer({ question, bet, selected, onSelect, onNext }: {
   return (
     <section>
       <Heading eyebrow="ROUND 3 · ANSWERING" title="Answer the question">
-        Your wager is locked at {bet} {bet === 1 ? "point" : "points"}. In a live timed round, answers close at the round deadline.
+        Your wager is locked at {bet} {bet === 1 ? "point" : "points"}. The live countdown sets the pace. You can still answer after zero while the round is open.
       </Heading>
       <div className="card p-5 space-y-4">
         <p className="text-lg font-semibold text-white">{question}</p>
