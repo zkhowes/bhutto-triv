@@ -252,7 +252,7 @@ export default function LeagueDetailPage() {
             </p>
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="flex-1 flex items-center gap-2 bg-[#17132e] rounded-lg px-4 py-3">
-                <span className="text-xs text-[#8a82a8] uppercase tracking-wider">Code</span>
+                <span className="text-sm text-[#8a82a8]">Code</span>
                 <span className="font-mono text-white text-lg tracking-widest flex-1 text-center select-all">
                   {league.inviteCode}
                 </span>
@@ -309,10 +309,8 @@ export default function LeagueDetailPage() {
         {/* Completed Season - Champion Display */}
         {currentSeason?.status === "completed" && league.seasonStandings.length > 0 && (
           <div className="card p-6 mb-6 text-center bg-gradient-to-br from-[#ffd27f]/10 to-[#1f1a3d]">
-            <p className="text-xs text-[#b9b1d3] uppercase tracking-wider mb-2">
-              Season {currentSeason.number} Complete
-            </p>
-            <p className="text-3xl font-bold text-[#ffd27f] mb-3">Champion</p>
+            <p className="text-sm text-[var(--mist)] mb-1">Season {currentSeason.number} is over</p>
+            <p className="font-display text-4xl text-[var(--lamp)] mb-3">Champion</p>
             <div className="flex items-center justify-center gap-3 mb-4">
               <Avatar
                 src={league.seasonStandings[0].avatarUrl}
@@ -324,7 +322,7 @@ export default function LeagueDetailPage() {
                   {league.seasonStandings[0].nickname}
                 </p>
                 <p className="text-sm text-[#b9b1d3]">
-                  {league.seasonStandings[0].totalF1Points} game points · {league.seasonStandings[0].gamesPlayed} games
+                  {league.seasonStandings[0].totalF1Points} season points in {league.seasonStandings[0].gamesPlayed} games
                 </p>
               </div>
             </div>
@@ -595,52 +593,33 @@ export default function LeagueDetailPage() {
 
         {/* Season Standings */}
         {league.seasonStandings && league.seasonStandings.length > 0 && (
-          <div className="card p-5 mb-6">
-            <h2 className="text-sm font-semibold text-[#b9b1d3] uppercase tracking-wider mb-3">
-              Season {currentSeason?.number} Standings
-            </h2>
-            <div className="space-y-1">
+          <section className="card p-5 mb-6" aria-label="Season standings">
+            <h2 className="font-display text-2xl text-[var(--snow)]">Season {currentSeason?.number} standings</h2>
+            <p className="text-sm text-[var(--haze)] mb-3">
+              {league.seasonStandings.some((ps) => ps.gamesPlayed > 0)
+                ? "Season points by finishing place in each game."
+                : "Season points are handed out when each game ends."}
+            </p>
+            {league.seasonStandings.some((ps) => ps.gamesPlayed > 0) && <ol className="grid gap-1">
               {league.seasonStandings.map((ps, i) => (
-                <div
-                  key={ps.leaguePlayerId}
-                  className="flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-[#17132e]/50"
-                >
-                  <span
-                    className={`w-6 text-center font-bold ${
-                      i === 0
-                        ? "text-[#ffd27f]"
-                        : i === 1
-                          ? "text-gray-300"
-                          : i === 2
-                            ? "text-amber-700"
-                            : "text-[#8a82a8]"
-                    }`}
-                  >
-                    {i + 1}
-                  </span>
-                  <Avatar
-                    src={ps.avatarUrl}
-                    name={ps.nickname}
-                    size="sm"
-                  />
-                  <span className="flex-1 text-white text-sm font-medium">
-                    {ps.nickname}
-                  </span>
-                  <span className="text-sm font-mono text-[#ffd27f]">
-                    {ps.totalF1Points} game points
-                  </span>
-                  {ps.lastGameF1Points > 0 && (
-                    <span className="text-xs text-emerald-400 font-mono">
-                      (+{ps.lastGameF1Points})
+                <li key={ps.leaguePlayerId} className="flex items-center gap-3 py-1.5">
+                  <span className={`w-6 text-center font-display text-lg ${i === 0 ? "text-[var(--lamp)]" : "text-[var(--haze)]"}`}>{i + 1}</span>
+                  <Avatar src={ps.avatarUrl} name={ps.nickname} size="sm" />
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[var(--snow)] truncate">{ps.nickname}</span>
+                    <span className="block text-xs text-[var(--haze)]">
+                      {ps.gamesPlayed} game{ps.gamesPlayed === 1 ? "" : "s"}
+                      {ps.lastGameF1Points > 0 ? `, +${ps.lastGameF1Points} last game` : ""}
                     </span>
-                  )}
-                  <span className="text-xs text-[#b9b1d3]">
-                    {ps.gamesPlayed} games
                   </span>
-                </div>
+                  <span className="text-right leading-tight">
+                    <span className="block font-display text-2xl text-[var(--lamp)]">{ps.totalF1Points}</span>
+                    <span className="block text-xs text-[var(--haze)]">season pts</span>
+                  </span>
+                </li>
               ))}
-            </div>
-          </div>
+            </ol>}
+          </section>
         )}
 
         {/* Season Chart */}

@@ -152,23 +152,8 @@ export default function GuideControl(props: GuideControlProps) {
       );
     }
 
-    if (gameStatus === "active" || gameStatus === "in_progress") {
-      return (
-        <div className="card p-5 mb-6 text-center">
-          <p className="text-lg font-bold text-[#f2a33a] mb-2">
-            Game is in progress
-          </p>
-          {gameId && (
-            <Link
-              href={`/games/${gameId}${actAsParam}`}
-              className="btn-primary text-sm inline-block"
-            >
-              View Game
-            </Link>
-          )}
-        </div>
-      );
-    }
+    // The current-game card already leads into an active game.
+    if (gameStatus === "active" || gameStatus === "in_progress") return null;
 
     if (gameStatus === "completed" && leagueId) {
       return (

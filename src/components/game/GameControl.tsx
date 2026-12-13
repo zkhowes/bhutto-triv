@@ -3,22 +3,8 @@
 import Link from "next/link";
 import Avatar from "@/components/ui/Avatar";
 
-interface RoundInfo {
-  id: string;
-  number: number;
-  status: string;
-  isCancelled: boolean;
-  atBatPlayerId?: string | null;
-  onDeckPlayerId?: string | null;
-  inTheHolePlayerId?: string | null;
-}
-
-interface PlayerSnippet {
-  leaguePlayerId: string;
-  nickname: string;
-  avatarUrl: string | null;
-  points: number;
-}
+interface RoundInfo { id: string; number: number; status: string; isCancelled: boolean }
+interface PlayerSnippet { leaguePlayerId: string; nickname: string; avatarUrl: string | null; points: number }
 
 interface GameControlProps {
   seasonNumber: number;
@@ -27,180 +13,58 @@ interface GameControlProps {
   gameStatus: string;
   rounds: RoundInfo[];
   totalRounds: number;
-  mode: "league" | "game";
+  mode?: "league";
   leagueId?: string;
-  // League mode: top 3 players
   topPlayers?: PlayerSnippet[];
-  // Game mode: batting order
-  battingOrder?: {
-    youreUp: string;
-    onDeck: string;
-    inTheHole: string;
-  };
-  // Game mode: selected round
-  selectedRoundId?: string | null;
-  onRoundSelect?: (roundId: string) => void;
-  // League mode: link params
   actAsParam?: string;
 }
 
-export default function GameControl({
-  seasonNumber,
-  gameNumber,
-  gameId,
-  gameStatus,
-  rounds,
-  totalRounds,
-  mode,
-  leagueId,
-  topPlayers,
-  battingOrder,
-  selectedRoundId,
-  onRoundSelect,
-  actAsParam = "",
-}: GameControlProps) {
-  const nonCancelledRounds = rounds.filter((r) => !r.isCancelled);
-  const activeRound = nonCancelledRounds.find(
-    (r) => r.status !== "pending" && r.status !== "graded"
-  ) || nonCancelledRounds[nonCancelledRounds.length - 1];
+/** The league page's view of the current game: where it stands and the way in. */
+export default function GameControl({ seasonNumber, gameNumber, gameId, gameStatus, rounds, totalRounds, topPlayers, actAsParam = "" }: GameControlProps) {
+  const live = rounds.filter(r => !r.isCancelled);
+  const current = live.find(r => r.status !== "pending" && r.status !== "graded");
+  const done = live.filter(r => r.status === "graded").length;
+  const active = gameStatus === "active" || gameStatus === "in_progress";
+  const withActAs = (href: string) => actAsParam ? `${href}${href.includes("?") ? "&" : "?"}${actAsParam.slice(1)}` : href;
 
   return (
-    <div className="round-card p-5 mb-6">
-      {/* Season X Game Y header */}
-      <div className="text-center mb-4">
-        <p className="text-xl uppercase tracking-[0.3em] drop-shadow-[0_2px_4px_rgba(233,69,96,0.3)]">
-          {mode === "league" ? (
-            <>
-              <span className="text-[#f2a33a] font-extrabold">Season </span>
-              <span className="text-white font-extrabold">{seasonNumber}</span>
-              <span className="text-[#b9b1d3] mx-2">&middot;</span>
-              <Link href={`/games/${gameId}${actAsParam}`} className="hover:opacity-80 transition-opacity">
-                <span className="text-[#f2a33a] font-extrabold">Game </span>
-                <span className="text-white font-extrabold">{gameNumber}</span>
-              </Link>
-            </>
-          ) : (
-            <>
-              {leagueId ? (
-                <Link href={`/leagues/${leagueId}`} className="hover:opacity-80 transition-opacity">
-                  <span className="text-[#f2a33a] font-extrabold">Season </span>
-                  <span className="text-white font-extrabold">{seasonNumber}</span>
-                </Link>
-              ) : (
-                <>
-                  <span className="text-[#f2a33a] font-extrabold">Season </span>
-                  <span className="text-white font-extrabold">{seasonNumber}</span>
-                </>
-              )}
-              <span className="text-[#b9b1d3] mx-2">&middot;</span>
-              <span className="text-[#f2a33a] font-extrabold">Game </span>
-              <span className="text-white font-extrabold">{gameNumber}</span>
-            </>
-          )}
-        </p>
+    <section className="card p-5 mb-6" aria-label="Current game">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-2xl sm:text-3xl text-[var(--snow)]">Season {seasonNumber}, game {gameNumber}</h2>
+        <span className="text-sm text-[var(--haze)] shrink-0">
+          {active ? (current ? `Round ${current.number} of ${totalRounds}` : `${done} of ${totalRounds} played`) : "Finished"}
+        </span>
       </div>
 
-      {/* Round indicator circles */}
-      <div className="mb-4">
-        <p className="text-xs text-[#f2a33a] uppercase tracking-wider font-bold mb-2 text-center">
-          Rounds
-        </p>
-        <div className="flex flex-wrap gap-1.5 justify-center">
-          {rounds.map((r) =>
-            r.isCancelled ? (
-              <div
-                key={r.id}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold bg-gray-800/50 text-gray-600 line-through cursor-not-allowed"
-                title="Cancelled"
-              >
-                {r.number}
-              </div>
-            ) : mode === "game" ? (
-              <button
-                key={r.id}
-                onClick={() => onRoundSelect?.(r.id)}
-                className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold transition-colors ${
-                  selectedRoundId === r.id
-                    ? "ring-2 ring-[#f2a33a] ring-offset-1 ring-offset-[#17132e]"
-                    : ""
-                } ${
-                  r.status === "graded"
-                    ? "bg-emerald-500/20 text-emerald-400"
-                    : r.status === "pending"
-                      ? "bg-[#17132e] text-[#8a82a8]"
-                      : r.status === "under_review"
-                        ? "bg-amber-500/20 text-amber-400 animate-pulse-slow"
-                        : "bg-[#f2a33a]/20 text-[#f2a33a] animate-pulse-slow"
-                }`}
-              >
-                {r.number}
-              </button>
-            ) : (
-              <Link
-                key={r.id}
-                href={`/games/${gameId}?round=${r.id}${actAsParam ? `&${actAsParam.slice(1)}` : ""}`}
-                className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold transition-colors ${
-                  r.status === "graded"
-                    ? "bg-emerald-500/20 text-emerald-400"
-                    : r.status === "pending"
-                      ? "bg-[#17132e] text-[#8a82a8]"
-                      : r.status === "under_review"
-                        ? "bg-amber-500/20 text-amber-400 animate-pulse-slow"
-                        : "bg-[#f2a33a]/20 text-[#f2a33a] animate-pulse-slow"
-                }`}
-              >
-                {r.number}
-              </Link>
-            )
-          )}
-        </div>
-      </div>
+      <ol className="flex gap-1.5 mt-3" aria-label="Rounds">
+        {rounds.map(r => {
+          const state = r.isCancelled ? "thrown out" : r.status === "graded" ? "played" : r.status === "pending" ? "to come" : "in play";
+          const cls = r.isCancelled ? "bg-[#3a3163]/40" : r.status === "graded" ? "bg-[var(--saffron)]" : r.status === "pending" ? "bg-[#3a3163]" : "bg-[var(--lamp)] animate-pulse-slow";
+          return (
+            <li key={r.id} className="flex-1">
+              <Link href={withActAs(`/games/${gameId}?round=${r.id}`)} aria-label={`Round ${r.number}, ${state}`}
+                className={`block h-2 rounded-full ${cls}`} />
+            </li>
+          );
+        })}
+      </ol>
 
-      {/* Play Control */}
-      {mode === "league" && topPlayers && topPlayers.length > 0 && (
-        <div className="border-t border-[#3a3163] pt-3">
-          <p className="text-xs text-[#f2a33a] uppercase tracking-wider font-bold mb-2 text-center">
-            Top 3
-          </p>
-          <div className="max-w-[220px] mx-auto space-y-1.5">
-            {topPlayers.slice(0, 3).map((p, i) => (
-              <div key={p.leaguePlayerId} className="flex items-center gap-2">
-                <span className={`w-5 text-center font-bold text-xs ${
-                  i === 0 ? "text-[#ffd27f]" : i === 1 ? "text-gray-300" : "text-amber-700"
-                }`}>
-                  {i + 1}
-                </span>
-                <Avatar src={p.avatarUrl} name={p.nickname} size="sm" />
-                <span className="flex-1 text-white text-xs font-medium truncate">
-                  {p.nickname}
-                </span>
-                <span className="text-xs font-mono text-[#ffd27f]">
-                  {p.points}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+      {topPlayers && topPlayers.length > 0 && (
+        <ol className="mt-4 grid gap-1.5" aria-label="Leading this game">
+          {topPlayers.slice(0, 3).map((p, i) => (
+            <li key={p.leaguePlayerId} className="flex items-center gap-3">
+              <span className={`w-5 font-display text-lg ${i === 0 ? "text-[var(--lamp)]" : "text-[var(--haze)]"}`}>{i + 1}</span>
+              <Avatar src={p.avatarUrl} name={p.nickname} size="sm" />
+              <span className="flex-1 text-[var(--snow)] truncate">{p.nickname}</span>
+              <span className="font-display text-lg text-[var(--lamp)]">{p.points}</span>
+            </li>
+          ))}
+        </ol>
       )}
 
-      {mode === "game" && battingOrder && (
-        <div className="border-t border-[#3a3163] pt-3">
-          <div className="flex justify-center gap-4 text-xs">
-            <div className="text-center">
-              <span className="text-[#f2a33a] font-bold block">YOU&apos;RE UP:</span>
-              <span className="text-white">{battingOrder.youreUp}</span>
-            </div>
-            <div className="text-center">
-              <span className="text-amber-400 font-bold block">ON DECK:</span>
-              <span className="text-[#b9b1d3]">{battingOrder.onDeck}</span>
-            </div>
-            <div className="text-center">
-              <span className="text-blue-400 font-bold block">IN THE HOLE:</span>
-              <span className="text-[#b9b1d3]">{battingOrder.inTheHole}</span>
-            </div>
-          </div>
-        </div>
+      {active && (
+        <Link href={withActAs(`/games/${gameId}`)} className="btn-primary block text-center mt-5">Go to the game</Link>
       )}
-    </div>
+    </section>
   );
 }
