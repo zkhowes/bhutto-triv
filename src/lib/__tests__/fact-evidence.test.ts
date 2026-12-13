@@ -18,14 +18,15 @@ beforeEach(() => { vi.resetAllMocks(); vi.stubEnv("ANTHROPIC_API_KEY", "test-onl
 afterEach(() => vi.unstubAllEnvs());
 
 it("publishes only a post-search detail supported by the credited HTTPS source", async () => {
-  provider.search.mockResolvedValue(searchResult("An octave doubles frequency.", [citation]));
-  provider.verify.mockResolvedValue({ content: [{ type: "text", text: "PASS" }] });
+  const sentence = "An octave corresponds to doubling the frequency of a musical note.";
+  provider.search.mockResolvedValue(searchResult(sentence, [citation]));
+  provider.verify.mockResolvedValue({ content: [{ type: "tool_use", name: "select_verified_fact", input: { index: 0 } }] });
   await expect(generateFunFact("Which musical interval?", "Octave", "Music"))
-    .resolves.toEqual({ text: "An octave doubles frequency.", source: url });
+    .resolves.toEqual({ text: sentence, source: url });
   const args = provider.verify.mock.calls[0][0];
-  expect(JSON.parse(args.messages[0].content)).toEqual({
-    fact: "An octave doubles frequency.", excerpts: [citation.cited_text],
-  });
+  expect(JSON.parse(args.messages[0].content).candidates).toEqual([{
+    text: sentence, source: url, excerpts: [citation.cited_text],
+  }]);
 });
 it("withholds uncited, skipped, insecurely cited and unsupported text", async () => {
   for (const result of [
@@ -37,8 +38,8 @@ it("withholds uncited, skipped, insecurely cited and unsupported text", async ()
     expect(await generateFunFact("Q", "A", "Music")).toBeNull();
   }
   expect(provider.verify).not.toHaveBeenCalled();
-  provider.search.mockResolvedValue(searchResult("1945 was the sole interruption.", [citation]));
-  provider.verify.mockResolvedValueOnce({ content: [{ type: "text", text: "FAIL" }] })
+  provider.search.mockResolvedValue(searchResult("The single interruption in the race was in 1945.", [citation]));
+  provider.verify.mockResolvedValueOnce({ content: [{ type: "tool_use", name: "select_verified_fact", input: { index: -1 } }] })
     .mockRejectedValueOnce(new Error("Evidence check timed out"));
   expect(await generateFunFact("Q", "A", "History")).toBeNull();
   expect(await generateFunFact("Q", "A", "History")).toBeNull();
