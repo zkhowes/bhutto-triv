@@ -51,6 +51,7 @@ it.each([
   { ...choice, text: quote },
   { ...choice, text: "The scaling rule was discovered back in 1925." },
   { ...choice, index: 2 },
+  { ...choice, text: "An octave doubles the frequency of a musical note when measured." },
 ])("discards unbound, copied, or numerically embellished choices", async invalid => {
   modelChoices([invalid], 0);
   expect(await generateFunFact("Q", "A", "Music")).toBeNull();
