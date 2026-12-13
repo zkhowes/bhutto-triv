@@ -11,10 +11,10 @@ const quote = "An octave doubles the frequency of a musical note.";
 const text = "Two notes one octave apart have a two-to-one frequency ratio.";
 const source = "https://en.wikipedia.org/w/index.php?oldid=9234";
 const page = { ns: 0, title: "Octave", revisions: [{ revid: 9234 }], extract: quote };
-const choice = { index: 0, quote, text };
 const apiFetch = vi.fn();
 const corroboratingSource = "https://www.britannica.com/music/octave";
-const passage = "The frequency ratio between two notes an octave apart is always two to one."
+const passage = "The frequency ratio between two notes an octave apart is always two to one.";
+const choice = { index: 0, quote, publisher: 0, passage, text };
 
 function modelChoices(choices: unknown[], approved: number) {
   const responses: Record<string, object> = {
@@ -48,7 +48,7 @@ it("credits the revision, binds each paraphrase to a literal passage and withhol
   expect(JSON.parse(writer.messages[0].content).candidates[0].publishers[0].excerpt).toBe(passage);
   const reviewer = create.mock.calls.find(([r]) => r.tool_choice.name === "approve_fact_choice")?.[0];
   expect(JSON.parse(reviewer.messages[0].content)).toEqual({
-    question: "Secret question", answer: "Private key", choices: [{ text, source, quote, publishers: [{ source: corroboratingSource, excerpt: passage }] }],
+    question: "Secret question", answer: "Private key", choices: [{ text, source, quote, corroboratingSource, passage }],
   });
 });
 
@@ -103,12 +103,12 @@ it("rejects the pilots versus aircrew discrepancy even if both model checks over
   apiFetch.mockImplementation(async url => String(url).startsWith("https://en.wikipedia.org/") ?
     new Response(JSON.stringify({ query: { pages: [{ ...page, extract: wrongQuote }] } })) :
     new Response("<p>" + publisherQuote + "</p>", { headers: { "Content-Type": "text/html" } }));
-  modelChoices([{ index: 0, text: claimed, quote: wrongQuote }], 0);
+  modelChoices([{ index: 0, text: claimed, quote: wrongQuote, publisher: 0, passage: publisherQuote }], 0);
   const base = create.getMockImplementation()!;
   create.mockImplementation(async req => req.tool_choice.name === "approve_fact_choice" ?
     { content: [{ type: "tool_use", name: "approve_fact_choice", input: { index: 0, publisher: 0, passage: publisherQuote } }] } : base(req));
   expect(await generateFunFact("Which country?", "Canada", "History")).toBeNull();
-  expect(create).toHaveBeenCalledTimes(3);
+  expect(create).toHaveBeenCalledTimes(2);
 });
 
 it("rejects a true passage about the same spacecraft that does not corroborate the claim", () => {
