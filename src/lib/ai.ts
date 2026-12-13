@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import type { WorkshopTurn } from "./workshop-context";
 import { classifyOrderingDirection } from "./scoring";
 
 let client: Anthropic | null = null;
@@ -120,7 +121,7 @@ export interface WorkshopResponse {
 
 const WORKSHOP_SYSTEM_PROMPT = `You are a trivia question workshop for "Bhutto Wisdom", a competitive trivia game.
 
-When the user asks you to create a question or gives you a topic, return EXACTLY a JSON object with 3 creative question variations. Each variation should explore a DIFFERENT angle, difficulty level, and answer format. Be creative — don't just reformat the same question 3 times.
+Return an object containing either a concise conversational reply or playable question variations. Follow the current task for how many variations to return.
 
 Answer formats:
 - "multiple_choice": 4 options (optionA-D), one correctOption (A/B/C/D)
@@ -175,87 +176,65 @@ Rules:
 - "hook" is a short 5-8 word teaser for each card
 - "imageSearchTerm": a concise, specific search query for an image that enhances the question, or null if no image would add value
 - All variations must use multiple_choice, price_is_right, or ordering. Never free_text.
-- Each variation should feel genuinely different, not a rewrite
+- For alternative directions, make them genuinely different. For a revision, focus on the requested edit.
 - Return ONLY valid JSON, no markdown fences, no extra text
 - If the user is having a conversation (not asking for a question), return: {"type": "conversation", "text": "your response here"}
 - Actively look for opportunities to suggest image-based questions. Visual identification questions ("Who is this?", "Name this landmark", "What flag is this?") are high-joy and engaging. When a question would benefit from an image, populate imageSearchTerm with a concise, specific search query. Not every question needs an image — only suggest when it genuinely adds to the experience.`;
 
-/**
- * AI-assisted question workshop — returns structured JSON with 3 variations
- */
-export async function workshopQuestion(
-  prompt: string
+async function workshopReply(
+  history: WorkshopTurn[],
+  request: string,
+  task: string
 ): Promise<WorkshopResponse> {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return { type: "conversation", text: "AI assistance is not available. Please configure your ANTHROPIC_API_KEY to use the question workshop." };
-  }
-
-  try {
-    const anthropic = getClient();
-    const response = await anthropic.messages.create({
-      model: "claude-haiku-4-5-20251001",
-      max_tokens: 1500,
-      system: WORKSHOP_SYSTEM_PROMPT,
-      messages: [{ role: "user", content: prompt }],
-    });
-
-    const text = response.content[0].type === "text" ? response.content[0].text : "";
-    return await enforceOrderingValidation(parseWorkshopResponse(text));
-  } catch {
-    return { type: "conversation", text: "AI workshop is temporarily unavailable. Please try again later." };
-  }
+  if (!process.env.ANTHROPIC_API_KEY) throw new Error("Workshop unavailable");
+  const response = await getClient().messages.create({
+    model: "claude-haiku-4-5-20251001",
+    max_tokens: 1900,
+    system: WORKSHOP_SYSTEM_PROMPT + "\n\nCurrent task: " + task,
+    messages: [...history, { role: "user", content: request }],
+  });
+  const text = response.content.find(block => block.type === "text");
+  return enforceOrderingValidation(parseWorkshopResponse(text?.type === "text" ? text.text : ""));
 }
 
-/**
- * Edit a workshop question — takes a selected question + instruction, returns 3 new variations
- */
+export async function workshopQuestion(prompt: string, history: WorkshopTurn[] = []): Promise<WorkshopResponse> {
+  return workshopReply(history, prompt,
+    "Build on the author's earlier decisions. For a vague idea, ask one focused question when their answer will change the draft. " +
+    "For a clear topic, offer up to three distinct playable directions. If the author supplied a nearly finished question, " +
+    "return just that draft, completing its missing fields. Respect any requested format, subject and difficulty.");
+}
+
 export async function editWorkshopQuestion(
   currentQuestion: WorkshopVariation,
-  instruction: string
+  instruction: string,
+  history: WorkshopTurn[] = [],
+  alternatives = false
 ): Promise<WorkshopResponse> {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return { type: "conversation", text: "AI assistance is not available." };
-  }
-
-  try {
-    const anthropic = getClient();
-    const response = await anthropic.messages.create({
-      model: "claude-haiku-4-5-20251001",
-      max_tokens: 1500,
-      system: WORKSHOP_SYSTEM_PROMPT,
-      messages: [{
-        role: "user",
-        content: `Here is an existing trivia question I want to modify:
-
-${JSON.stringify(currentQuestion, null, 2)}
-
-Modification request: ${instruction}
-
-Return 3 new variations. The first should be the edited version incorporating my feedback. The other two should be creative alternatives inspired by the modification.`,
-      }],
-    });
-
-    const text = response.content[0].type === "text" ? response.content[0].text : "";
-    return await enforceOrderingValidation(parseWorkshopResponse(text));
-  } catch {
-    return { type: "conversation", text: "AI workshop is temporarily unavailable. Please try again later." };
-  }
+  const task = alternatives
+    ? "Offer up to three alternative questions based on this draft and the author's earlier requests."
+    : "Return exactly one complete edited draft in variations. Preserve the accepted topic, question, choices, key, " +
+      "difficulty, units and format except where the author requests a change or consistency requires one. " +
+      "If essential information is missing, ask one brief clarification.";
+  const reply = await workshopReply(history,
+    JSON.stringify({ currentDraft: currentQuestion, request: instruction }), task);
+  if (!alternatives && reply.variations) reply.variations = reply.variations.slice(0, 1);
+  return reply;
 }
 
 function parseWorkshopResponse(text: string): WorkshopResponse {
   try {
     const jsonMatch = text.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) return { type: "conversation", text };
+    if (!jsonMatch) throw new Error("Invalid workshop response");
     const parsed = JSON.parse(jsonMatch[0]);
     if (parsed.type === "questions" && Array.isArray(parsed.variations)) {
       return parsed as WorkshopResponse;
     }
-    if (parsed.type === "conversation" && parsed.text) {
+    if (parsed.type === "conversation" && typeof parsed.text === "string" && parsed.text.trim()) {
       return parsed as WorkshopResponse;
     }
-    return { type: "conversation", text };
+    throw new Error("Invalid workshop response");
   } catch {
-    return { type: "conversation", text };
+    throw new Error("Invalid workshop response");
   }
 }
 
@@ -362,7 +341,7 @@ Return EXACTLY ONE corrected variation as JSON (not wrapped in {"variations": [.
     const match = text.match(/\{[\s\S]*\}/);
     if (!match) return null;
     const fixed = JSON.parse(match[0]) as WorkshopVariation;
-    if (validateOrderingPayload(fixed) === null) return fixed;
+    if (fixed.answerFormat === "ordering" && validateOrderingPayload(fixed) === null) return fixed;
     return null;
   } catch {
     return null;
@@ -379,9 +358,18 @@ async function enforceOrderingValidation(resp: WorkshopResponse): Promise<Worksh
   const kept: WorkshopVariation[] = [];
   let dropped = 0;
   for (const v of resp.variations) {
-    if (v.answerFormat === "free_text") {
+    if (!v || typeof v.questionText !== "string" || !v.questionText.trim() ||
+        typeof v.category !== "string" || !v.category.trim() ||
+        !["multiple_choice", "price_is_right", "ordering"].includes(v.answerFormat)) {
       dropped++;
-      console.warn("[workshop] dropped free_text variation (no longer supported for new questions)");
+      continue;
+    }
+    if (v.answerFormat === "multiple_choice" &&
+        (![v.optionA, v.optionB, v.optionC, v.optionD].every(option => typeof option === "string" && option.trim())
+        || !/^[A-D]$/.test(v.correctOption || ""))) { dropped++; continue; }
+    if (v.answerFormat === "price_is_right" &&
+        (typeof v.correctAnswer !== "string" || !v.correctAnswer.trim() || !Number.isFinite(Number(v.correctAnswer)))) {
+      dropped++;
       continue;
     }
     if (v.answerFormat !== "ordering") {

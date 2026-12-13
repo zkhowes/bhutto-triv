@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { workshopQuestion } from "@/lib/ai";
 import { rateLimit } from "@/lib/rate-limit";
+import { MAX_WORKSHOP_TEXT, readWorkshopHistory } from "@/lib/workshop-context";
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -15,9 +16,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Rate limit exceeded. Try again shortly." }, { status: 429 });
   }
 
-  const { prompt } = await req.json();
+  const body = await req.json().catch(() => null);
+  const { prompt } = body ?? {};
+  const history = readWorkshopHistory(body?.history);
 
-  if (!prompt || typeof prompt !== "string") {
+  if (!history || typeof prompt !== "string" || !prompt.trim() || prompt.length > MAX_WORKSHOP_TEXT) {
     return NextResponse.json(
       { error: "Prompt string is required" },
       { status: 400 }
@@ -25,7 +28,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const response = await workshopQuestion(prompt);
+    const response = await workshopQuestion(prompt, history);
     return NextResponse.json(response);
   } catch {
     return NextResponse.json(
