@@ -12,6 +12,7 @@ interface RoundControlProps {
     status?: string;
     funFact?: string | null;
     funFactSourceUrl?: string | null;
+    funFactCorroborationUrl?: string | null;
     atBatPlayerId?: string | null;
     questionScore?: {
       avgRating: number | null;
@@ -275,6 +276,10 @@ export default function RoundControl({
                   href={round.funFactSourceUrl} target="_blank" rel="noopener noreferrer">Wikipedia contributors</a>
                 <a className="inline-flex min-h-11 items-center underline text-amber-200"
                   href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>
+                {round.funFactCorroborationUrl?.startsWith("https://") && (
+                  <a className="inline-flex min-h-11 items-center underline text-amber-200"
+                    href={round.funFactCorroborationUrl} target="_blank" rel="noopener noreferrer">Independent source</a>
+                )}
               </small>
             ) : round.funFactSourceUrl && /^https?:\/\//i.test(round.funFactSourceUrl) && (
               <a className="inline-flex min-h-11 items-center underline text-amber-200"
