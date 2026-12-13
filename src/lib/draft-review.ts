@@ -73,6 +73,11 @@ export function compareBlindAnswer(q: ReviewablePayload, attempt: BlindAnswer): 
     }
   }
   if (agrees) return { kind: "clear", note: "The independent answer matched your key. No wording issue was flagged." };
+  // The historic Step Brothers and Super Bowl disputes are cases where an AI
+  // confidently misremembered a scene or play. Uncited recall in these domains
+  // is a reason to double-check, never a one-tap replacement for the human's key.
+  if (/\b(sports?|entertainment|pop.?culture|film|movies?|music|television)\b/i.test(q.category))
+    return { kind: "uncertain", note: "The reviewer reached a different answer. Check a reliable source for this detail before changing the key." };
   return {
     kind: "disagreement",
     note: `The reviewer answered “${Array.isArray(answer) ? answer.join(" → ") : answer}”. ${attempt.explanation}`,

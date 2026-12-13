@@ -25,6 +25,8 @@ describe("independent draft reviewer", () => {
       .toEqual({ kind: "ambiguity", note: "Both options fit unless you specify the Summer Games." });
     expect(compareBlindAnswer({ ...mc, questionText: "What does Dale put in the oven?", optionA: "Pillows", optionB: "Bike helmet", correctOption: "A" },
       { ...attempt, answer: "B", confident: false })).not.toHaveProperty("suggestedKey");
+    expect(compareBlindAnswer({ ...mc, category: "Entertainment", questionText: "What does Dale put in the oven?", optionA: "Pillows", optionB: "Bike helmet", correctOption: "A" },
+      { ...attempt, answer: "B", confident: true }).kind).toBe("uncertain");
   });
   it("handles numeric units, equivalent values, tied ordering positions and legacy aliases", () => {
     expect(compareBlindAnswer({ ...mc, answerFormat: "price_is_right", correctAnswer: "10.0" }, { ...attempt, answer: "10" }).kind).toBe("clear");
