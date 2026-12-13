@@ -47,27 +47,26 @@ const SKIPPABLE_STATUSES = new Set([
   "category_revealed",
 ]);
 
-function getLeagueAction(league: LeagueSummary): { text: string; urgent: boolean } | null {
-  if (!league.activeRound) return null;
-  const { status, atBatPlayerId, hasBet, hasAnswered } = league.activeRound;
-  const isAtBat = atBatPlayerId === league.myLeaguePlayerId;
+interface LeagueAction { text: string; cta?: string; urgent: boolean }
 
-  if (status === "awaiting_question" && isAtBat)
-    return { text: "Your turn -- submit a question", urgent: true };
-  if (status === "awaiting_question")
-    return { text: "Waiting for question submission", urgent: false };
-  if (status === "question_submitted" && isAtBat)
-    return { text: "Waiting for all answers", urgent: false };
-  if (status === "question_submitted" && !hasBet)
-    return { text: "New question -- place your bet", urgent: true };
-  if (status === "question_submitted")
-    return { text: "Bet placed -- waiting for category reveal", urgent: false };
-  if (status === "category_revealed" && isAtBat)
-    return { text: "Waiting for all answers", urgent: false };
-  if (status === "category_revealed" && !hasAnswered)
-    return { text: "Answer the question!", urgent: true };
-  if (status === "category_revealed")
-    return { text: "Waiting for all answers", urgent: false };
+function getLeagueAction(league: LeagueSummary): LeagueAction | null {
+  if (!league.activeRound) {
+    if (league.currentSeason?.status !== "active") return { text: "Season not started", urgent: false };
+    return league.currentGame?.status === "active" ? null : { text: "Between games", urgent: false };
+  }
+  const { status, atBatPlayerId, hasBet, hasAnswered, paused } = league.activeRound;
+  if (paused) return { text: "Round paused by the commissioner", urgent: false };
+  const isAtBat = atBatPlayerId === league.myLeaguePlayerId;
+  const answering = status === "question_submitted" || status === "category_revealed";
+  if (status === "awaiting_question") {
+    return isAtBat ? { text: "Your turn to ask", cta: "Ask", urgent: true } : { text: "Waiting for a question", urgent: false };
+  }
+  if (answering && !isAtBat && league.myStanding?.isBusted && !hasAnswered) {
+    return { text: "Answer for a bonus point", cta: "Answer", urgent: true };
+  }
+  if (answering && !isAtBat && !hasBet) return { text: "A question is waiting", cta: "Wager", urgent: true };
+  if (answering && !isAtBat && !hasAnswered) return { text: "Your wager is in. Answer it", cta: "Answer", urgent: true };
+  if (answering) return { text: "Waiting on answers", urgent: false };
   return null;
 }
 
@@ -123,7 +122,7 @@ export default function DashboardPage() {
       <div className="min-h-screen">
         <NavBar />
         <div className="flex items-center justify-center py-20">
-          <div className="animate-pulse text-[#f2a33a]">Loading...</div>
+          <div className="flex items-center gap-3 text-[var(--mist)]"><span className="thinking-flags" aria-hidden="true"><i /><i /><i /></span>Loading</div>
         </div>
       </div>
     );
@@ -144,198 +143,112 @@ export default function DashboardPage() {
     }
   };
 
+  const rows = leagues
+    .map((league) => ({ league, action: getLeagueAction(league) }))
+    .sort((x, y) => Number(!!y.action?.urgent) - Number(!!x.action?.urgent));
+  const needCount = rows.filter((r) => r.action?.urgent).length;
+
+  const joinForm = (
+    <section aria-label="Start or join a league" className="card p-5">
+      <div className="grid gap-3">
+        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); handleJoinLeague(); }}>
+          <input type="text" value={joinCode} onChange={(e) => setJoinCode(e.target.value)}
+            placeholder="Invite code" aria-label="Invite code" className="input-field flex-1" />
+          <button type="submit" className="btn-secondary" disabled={!joinCode.trim()}>Join</button>
+        </form>
+        {joinError && <p role="alert" className="text-red-300 text-sm">{joinError}</p>}
+        <Link href="/leagues/create" className={leagues.length ? "text-center text-[var(--mist)] underline min-h-11 leading-[2.75rem]" : "btn-primary text-center"}>
+          Start a new league
+        </Link>
+      </div>
+    </section>
+  );
+
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen pb-16">
       <NavBar />
-      <div className="max-w-4xl mx-auto px-4 py-6">
-        {/* Welcome */}
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-white">
-            Welcome back, {session?.user?.nickname || session?.user?.name}
+      <main className="max-w-2xl mx-auto px-4 py-6 space-y-6">
+        <header>
+          <h1 className="font-display text-4xl text-[var(--snow)]">
+            {session?.user?.nickname || session?.user?.name}
           </h1>
-          <p className="text-[#b9b1d3] text-sm mt-1">
-            {leagues.length > 0
-              ? `You're in ${leagues.length} league${leagues.length === 1 ? "" : "s"}`
-              : "Join a league or create one to get started!"}
+          <p className="text-[var(--mist)] mt-1">
+            {leagues.length === 0
+              ? "Join your friends' league with their invite code, or start one."
+              : needCount === 0
+                ? "Nothing needs you right now."
+                : needCount === 1 ? "One league needs you." : `${needCount} leagues need you.`}
           </p>
-        </div>
+        </header>
 
-        {/* Get Started — Create or Join */}
-        <div className="card p-5 mb-8">
-          <h2 className="text-sm font-semibold text-[#b9b1d3] uppercase tracking-wider mb-4">
-            Get Started
-          </h2>
-          <div className="flex flex-col sm:flex-row gap-3">
-            <Link href="/leagues/create" className="btn-primary text-center sm:flex-shrink-0">
-              Create League
-            </Link>
-            <div className="flex gap-2 flex-1">
-              <input
-                type="text"
-                value={joinCode}
-                onChange={(e) => setJoinCode(e.target.value)}
-                placeholder="Enter invite code"
-                className="input-field flex-1"
-              />
-              <button onClick={handleJoinLeague} className="btn-secondary">
-                Join
-              </button>
-            </div>
-          </div>
-          {joinError && (
-            <p className="text-red-400 text-xs mt-2">{joinError}</p>
-          )}
-        </div>
+        {leagues.length === 0 && joinForm}
 
-        {/* Your Leagues */}
-        <div className="border-t border-[#3a3163] pt-6 mb-6">
-          <div className="mb-4">
-            <h2 className="text-lg font-bold text-white">
-              Your Leagues
-            </h2>
-            {leagues.length > 0 && (
-              <p className="text-sm text-[#b9b1d3] mt-0.5">
-                {leagues.length} league{leagues.length !== 1 ? "s" : ""}
-              </p>
-            )}
-          </div>
-          {leagues.length === 0 ? (
-            <div className="card p-8 text-center">
-              <p className="text-[#8a82a8] mb-4">
-                You haven&apos;t joined any leagues yet.
-              </p>
-              <Link href="/leagues/create" className="btn-primary">
-                Create Your First League
-              </Link>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {leagues.map((league) => {
-                const action = getLeagueAction(league);
-                const tileHref = league.gameId && league.currentGame?.status === "active"
-                  ? `/games/${league.gameId}`
-                  : `/leagues/${league.id}`;
-                const seasonActive = league.currentSeason?.status === "active";
-                const gameActive = league.currentGame?.status === "active";
-                const dotClass = !seasonActive
-                  ? "bg-red-400"
-                  : gameActive
-                    ? "bg-emerald-400"
-                    : "bg-amber-400";
-                const dotTitle = !seasonActive
-                  ? "Not started"
-                  : gameActive
-                    ? "Active"
-                    : "Between games";
-                const showCountdown =
-                  action !== null &&
-                  league.autoSkipEnabled &&
-                  league.activeRound !== null &&
-                  !league.activeRound.paused &&
-                  SKIPPABLE_STATUSES.has(league.activeRound.status);
-                return (
-                  <Link
-                    key={league.id}
-                    href={tileHref}
-                    className="card-hover block p-5"
-                  >
-                    <div className="flex items-center justify-between">
+        {rows.length > 0 && (
+          <ul className="grid gap-3" aria-label="Your leagues">
+            {rows.map(({ league, action }, i) => {
+              const tileHref = league.gameId && league.currentGame?.status === "active"
+                ? `/games/${league.gameId}`
+                : `/leagues/${league.id}`;
+              const where = [
+                league.currentSeason && `Season ${league.currentSeason.number}`,
+                league.currentGame && `game ${league.currentGame.number}`,
+                league.currentRound && league.currentGame && league.currentGame.status === "active" && `round ${league.currentRound.number} of ${league.currentGame.totalRounds}`,
+              ].filter(Boolean).join(", ");
+              const showCountdown =
+                !!action?.urgent && league.autoSkipEnabled && league.activeRound !== null &&
+                !league.activeRound.paused && SKIPPABLE_STATUSES.has(league.activeRound.status);
+              return (
+                <li key={league.id} className="rise-in" style={{ animationDelay: `${Math.min(i, 6) * 40}ms` }}>
+                  <Link href={tileHref}
+                    className={`block rounded-2xl border-2 p-4 transition-colors ${action?.urgent ? "border-[var(--saffron)] bg-[#f2a33a12]" : "border-[#3a3163] bg-[var(--ink)] hover:border-[#5b4f8a]"}`}>
+                    <div className="flex items-start gap-3">
                       <div className="min-w-0 flex-1">
-                        <h3 className="font-semibold text-white">
-                          {league.name}
-                          {league.myRole === "commissioner" && (
-                            <span
-                              className="ml-2 inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-500/20 text-amber-400 font-bold text-xs align-middle"
-                              title="Commissioner"
-                            >
-                              C
-                            </span>
-                          )}
-                        </h3>
-                        {(league.currentSeason || league.currentGame || league.currentRound) && (
-                          <p className="text-sm text-[#b9b1d3] mt-0.5">
-                            {league.currentSeason && (
-                              <span>S:{league.currentSeason.number}</span>
-                            )}
-                            {league.currentGame && (
-                              <span>
-                                {league.currentSeason ? " \u00b7 " : ""}G:{league.currentGame.number}
-                              </span>
-                            )}
-                            {league.currentRound && league.currentGame && (
-                              <span>
-                                {" \u00b7 "}Round {league.currentRound.number} of {league.currentGame.totalRounds}
-                              </span>
-                            )}
-                          </p>
-                        )}
-                        {action && (
-                          <p className={`text-sm mt-1 ${action.urgent ? "text-[#ffd27f] font-medium" : "text-[#8a82a8]"}`}>
-                            {action.urgent && "\u2192 "}{action.text}
-                          </p>
-                        )}
-                        {showCountdown && (
-                          <DashboardSkipCountdown
-                            action={league.activeRound!.status === "awaiting_question" ? "auto-skip" : "auto-close"}
-                            roundUpdatedAt={league.activeRound!.updatedAt}
-                            quietHours={league.quietHours}
-                          />
-                        )}
-                        {league.myStanding?.isBusted ? (
-                          <p className="text-xs mt-1 text-red-400">Busted</p>
-                        ) : league.myStanding && league.myStanding.place !== null ? (
-                          <p className="text-xs mt-1 text-[#b9b1d3]">
-                            {ordinal(league.myStanding.place)} of {league.myStanding.total}
-                          </p>
-                        ) : null}
+                        <p className="font-display text-2xl leading-tight text-[var(--snow)]">{league.name}</p>
+                        {where && <p className="text-sm text-[var(--haze)] mt-0.5">{where}</p>}
                       </div>
-                      <div className="flex items-center gap-2 flex-shrink-0">
-                        <span
-                          className={`inline-block w-2.5 h-2.5 rounded-full ${dotClass}`}
-                          title={dotTitle}
-                        />
-                        {league.type === "test" && (
-                          <span className="badge bg-purple-500/20 text-purple-400">
-                            Test
-                          </span>
-                        )}
+                      {league.myStanding?.isBusted ? (
+                        <span className="text-sm font-semibold text-red-300">Busted</span>
+                      ) : league.myStanding?.place != null ? (
+                        <span className="text-right leading-tight">
+                          <span className="block font-display text-2xl text-[var(--lamp)]">{ordinal(league.myStanding.place)}</span>
+                          <span className="block text-xs text-[var(--haze)]">of {league.myStanding.total}</span>
+                        </span>
+                      ) : null}
+                    </div>
+                    {action && (
+                      <div className="flex items-center justify-between gap-3 mt-3">
+                        <p className={action.urgent ? "font-semibold text-[var(--snow)]" : "text-[var(--mist)]"}>{action.text}</p>
+                        {action.cta && <span className="btn-primary !py-2 !px-5 shrink-0">{action.cta}</span>}
+                      </div>
+                    )}
+                    {showCountdown && (
+                      <DashboardSkipCountdown
+                        action={league.activeRound!.status === "awaiting_question" ? "auto-skip" : "auto-close"}
+                        roundUpdatedAt={league.activeRound!.updatedAt}
+                        quietHours={league.quietHours}
+                      />
+                    )}
+                    {(league.myRole === "commissioner" || league.type === "test") && (
+                      <div className="flex items-center gap-2 mt-3 text-xs">
+                        {league.myRole === "commissioner" && <span className="text-[var(--haze)]">You run this league</span>}
+                        {league.type === "test" && <span className="rounded-full border border-[#4a3f78] px-2 py-0.5 text-[var(--mist)]">Test league</span>}
                         {league.type === "test" && league.myRole === "commissioner" && (
-                          <button
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              handleDeleteLeague(league.id, league.name);
-                            }}
-                            className="text-red-400 hover:text-red-300 p-1"
-                            title="Delete test league"
-                          >
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
+                          <button type="button" className="ml-auto min-h-9 px-2 text-red-300 hover:text-red-200"
+                            onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleDeleteLeague(league.id, league.name); }}>
+                            Delete
                           </button>
                         )}
-                        <svg
-                          className="w-4 h-4 text-[#8a82a8]"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M9 5l7 7-7 7"
-                          />
-                        </svg>
                       </div>
-                    </div>
+                    )}
                   </Link>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {leagues.length > 0 && joinForm}
+      </main>
     </div>
   );
 }
