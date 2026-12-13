@@ -5,20 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect, useCallback, Suspense } from "react";
 import NavBar from "@/components/layout/NavBar";
 import QuestionPreviewCard from "@/components/question/QuestionPreviewCard";
-import ImageSearchModal from "@/components/question/ImageSearchModal";
+import WorkshopEditor, { type WorkshopDraft } from "@/components/question/WorkshopEditor";
 import Avatar from "@/components/ui/Avatar";
 import StarRating from "@/components/ui/StarRating";
-import type { WorkshopVariation, WorkshopResponse } from "@/lib/ai";
+import type { WorkshopVariation } from "@/lib/ai";
 import { useRequireProfile } from "@/hooks/useRequireProfile";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-
-type WorkshopState =
-  | "idle"
-  | "loading"
-  | "viewing_cards"
-  | "selected"
-  | "editing";
 
 interface Draft {
   id: string;
@@ -31,6 +24,10 @@ interface Draft {
   optionD: string | null;
   correctOption: string | null;
   correctAnswer: string | null;
+  correctAnswerUnit: string | null;
+  imageUrl: string | null;
+  imageSource: string | null;
+  imageAttribution: string | null;
   acceptableAnswers: string | null;
   orderingItems: string | null;
   orderingCorrectOrder: string | null;
@@ -88,33 +85,9 @@ interface PastQuestion {
 
 type BankFilter = "all" | "drafts" | "past";
 
-interface CardImage {
-  url: string;
-  source: string;
-  attribution?: string;
-}
-
-const SUGGESTION_CHIPS = [
-  "Geography challenge",
-  "Obscure history",
-  "Sports stats",
-  "Science stumper",
-  "Pop culture",
-  "Food & Drink",
-];
-
-const EDIT_CHIPS = [
-  "Make Harder",
-  "Make Easier",
-  "Change to MC",
-  "Change to PiR",
-  "Change to Ordering",
-  "Different Angle",
-];
-
 // ─── Helper: convert draft to WorkshopVariation ──────────────────────────────
 
-function draftToVariation(draft: Draft): WorkshopVariation {
+function draftToVariation(draft: Draft): WorkshopDraft {
   let acceptableAnswers: string[] = [];
   if (draft.acceptableAnswers) {
     try {
@@ -156,6 +129,10 @@ function draftToVariation(draft: Draft): WorkshopVariation {
     optionD: draft.optionD || undefined,
     correctOption: draft.correctOption || undefined,
     correctAnswer: draft.correctAnswer || undefined,
+    correctAnswerUnit: draft.correctAnswerUnit || undefined,
+    imageUrl: draft.imageUrl || undefined,
+    imageSource: draft.imageSource || undefined,
+    imageAttribution: draft.imageAttribution || undefined,
     acceptableAnswers,
     orderingItems,
     orderingCorrectOrder,
@@ -185,38 +162,15 @@ function WorkshopPageInner() {
   // League context for "Use in this league" handoff back to the at-bat submission.
   const ctxLeagueId = searchParams.get("leagueId");
   const ctxRoundId = searchParams.get("roundId");
-  const ctxLeaguePlayerId = searchParams.get("leaguePlayerId");
   const ctxReturnTo = searchParams.get("returnTo");
   const inSubmissionContext = ctxReturnTo === "submit" && !!ctxLeagueId && !!ctxRoundId;
 
-  // Workshop state machine
-  const [workshopState, setWorkshopState] = useState<WorkshopState>("idle");
-  const [input, setInput] = useState("");
-  const [lastPrompt, setLastPrompt] = useState("");
-  const [variations, setVariations] = useState<WorkshopVariation[]>([]);
-  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
-  const [conversationText, setConversationText] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const [savedFeedback, setSavedFeedback] = useState(false);
-
-  // Image state
-  const [cardImages, setCardImages] = useState<Record<number, CardImage>>({});
-  const [imageModalOpen, setImageModalOpen] = useState(false);
-  const [imageModalIdx, setImageModalIdx] = useState<number | null>(null);
-  const [imageModalQuery, setImageModalQuery] = useState("");
-
-  // Edit state
-  const [editInput, setEditInput] = useState("");
 
   // Bank state
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [draftsLoading, setDraftsLoading] = useState(true);
   const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
-  const [draftEditInput, setDraftEditInput] = useState("");
-  const [draftEditLoading, setDraftEditLoading] = useState(false);
-  const [draftVariations, setDraftVariations] = useState<WorkshopVariation[]>([]);
-  const [draftSelectedIdx, setDraftSelectedIdx] = useState<number | null>(null);
-  const [draftSaving, setDraftSaving] = useState(false);
   const [deletingDraftId, setDeletingDraftId] = useState<string | null>(null);
 
   // Past questions state
@@ -262,203 +216,6 @@ function WorkshopPageInner() {
     }
   }, [session, loadDrafts, loadPastQuestions]);
 
-  // ── Image search auto-fetch and modal handlers ─────────────────────────────
-
-  // Auto-search image for first card when variations load
-  useEffect(() => {
-    if (workshopState !== "viewing_cards" || variations.length === 0) return;
-    const firstTerm = variations[0]?.imageSearchTerm;
-    if (!firstTerm) return;
-    fetch("/api/images/search", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query: firstTerm, source: "unsplash" }),
-    })
-      .then((r) => r.json())
-      .then((data) => {
-        const results = data.results as Array<{ url: string; attribution?: { name: string } }> | undefined;
-        if (results && results.length > 0) {
-          setCardImages((prev) => ({
-            ...prev,
-            0: {
-              url: results[0].url,
-              source: "unsplash",
-              attribution: results[0].attribution?.name,
-            },
-          }));
-        }
-      })
-      .catch(() => {/* ignore */});
-  }, [variations, workshopState]);
-
-  const handleOpenImageModal = (idx: number) => {
-    const term = variations[idx]?.imageSearchTerm || "";
-    setImageModalIdx(idx);
-    setImageModalQuery(term);
-    setImageModalOpen(true);
-  };
-
-  const handleImageSelected = (image: { url: string; source: string; attribution?: string }) => {
-    if (imageModalIdx === null) return;
-    setCardImages((prev) => ({
-      ...prev,
-      [imageModalIdx]: {
-        url: image.url,
-        source: image.source,
-        attribution: image.attribution,
-      },
-    }));
-    setImageModalOpen(false);
-    setImageModalIdx(null);
-  };
-
-  // ── Workshop actions ───────────────────────────────────────────────────────
-
-  const handlePrompt = async (prompt: string) => {
-    if (!prompt.trim()) return;
-    setWorkshopState("loading");
-    setLastPrompt(prompt);
-    setInput("");
-    setSelectedIdx(null);
-    setConversationText(null);
-    setVariations([]);
-    setCardImages({});
-
-    try {
-      const res = await fetch("/api/questions/workshop", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt }),
-      });
-      const data: WorkshopResponse = await res.json();
-
-      if (data.type === "questions" && data.variations?.length) {
-        setVariations(data.variations);
-        setWorkshopState("viewing_cards");
-      } else {
-        setConversationText(data.text || "No response from AI.");
-        setWorkshopState("idle");
-      }
-    } catch {
-      setConversationText("Something went wrong. Try again.");
-      setWorkshopState("idle");
-    }
-  };
-
-  const handleSelectCard = (idx: number) => {
-    setSelectedIdx(idx);
-    setWorkshopState("selected");
-  };
-
-  const handleEditFurther = () => {
-    setEditInput("");
-    setWorkshopState("editing");
-  };
-
-  const handleEditSubmit = async (instruction: string) => {
-    if (!instruction.trim() || selectedIdx === null) return;
-    const question = variations[selectedIdx];
-    setWorkshopState("loading");
-    setSelectedIdx(null);
-    setCardImages({});
-
-    try {
-      const res = await fetch("/api/questions/workshop/edit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, instruction }),
-      });
-      const data: WorkshopResponse = await res.json();
-
-      if (data.type === "questions" && data.variations?.length) {
-        setVariations(data.variations);
-        setWorkshopState("viewing_cards");
-      } else {
-        setConversationText(data.text || "No response from AI.");
-        setWorkshopState("idle");
-      }
-    } catch {
-      setConversationText("Something went wrong. Try again.");
-      setWorkshopState("idle");
-    }
-  };
-
-  const handleSaveToBank = async (autoSubmit: boolean = false) => {
-    if (selectedIdx === null) return;
-    const v = variations[selectedIdx];
-    setSaving(true);
-
-    try {
-      const body: Record<string, unknown> = {
-        category: v.category,
-        questionText: v.questionText,
-        answerFormat: v.answerFormat,
-        useOnNextRound: autoSubmit,
-      };
-      if (v.answerFormat === "multiple_choice") {
-        body.optionA = v.optionA;
-        body.optionB = v.optionB;
-        body.optionC = v.optionC;
-        body.optionD = v.optionD;
-        body.correctOption = v.correctOption;
-      } else if (v.answerFormat === "ordering") {
-        body.orderingItems = v.orderingItems;
-        body.orderingCorrectOrder = v.orderingCorrectOrder;
-        body.orderingDirection = v.orderingDirection;
-        body.orderingItemValues = v.orderingItemValues;
-      } else {
-        body.correctAnswer = v.correctAnswer;
-        if (v.acceptableAnswers?.length) {
-          body.acceptableAnswers = v.acceptableAnswers;
-        }
-      }
-
-      // Include image if selected
-      const img = cardImages[selectedIdx];
-      if (img) {
-        body.imageUrl = img.url;
-        body.imageSource = img.source;
-        body.imageAttribution = img.attribution;
-      }
-
-      const res = await fetch("/api/questions/drafts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-
-      if (!res.ok && autoSubmit) {
-        // Retry without auto-submit so the bank save still succeeds, then warn.
-        const data = await res.json().catch(() => ({}));
-        alert(data.error || "Auto-submit could not be enabled — saving without it.");
-        body.useOnNextRound = false;
-        await fetch("/api/questions/drafts", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        });
-      }
-
-      setSavedFeedback(true);
-      await loadDrafts();
-      setTimeout(() => {
-        setSavedFeedback(false);
-        setWorkshopState("idle");
-        setVariations([]);
-        setSelectedIdx(null);
-      }, 1500);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleStartOver = () => {
-    setWorkshopState("idle");
-    setVariations([]);
-    setSelectedIdx(null);
-    setConversationText(null);
-  };
-
   // ── Bank actions ───────────────────────────────────────────────────────────
 
   const toggleAutoSubmit = async (id: string, current: boolean) => {
@@ -483,86 +240,19 @@ function WorkshopPageInner() {
     setDrafts((prev) => prev.filter((d) => d.id !== id));
     if (editingDraftId === id) {
       setEditingDraftId(null);
-      setDraftVariations([]);
     }
     setDeletingDraftId(null);
   };
 
-  const startDraftEdit = (draft: Draft) => {
-    setEditingDraftId(draft.id);
-    setDraftEditInput("");
-    setDraftVariations([]);
-    setDraftSelectedIdx(null);
-  };
-
-  const handleDraftEditSubmit = async (draftId: string, instruction: string) => {
-    if (!instruction.trim()) return;
-    const draft = drafts.find((d) => d.id === draftId);
-    if (!draft) return;
-
-    setDraftEditLoading(true);
-    setDraftSelectedIdx(null);
-
-    try {
-      const question = draftToVariation(draft);
-      const res = await fetch("/api/questions/workshop/edit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, instruction }),
-      });
-      const data: WorkshopResponse = await res.json();
-
-      if (data.type === "questions" && data.variations?.length) {
-        setDraftVariations(data.variations);
-      }
-    } finally {
-      setDraftEditLoading(false);
-    }
-  };
-
-  const saveDraftVariation = async (draftId: string) => {
-    if (draftSelectedIdx === null) return;
-    const v = draftVariations[draftSelectedIdx];
-    setDraftSaving(true);
-
-    try {
-      const body: Record<string, unknown> = {
-        id: draftId,
-        category: v.category,
-        questionText: v.questionText,
-        answerFormat: v.answerFormat,
-      };
-      if (v.answerFormat === "multiple_choice") {
-        body.optionA = v.optionA;
-        body.optionB = v.optionB;
-        body.optionC = v.optionC;
-        body.optionD = v.optionD;
-        body.correctOption = v.correctOption;
-      } else if (v.answerFormat === "ordering") {
-        body.orderingItems = v.orderingItems;
-        body.orderingCorrectOrder = v.orderingCorrectOrder;
-        body.orderingDirection = v.orderingDirection;
-        body.orderingItemValues = v.orderingItemValues;
-      } else {
-        body.correctAnswer = v.correctAnswer;
-        if (v.acceptableAnswers?.length) {
-          body.acceptableAnswers = v.acceptableAnswers;
-        }
-      }
-
-      await fetch("/api/questions/drafts", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-
-      await loadDrafts();
-      setEditingDraftId(null);
-      setDraftVariations([]);
-      setDraftSelectedIdx(null);
-    } finally {
-      setDraftSaving(false);
-    }
+  const saveEditedDraft = async (draft: Draft, question: WorkshopDraft) => {
+    const res = await fetch("/api/questions/drafts", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...question, id: draft.id, useOnNextRound: draft.useOnNextRound }),
+    });
+    if (!res.ok) throw new Error((await res.json()).error || "Could not save draft.");
+    await loadDrafts();
+    setEditingDraftId(null);
   };
 
   // ── Past question actions ──────────────────────────────────────────────────
@@ -651,43 +341,19 @@ function WorkshopPageInner() {
     }
   };
 
-  const handoffGeneratedToSubmission = async () => {
-    if (selectedIdx === null || !ctxRoundId) return;
-    const v = variations[selectedIdx];
-    setSaving(true);
-    try {
-      const body: Record<string, unknown> = {
-        category: v.category,
-        questionText: v.questionText,
-        answerFormat: v.answerFormat,
-      };
-      if (v.answerFormat === "multiple_choice") {
-        body.optionA = v.optionA;
-        body.optionB = v.optionB;
-        body.optionC = v.optionC;
-        body.optionD = v.optionD;
-        body.correctOption = v.correctOption;
-      } else if (v.answerFormat === "ordering") {
-        body.orderingItems = v.orderingItems;
-        body.orderingCorrectOrder = v.orderingCorrectOrder;
-        body.orderingDirection = v.orderingDirection;
-        body.orderingItemValues = v.orderingItemValues;
-      } else {
-        body.correctAnswer = v.correctAnswer;
-        if (v.acceptableAnswers?.length) {
-          body.acceptableAnswers = v.acceptableAnswers;
-        }
-      }
-      const img = cardImages[selectedIdx];
-      if (img) {
-        body.imageUrl = img.url;
-        body.imageSource = img.source;
-        body.imageAttribution = img.attribution;
-      }
-      await handoffToSubmission(body, ctxRoundId);
-    } finally {
-      setSaving(false);
+  const saveWorkshopQuestion = async (question: WorkshopDraft) => {
+    if (inSubmissionContext && ctxRoundId) {
+      if (!await handoffToSubmission({ ...question }, ctxRoundId)) throw new Error("Could not open the draft in your round.");
+      return;
     }
+    const res = await fetch("/api/questions/drafts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(question),
+    });
+    if (!res.ok) throw new Error((await res.json()).error || "Could not save draft.");
+    await loadDrafts();
+    setSavedFeedback(true);
   };
 
   const getOptionText = (q: PastQuestion["question"], key: string | null): string => {
@@ -731,258 +397,9 @@ function WorkshopPageInner() {
               Question Workshop
             </h1>
           </div>
-          <p className="text-sm text-[#a0a0b8] mb-4">
-            Tell the AI what kind of question you want and pick from 3 creative
-            variations
-          </p>
-
-          {/* IDLE state */}
-          {workshopState === "idle" && (
-            <div className="space-y-4">
-              {conversationText && (
-                <div className="card p-4 text-sm text-[#e8e8e8]">
-                  <p className="whitespace-pre-wrap">{conversationText}</p>
-                </div>
-              )}
-
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") handlePrompt(input);
-                  }}
-                  className="input-field flex-1"
-                  placeholder={conversationText ? "Give more direction..." : "What kind of question do you want?"}
-                />
-                <button
-                  onClick={() => handlePrompt(input)}
-                  disabled={!input.trim()}
-                  className="btn-primary"
-                >
-                  Go
-                </button>
-              </div>
-
-              {!conversationText && (
-                <div className="flex flex-wrap gap-2">
-                  {SUGGESTION_CHIPS.map((chip) => (
-                    <button
-                      key={chip}
-                      onClick={() => handlePrompt(chip)}
-                      className="text-xs px-3 py-1.5 rounded-full bg-[#1e3a5f] text-[#a0a0b8] hover:text-white hover:bg-[#254a73] transition-all"
-                    >
-                      {chip}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* LOADING state */}
-          {workshopState === "loading" && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {[0, 1, 2].map((i) => (
-                <div
-                  key={i}
-                  className="rounded-xl border border-[#1e3a5f] bg-[#16162a] p-3 animate-pulse"
-                >
-                  <div className="h-3 w-16 bg-[#1e3a5f] rounded mb-3" />
-                  <div className="h-4 w-3/4 bg-[#1e3a5f] rounded mb-2" />
-                  <div className="h-4 w-1/2 bg-[#1e3a5f] rounded mb-4" />
-                  <div className="space-y-2">
-                    <div className="h-7 bg-[#0f0f23] rounded" />
-                    <div className="h-7 bg-[#0f0f23] rounded" />
-                    <div className="h-7 bg-[#0f0f23] rounded" />
-                    <div className="h-7 bg-[#0f0f23] rounded" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* VIEWING_CARDS state */}
-          {workshopState === "viewing_cards" && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {variations.map((v, i) => (
-                  <QuestionPreviewCard
-                    key={i}
-                    category={v.category}
-                    questionText={v.questionText}
-                    answerFormat={v.answerFormat}
-                    optionA={v.optionA}
-                    optionB={v.optionB}
-                    optionC={v.optionC}
-                    optionD={v.optionD}
-                    correctOption={v.correctOption}
-                    correctAnswer={v.correctAnswer}
-                    orderingItems={v.orderingItems}
-                    orderingDirection={v.orderingDirection}
-                    orderingItemValues={v.orderingItemValues}
-                    difficulty={v.difficulty}
-                    hook={v.hook}
-                    compact
-                    onSelect={() => handleSelectCard(i)}
-                    imageUrl={cardImages[i]?.url}
-                    imageSearchTerm={v.imageSearchTerm}
-                    onImageClick={() => handleOpenImageModal(i)}
-                  />
-                ))}
-              </div>
-              <div className="flex gap-2 justify-center">
-                <button
-                  onClick={() => handlePrompt(lastPrompt)}
-                  className="text-sm px-3 py-1.5 rounded-full bg-[#1e3a5f] text-[#a0a0b8] hover:text-white hover:bg-[#254a73] transition-all flex items-center gap-1.5"
-                  title="Regenerate"
-                >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
-                  New set
-                </button>
-                <button
-                  onClick={handleStartOver}
-                  className="text-sm px-3 py-1.5 rounded-full text-[#666680] hover:text-[#a0a0b8] transition-all"
-                >
-                  Start Over
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* SELECTED state */}
-          {workshopState === "selected" && selectedIdx !== null && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {variations.map((v, i) => (
-                  <div
-                    key={i}
-                    className={`transition-opacity ${
-                      i !== selectedIdx ? "opacity-40" : ""
-                    }`}
-                  >
-                    <QuestionPreviewCard
-                      category={v.category}
-                      questionText={v.questionText}
-                      answerFormat={v.answerFormat}
-                      optionA={v.optionA}
-                      optionB={v.optionB}
-                      optionC={v.optionC}
-                      optionD={v.optionD}
-                      correctOption={v.correctOption}
-                      correctAnswer={v.correctAnswer}
-                      orderingItems={v.orderingItems}
-                      orderingDirection={v.orderingDirection}
-                      difficulty={v.difficulty}
-                      hook={v.hook}
-                      selected={i === selectedIdx}
-                      compact
-                      onSelect={() => handleSelectCard(i)}
-                      imageUrl={cardImages[i]?.url}
-                      imageSearchTerm={v.imageSearchTerm}
-                      onImageClick={() => handleOpenImageModal(i)}
-                    />
-                  </div>
-                ))}
-              </div>
-
-              {savedFeedback ? (
-                <div className="text-center text-emerald-400 font-semibold py-3">
-                  Saved to Bank!
-                </div>
-              ) : (
-                <div className="flex gap-2 justify-center">
-                  <button
-                    onClick={() => handlePrompt(lastPrompt)}
-                    className="text-sm px-3 py-1.5 rounded-full bg-[#1e3a5f] text-[#a0a0b8] hover:text-white hover:bg-[#254a73] transition-all flex items-center gap-1.5"
-                    title="Regenerate all"
-                  >
-                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
-                    New set
-                  </button>
-                  {inSubmissionContext ? (
-                    <button
-                      onClick={handoffGeneratedToSubmission}
-                      disabled={saving}
-                      className="btn-primary text-sm"
-                    >
-                      {saving ? "Loading..." : "Use in this round"}
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => handleSaveToBank(false)}
-                      disabled={saving}
-                      className="btn-primary text-sm"
-                    >
-                      {saving ? "Saving..." : "Add to Bank"}
-                    </button>
-                  )}
-                  <button
-                    onClick={handleEditFurther}
-                    className="btn-secondary text-sm"
-                  >
-                    Edit Further
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* EDITING state */}
-          {workshopState === "editing" && selectedIdx !== null && (
-            <div className="space-y-4">
-              <div className="max-w-md mx-auto">
-                <QuestionPreviewCard
-                  {...variations[selectedIdx]}
-                  selected
-                  compact
-                  imageUrl={cardImages[selectedIdx]?.url}
-                  onImageClick={() => handleOpenImageModal(selectedIdx)}
-                />
-              </div>
-
-              <div className="flex flex-wrap gap-2 justify-center">
-                {EDIT_CHIPS.map((chip) => (
-                  <button
-                    key={chip}
-                    onClick={() => handleEditSubmit(chip)}
-                    className="text-xs px-3 py-1.5 rounded-full bg-[#1e3a5f] text-[#a0a0b8] hover:text-white hover:bg-[#254a73] transition-all"
-                  >
-                    {chip}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={editInput}
-                  onChange={(e) => setEditInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && editInput.trim())
-                      handleEditSubmit(editInput);
-                  }}
-                  className="input-field flex-1"
-                  placeholder="Or type a custom request..."
-                />
-                <button
-                  onClick={() => handleEditSubmit(editInput)}
-                  disabled={!editInput.trim()}
-                  className="btn-primary"
-                >
-                  Go
-                </button>
-              </div>
-
-              <button
-                onClick={() => setWorkshopState("selected")}
-                className="text-sm text-[#a0a0b8] hover:text-white w-full text-center"
-              >
-                Back to selection
-              </button>
-            </div>
-          )}
+          <WorkshopEditor actionLabel={inSubmissionContext ? "Use in this round" : "Add to Bank"}
+            onUse={saveWorkshopQuestion} />
+          {savedFeedback && <p className="mt-2 text-sm text-emerald-400" role="status">Question added to your bank.</p>}
         </section>
 
         {/* ── Question Bank ── */}
@@ -1085,7 +502,7 @@ function WorkshopPageInner() {
                         onClick={() =>
                           isEditing
                             ? setEditingDraftId(null)
-                            : startDraftEdit(draft)
+                            : setEditingDraftId(draft.id)
                         }
                         className="text-xs px-2 py-1 rounded bg-[#1e3a5f] text-[#a0a0b8] hover:text-white"
                       >
@@ -1100,113 +517,10 @@ function WorkshopPageInner() {
                       </button>
                     </div>
 
-                    {/* Edit panel */}
                     {isEditing && (
-                      <div className="card p-4 space-y-3">
-                        {/* Quick action chips */}
-                        <div className="flex flex-wrap gap-2">
-                          {EDIT_CHIPS.map((chip) => (
-                            <button
-                              key={chip}
-                              onClick={() => {
-                                setDraftEditInput(chip);
-                                handleDraftEditSubmit(draft.id, chip);
-                              }}
-                              disabled={draftEditLoading}
-                              className="text-xs px-3 py-1.5 rounded-full bg-[#1e3a5f] text-[#a0a0b8] hover:text-white hover:bg-[#254a73] transition-all disabled:opacity-50"
-                            >
-                              {chip}
-                            </button>
-                          ))}
-                        </div>
-
-                        {/* Custom edit input */}
-                        <div className="flex gap-2">
-                          <input
-                            type="text"
-                            value={draftEditInput}
-                            onChange={(e) => setDraftEditInput(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (
-                                e.key === "Enter" &&
-                                draftEditInput.trim() &&
-                                !draftEditLoading
-                              )
-                                handleDraftEditSubmit(draft.id, draftEditInput);
-                            }}
-                            className="input-field flex-1 text-sm"
-                            placeholder="Or type a custom request..."
-                          />
-                          <button
-                            onClick={() =>
-                              handleDraftEditSubmit(draft.id, draftEditInput)
-                            }
-                            disabled={
-                              draftEditLoading || !draftEditInput.trim()
-                            }
-                            className="btn-primary text-sm"
-                          >
-                            {draftEditLoading ? "..." : "Go"}
-                          </button>
-                        </div>
-
-                        {/* AI edit results */}
-                        {draftEditLoading && (
-                          <div className="text-sm text-[#666680] animate-pulse text-center py-4">
-                            Generating variations...
-                          </div>
-                        )}
-
-                        {draftVariations.length > 0 && (
-                          <div className="space-y-3">
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                              {draftVariations.map((v, i) => (
-                                <div
-                                  key={i}
-                                  className={`transition-opacity ${
-                                    draftSelectedIdx !== null &&
-                                    i !== draftSelectedIdx
-                                      ? "opacity-40"
-                                      : ""
-                                  }`}
-                                >
-                                  <QuestionPreviewCard
-                                    category={v.category}
-                                    questionText={v.questionText}
-                                    answerFormat={v.answerFormat}
-                                    optionA={v.optionA}
-                                    optionB={v.optionB}
-                                    optionC={v.optionC}
-                                    optionD={v.optionD}
-                                    correctOption={v.correctOption}
-                                    correctAnswer={v.correctAnswer}
-                                    orderingItems={v.orderingItems}
-                                    orderingDirection={v.orderingDirection}
-                                    difficulty={v.difficulty}
-                                    hook={v.hook}
-                                    selected={draftSelectedIdx === i}
-                                    compact
-                                    onSelect={() => setDraftSelectedIdx(i)}
-                                  />
-                                </div>
-                              ))}
-                            </div>
-
-                            {draftSelectedIdx !== null && (
-                              <button
-                                onClick={() =>
-                                  saveDraftVariation(draft.id)
-                                }
-                                disabled={draftSaving}
-                                className="btn-primary w-full text-sm"
-                              >
-                                {draftSaving
-                                  ? "Saving..."
-                                  : "Replace Draft with Selection"}
-                              </button>
-                            )}
-                          </div>
-                        )}
+                      <div className="card p-4">
+                        <WorkshopEditor initialDraft={draftToVariation(draft)} actionLabel="Save draft"
+                          onUse={question => saveEditedDraft(draft, question)} />
                       </div>
                     )}
                   </div>
@@ -1381,12 +695,6 @@ function WorkshopPageInner() {
         </section>
       </div>
 
-      <ImageSearchModal
-        isOpen={imageModalOpen}
-        onClose={() => { setImageModalOpen(false); setImageModalIdx(null); }}
-        onSelect={(img) => handleImageSelected({ url: img.url, source: img.source, attribution: img.attribution })}
-        initialQuery={imageModalQuery}
-      />
     </div>
   );
 }
