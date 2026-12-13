@@ -135,7 +135,7 @@ export default function GuideControl(props: GuideControlProps) {
     if (canStartNextGame && onStartNextGame) {
       return (
         <div className="card p-5 mb-6 text-center">
-          <p className="text-lg font-bold text-[#e94560] mb-2">
+          <p className="text-lg font-bold text-[#f2a33a] mb-2">
             Game Complete
           </p>
           <button
@@ -152,7 +152,7 @@ export default function GuideControl(props: GuideControlProps) {
     if (gameStatus === "active" || gameStatus === "in_progress") {
       return (
         <div className="card p-5 mb-6 text-center">
-          <p className="text-lg font-bold text-[#e94560] mb-2">
+          <p className="text-lg font-bold text-[#f2a33a] mb-2">
             Game is in progress
           </p>
           {gameId && (
@@ -170,7 +170,7 @@ export default function GuideControl(props: GuideControlProps) {
     if (gameStatus === "completed" && leagueId) {
       return (
         <div className="card p-5 mb-6 text-center">
-          <p className="text-lg font-bold text-[#fbbf24] mb-2">
+          <p className="text-lg font-bold text-[#ffd27f] mb-2">
             Season Complete
           </p>
           <Link
@@ -304,7 +304,7 @@ export default function GuideControl(props: GuideControlProps) {
             <p className="text-sm text-amber-400 font-medium">
               ⚠️ Editing completed round
             </p>
-            <p className="text-xs text-[#a0a0b8] mt-1">
+            <p className="text-xs text-[#b9b1d3] mt-1">
               Changes will recalculate scores and may affect standings.
             </p>
           </div>
@@ -418,7 +418,7 @@ export default function GuideControl(props: GuideControlProps) {
         <p className="text-lg font-bold text-red-400 mb-2">
           Round Cancelled
         </p>
-        <p className="text-[#a0a0b8] text-sm mb-3">
+        <p className="text-[#b9b1d3] text-sm mb-3">
           This round was cancelled due to a player skip.
         </p>
         <button
@@ -464,10 +464,10 @@ export default function GuideControl(props: GuideControlProps) {
           <ReviewProposalBanner question={round.question} onDecided={onRefresh} />
         )}
         <div className="card p-5 mb-6 text-center">
-          <p className="text-lg font-bold text-[#e94560] mb-2">
+          <p className="text-lg font-bold text-[#f2a33a] mb-2">
             You&apos;re Up!
           </p>
-          <p className="text-[#a0a0b8]">
+          <p className="text-[#b9b1d3]">
             You submitted the question for this round. Waiting for other players to bet and answer...
           </p>
           {showAutoSkipTimer && (
@@ -494,7 +494,7 @@ export default function GuideControl(props: GuideControlProps) {
       return (
         <div className="card p-5 mb-6 text-center border-amber-500/30 bg-amber-500/5">
           <p className="text-lg font-bold text-amber-400 mb-1">Answer Banked</p>
-          <p className="text-[#a0a0b8] text-sm">{bonusLine}</p>
+          <p className="text-[#b9b1d3] text-sm">{bonusLine}</p>
           {showAutoSkipTimer && (
             <div className="flex justify-center mt-2">
               {inactivityTimer}
@@ -517,7 +517,7 @@ export default function GuideControl(props: GuideControlProps) {
         return (
           <div className="card p-5 mb-6 text-center border-amber-500/30 bg-amber-500/5">
             <p className="text-lg font-bold text-amber-400 mb-1">Busted but Not Out</p>
-            <p className="text-[#a0a0b8] text-sm mb-4">
+            <p className="text-[#b9b1d3] text-sm mb-4">
               You&apos;re out of points for this game. {bonusLine}
             </p>
             <button
@@ -533,7 +533,7 @@ export default function GuideControl(props: GuideControlProps) {
         <div className="mb-6">
           <div className="card p-3 mb-3 text-center border-amber-500/30 bg-amber-500/5">
             <p className="text-sm font-bold text-amber-400">Busted but Not Out</p>
-            <p className="text-xs text-[#a0a0b8] mt-0.5">{bonusLine}</p>
+            <p className="text-xs text-[#b9b1d3] mt-0.5">{bonusLine}</p>
           </div>
           <AnswerInterface
             roundId={round.id}
@@ -558,7 +558,7 @@ export default function GuideControl(props: GuideControlProps) {
     return (
       <div className="card p-5 mb-6 text-center border-amber-500/30 bg-amber-500/5">
         <p className="text-lg font-bold text-amber-400 mb-1">Busted but Not Out</p>
-        <p className="text-[#a0a0b8] text-sm">
+        <p className="text-[#b9b1d3] text-sm">
           You&apos;re out of points for this game. {bonusLine} Waiting on{" "}
           <span className="text-white font-medium">{atBatPlayerName || "the next player"}</span>{" "}
           to submit a question.
@@ -629,13 +629,13 @@ export default function GuideControl(props: GuideControlProps) {
   if (!isGraded && !isAtBat && hasAnswered) {
     return (
       <div className="card p-5 mb-6 text-center">
-        <p className="text-lg font-bold text-[#e94560] mb-2">
+        <p className="text-lg font-bold text-[#f2a33a] mb-2">
           Answer Submitted!
         </p>
-        <p className="text-[#a0a0b8]">
+        <p className="text-[#b9b1d3]">
           Waiting for all players and round close...
         </p>
-        <p className="text-sm text-[#666680] mt-2">
+        <p className="text-sm text-[#8a82a8] mt-2">
           Your bet: {myAnswer?.betAmount} points
         </p>
         {showAutoSkipTimer && (
@@ -651,8 +651,8 @@ export default function GuideControl(props: GuideControlProps) {
   if (round.question && round.status === "category_revealed" && !isAtBat) {
     return (
       <div className="card p-4 mb-6 text-center">
-        <p className="text-xs text-[#a0a0b8] uppercase tracking-wider">Category</p>
-        <p className="text-xl font-bold text-[#fbbf24] mt-1">
+        <p className="text-xs text-[#b9b1d3] uppercase tracking-wider">Category</p>
+        <p className="text-xl font-bold text-[#ffd27f] mt-1">
           {round.question.category}
         </p>
       </div>
@@ -664,15 +664,15 @@ export default function GuideControl(props: GuideControlProps) {
     const isFirstRound = roundNumber === 1;
     return (
       <div className="card p-5 mb-6 text-center">
-        <p className="text-lg font-bold text-[#e94560] mb-2">
+        <p className="text-lg font-bold text-[#f2a33a] mb-2">
           {isFirstRound
             ? `Welcome to Game ${gameNumber ?? ""}!`
             : `Round ${roundNumber ?? round.number}`}
         </p>
-        <p className="text-[#a0a0b8]">
+        <p className="text-[#b9b1d3]">
           Waiting for <span className="text-white font-medium">{atBatPlayerName || "the next player"}</span> to submit a question...
         </p>
-        <p className="text-xs text-[#666680] mt-2">
+        <p className="text-xs text-[#8a82a8] mt-2">
           You&apos;ll be able to bet and answer once the question is in.
         </p>
         {showAutoSkipTimer && (
@@ -697,10 +697,10 @@ export default function GuideControl(props: GuideControlProps) {
   if (round.status === "question_submitted" && !isAtBat && !round.question) {
     return (
       <div className="card p-5 mb-6 text-center">
-        <p className="text-lg font-bold text-[#e94560] mb-2">
+        <p className="text-lg font-bold text-[#f2a33a] mb-2">
           Question Submitted
         </p>
-        <p className="text-[#a0a0b8]">
+        <p className="text-[#b9b1d3]">
           A question has been submitted. Waiting for category reveal...
         </p>
       </div>

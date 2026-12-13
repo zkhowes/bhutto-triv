@@ -34,13 +34,13 @@ export default function InfoTooltip({ text }: InfoTooltipProps) {
         onMouseLeave={() => setShowTooltip(false)}
         onClick={toggle}
       >
-        <span className="w-5 h-5 rounded-full bg-[#1e3a5f] text-[#a0a0b8] text-xs font-bold flex items-center justify-center cursor-help">
+        <span className="w-5 h-5 rounded-full bg-[#3a3163] text-[#b9b1d3] text-xs font-bold flex items-center justify-center cursor-help">
           i
         </span>
       </span>
       {showTooltip && (
         <span
-          className="fixed px-3 py-2 bg-[#0f0f23] border border-[#1e3a5f] rounded-lg text-xs text-[#a0a0b8] shadow-lg pointer-events-none max-w-[280px] text-center leading-relaxed"
+          className="fixed px-3 py-2 bg-[#17132e] border border-[#3a3163] rounded-lg text-xs text-[#b9b1d3] shadow-lg pointer-events-none max-w-[280px] text-center leading-relaxed"
           style={{
             top: `${position.top}px`,
             left: `${position.left}px`,

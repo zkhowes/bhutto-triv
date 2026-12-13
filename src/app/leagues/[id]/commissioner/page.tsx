@@ -395,7 +395,7 @@ export default function CommissionerPage() {
       <div className="min-h-screen">
         <NavBar />
         <div className="flex items-center justify-center py-20">
-          <div className="animate-pulse text-[#e94560]">Loading...</div>
+          <div className="animate-pulse text-[#f2a33a]">Loading...</div>
         </div>
       </div>
     );
@@ -425,14 +425,14 @@ export default function CommissionerPage() {
         <div className="mb-6">
           <Link
             href={`/leagues/${leagueId}`}
-            className="text-sm text-[#a0a0b8] hover:text-white"
+            className="text-sm text-[#b9b1d3] hover:text-white"
           >
             &larr; Back to League
           </Link>
-          <h1 className="text-2xl font-bold text-[#fbbf24] mt-2">
+          <h1 className="text-2xl font-bold text-[#ffd27f] mt-2">
             Commissioner Tools
           </h1>
-          <p className="text-sm text-[#a0a0b8]">{league.name}</p>
+          <p className="text-sm text-[#b9b1d3]">{league.name}</p>
         </div>
 
         {/* Tabs */}
@@ -443,8 +443,8 @@ export default function CommissionerPage() {
               onClick={() => setTab(t)}
               className={`px-4 py-2 rounded-lg text-sm font-medium capitalize ${
                 tab === t
-                  ? "bg-[#e94560] text-white"
-                  : "bg-[#1e3a5f] text-[#a0a0b8]"
+                  ? "bg-[#f2a33a] text-[#1b1530]"
+                  : "bg-[#3a3163] text-[#b9b1d3]"
               }`}
             >
               {t === "game" ? "Game Controls" : t}
@@ -459,7 +459,7 @@ export default function CommissionerPage() {
             <div className="card p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs text-[#a0a0b8] uppercase tracking-wider">
+                  <p className="text-xs text-[#b9b1d3] uppercase tracking-wider">
                     Invite Code
                   </p>
                   <p className="text-lg font-mono font-bold text-white mt-0.5">
@@ -485,7 +485,7 @@ export default function CommissionerPage() {
                   Add Test Players
                 </h2>
                 <div className="flex items-center gap-3">
-                  <label className="text-sm text-[#a0a0b8]">Count:</label>
+                  <label className="text-sm text-[#b9b1d3]">Count:</label>
                   <input
                     type="number"
                     min={1}
@@ -506,7 +506,7 @@ export default function CommissionerPage() {
             )}
 
             <div className="card p-5">
-              <h2 className="text-sm font-semibold text-[#a0a0b8] uppercase tracking-wider mb-3">
+              <h2 className="text-sm font-semibold text-[#b9b1d3] uppercase tracking-wider mb-3">
                 Current Roster
               </h2>
               <div className="space-y-2">
@@ -515,7 +515,7 @@ export default function CommissionerPage() {
                   return (
                     <div
                       key={p.id}
-                      className="flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-[#0f0f23]/50"
+                      className="flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-[#17132e]/50"
                     >
                       <Avatar
                         src={p.user.avatarUrl || p.user.image}
@@ -559,10 +559,10 @@ export default function CommissionerPage() {
 
             {league.pausedPlayers.length > 0 && (
               <div className="card p-5">
-                <h2 className="text-sm font-semibold text-[#a0a0b8] uppercase tracking-wider mb-3">
+                <h2 className="text-sm font-semibold text-[#b9b1d3] uppercase tracking-wider mb-3">
                   Paused Players
                 </h2>
-                <p className="text-xs text-[#666680] mb-3">
+                <p className="text-xs text-[#8a82a8] mb-3">
                   Paused players keep all history and stats but are excluded from new games.
                 </p>
                 <div className="space-y-2">
@@ -571,14 +571,14 @@ export default function CommissionerPage() {
                     return (
                       <div
                         key={p.id}
-                        className="flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-[#0f0f23]/50"
+                        className="flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-[#17132e]/50"
                       >
                         <Avatar
                           src={p.user.avatarUrl || p.user.image}
                           name={name}
                           size="sm"
                         />
-                        <span className="flex-1 text-[#a0a0b8] text-sm">
+                        <span className="flex-1 text-[#b9b1d3] text-sm">
                           {name}
                           <span className="ml-1.5 text-xs text-amber-400">(paused)</span>
                         </span>
@@ -604,7 +604,7 @@ export default function CommissionerPage() {
             )}
 
             <div className="card p-5">
-              <h2 className="text-sm font-semibold text-[#a0a0b8] uppercase tracking-wider mb-3">
+              <h2 className="text-sm font-semibold text-[#b9b1d3] uppercase tracking-wider mb-3">
                 Transfer Commissioner
               </h2>
               <div className="flex gap-2">
@@ -639,7 +639,7 @@ export default function CommissionerPage() {
           <div className="space-y-4">
             {activeRound ? (
               <div className="card p-5">
-                <h2 className="text-sm font-semibold text-[#a0a0b8] uppercase tracking-wider mb-3">
+                <h2 className="text-sm font-semibold text-[#b9b1d3] uppercase tracking-wider mb-3">
                   Active Round Controls
                 </h2>
                 {actionConfirmation && (
@@ -712,17 +712,17 @@ export default function CommissionerPage() {
                 </div>
               </div>
             ) : (
-              <div className="card p-5 text-center text-[#666680]">
+              <div className="card p-5 text-center text-[#8a82a8]">
                 {canStartNextGame ? (
                   <div>
                     <p className="mb-3">All rounds complete — ready for the next game.</p>
                     <div className="mb-4 text-left">
-                      <p className="text-xs font-semibold text-[#a0a0b8] uppercase tracking-wider mb-2">
+                      <p className="text-xs font-semibold text-[#b9b1d3] uppercase tracking-wider mb-2">
                         Active Players ({league.players.length})
                       </p>
                       <div className="flex flex-wrap gap-2">
                         {league.players.map((p) => (
-                          <div key={p.id} className="flex items-center gap-1.5 bg-[#0d1b2a] rounded-full px-2.5 py-1">
+                          <div key={p.id} className="flex items-center gap-1.5 bg-[#120f26] rounded-full px-2.5 py-1">
                             <Avatar src={p.user.avatarUrl || p.user.image} name={p.fakeNickname || p.user.nickname} size="sm" />
                             <span className="text-xs text-white">{p.fakeNickname || p.user.nickname || p.user.name}</span>
                           </div>
@@ -742,10 +742,10 @@ export default function CommissionerPage() {
             {/* All Rounds - Edit Grades */}
             {currentGame && currentGame.rounds.length > 0 && (
               <div className="card p-5">
-                <h2 className="text-sm font-semibold text-[#a0a0b8] uppercase tracking-wider mb-3">
+                <h2 className="text-sm font-semibold text-[#b9b1d3] uppercase tracking-wider mb-3">
                   All Rounds (Edit Grades)
                 </h2>
-                <p className="text-xs text-[#666680] mb-3">
+                <p className="text-xs text-[#8a82a8] mb-3">
                   Click any round to view details and edit grades if needed.
                 </p>
                 <div className="space-y-2">
@@ -758,7 +758,7 @@ export default function CommissionerPage() {
                           ? "text-emerald-400"
                           : round.status === "category_revealed"
                               ? "text-blue-400"
-                              : "text-[#a0a0b8]";
+                              : "text-[#b9b1d3]";
                       const atBatPlayer = league.players.find(
                         (p) => p.id === round.atBatPlayerId
                       );
@@ -769,7 +769,7 @@ export default function CommissionerPage() {
                       return (
                         <div
                           key={round.id}
-                          className="flex items-center justify-between py-2 px-3 rounded-lg hover:bg-[#0f0f23]/50"
+                          className="flex items-center justify-between py-2 px-3 rounded-lg hover:bg-[#17132e]/50"
                         >
                           <div className="flex-1">
                             <span className="text-white text-sm font-medium">
@@ -779,14 +779,14 @@ export default function CommissionerPage() {
                               {round.status.replace(/_/g, " ")}
                             </span>
                             {round.atBatPlayerId && (
-                              <span className="ml-2 text-xs text-[#666680]">
+                              <span className="ml-2 text-xs text-[#8a82a8]">
                                 @ {atBatName}
                               </span>
                             )}
                           </div>
                           <Link
                             href={`/rounds/${round.id}`}
-                            className="text-xs text-[#e94560] hover:text-[#ff6b6b]"
+                            className="text-xs text-[#f2a33a] hover:text-[#ff6b6b]"
                           >
                             {round.status === "graded" ? "Edit Grades" : "View"}
                           </Link>
@@ -803,7 +803,7 @@ export default function CommissionerPage() {
         {tab === "season" && (
           <div className="space-y-4">
             <div className="card p-5">
-              <h2 className="text-sm font-semibold text-[#a0a0b8] uppercase tracking-wider mb-3">
+              <h2 className="text-sm font-semibold text-[#b9b1d3] uppercase tracking-wider mb-3">
                 Season Management
               </h2>
               {hasActiveSeason ? (
@@ -811,17 +811,17 @@ export default function CommissionerPage() {
                   <p className="text-white mb-1">
                     Season {currentSeason.number} is active
                   </p>
-                  <p className="text-sm text-[#a0a0b8] mb-4">
+                  <p className="text-sm text-[#b9b1d3] mb-4">
                     Game {currentGame?.number ?? 0} of {league.gamesPerSeason}{latestGameComplete ? " complete" : " in progress"}
                   </p>
                   {canStartNextGame && (
                     <div className="mb-4">
-                      <p className="text-xs font-semibold text-[#a0a0b8] uppercase tracking-wider mb-2">
+                      <p className="text-xs font-semibold text-[#b9b1d3] uppercase tracking-wider mb-2">
                         Active Players ({league.players.length})
                       </p>
                       <div className="flex flex-wrap gap-2">
                         {league.players.map((p) => (
-                          <div key={p.id} className="flex items-center gap-1.5 bg-[#0d1b2a] rounded-full px-2.5 py-1">
+                          <div key={p.id} className="flex items-center gap-1.5 bg-[#120f26] rounded-full px-2.5 py-1">
                             <Avatar src={p.user.avatarUrl || p.user.image} name={p.fakeNickname || p.user.nickname} size="sm" />
                             <span className="text-xs text-white">{p.fakeNickname || p.user.nickname || p.user.name}</span>
                           </div>
@@ -862,7 +862,7 @@ export default function CommissionerPage() {
                   <p className="text-sm text-amber-400 mb-1">
                     {completedSeasonGameCount} of {league.gamesPerSeason} games played — season was auto-completed before all games finished.
                   </p>
-                  <p className="text-xs text-[#666680] mb-4">
+                  <p className="text-xs text-[#8a82a8] mb-4">
                     This usually happens when <strong>Games per Season</strong> was set to {completedSeasonGameCount} at the time. You can resume the season and play the remaining games.
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -882,14 +882,14 @@ export default function CommissionerPage() {
                 </div>
               ) : (
                 <div>
-                  <p className="text-[#a0a0b8] mb-3">No active season</p>
+                  <p className="text-[#b9b1d3] mb-3">No active season</p>
                   <div className="mb-4 text-left">
-                    <p className="text-xs font-semibold text-[#a0a0b8] uppercase tracking-wider mb-2">
+                    <p className="text-xs font-semibold text-[#b9b1d3] uppercase tracking-wider mb-2">
                       Active Players ({league.players.length})
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {league.players.map((p) => (
-                        <div key={p.id} className="flex items-center gap-1.5 bg-[#0d1b2a] rounded-full px-2.5 py-1">
+                        <div key={p.id} className="flex items-center gap-1.5 bg-[#120f26] rounded-full px-2.5 py-1">
                           <Avatar src={p.user.avatarUrl || p.user.image} name={p.fakeNickname || p.user.nickname} size="sm" />
                           <span className="text-xs text-white">{p.fakeNickname || p.user.nickname || p.user.name}</span>
                         </div>
@@ -912,7 +912,7 @@ export default function CommissionerPage() {
         {tab === "settings" && (
           <div className="space-y-4">
           <div className="card p-5">
-            <h2 className="text-sm font-semibold text-[#a0a0b8] uppercase tracking-wider mb-3">
+            <h2 className="text-sm font-semibold text-[#b9b1d3] uppercase tracking-wider mb-3">
               League Settings
             </h2>
             {hasActiveSeason && (
@@ -921,15 +921,15 @@ export default function CommissionerPage() {
               </p>
             )}
             {savingSetting && (
-              <p className="text-[#4fc3f7] text-xs mb-3" role="status">
+              <p className="text-[#7fb2ff] text-xs mb-3" role="status">
                 Saving {savingSetting}…
               </p>
             )}
             <div className="space-y-3 text-sm">
-              <div className="flex justify-between items-center py-2 border-b border-[#1e3a5f]">
+              <div className="flex justify-between items-center py-2 border-b border-[#3a3163]">
                 <div>
-                  <span className="text-[#a0a0b8]">Max Players</span>
-                  <span className="text-xs text-[#666680] block mt-0.5">
+                  <span className="text-[#b9b1d3]">Max Players</span>
+                  <span className="text-xs text-[#8a82a8] block mt-0.5">
                     {league.players.length} of {league.maxPlayers} slots filled
                   </span>
                 </div>
@@ -937,7 +937,7 @@ export default function CommissionerPage() {
                   <button
                     onClick={() => saveMaxPlayers(Math.max(2, league.maxPlayers - 1))}
                     disabled={league.maxPlayers <= league.players.length}
-                    className="w-7 h-7 rounded bg-[#0d1b2a] border border-[#2a4a6f] text-white text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:border-[#4fc3f7]"
+                    className="w-7 h-7 rounded bg-[#120f26] border border-[#4a3f78] text-white text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:border-[#7fb2ff]"
                   >
                     -
                   </button>
@@ -945,22 +945,22 @@ export default function CommissionerPage() {
                   <button
                     onClick={() => saveMaxPlayers(Math.min(10, league.maxPlayers + 1))}
                     disabled={league.maxPlayers >= 10}
-                    className="w-7 h-7 rounded bg-[#0d1b2a] border border-[#2a4a6f] text-white text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:border-[#4fc3f7]"
+                    className="w-7 h-7 rounded bg-[#120f26] border border-[#4a3f78] text-white text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:border-[#7fb2ff]"
                   >
                     +
                   </button>
                 </div>
               </div>
-              <div className="flex justify-between items-center py-2 border-b border-[#1e3a5f]">
+              <div className="flex justify-between items-center py-2 border-b border-[#3a3163]">
                 <div>
-                  <span className="text-[#a0a0b8]">Games per Season</span>
-                  <span className="text-xs text-[#666680] block mt-0.5">1–50 games</span>
+                  <span className="text-[#b9b1d3]">Games per Season</span>
+                  <span className="text-xs text-[#8a82a8] block mt-0.5">1–50 games</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => saveSeasonSetting("gamesPerSeason", league.gamesPerSeason - 1, "Games per Season")}
                     disabled={hasActiveSeason || league.gamesPerSeason <= 1 || savingSetting !== null}
-                    className="w-7 h-7 rounded bg-[#0d1b2a] border border-[#2a4a6f] text-white text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:border-[#4fc3f7]"
+                    className="w-7 h-7 rounded bg-[#120f26] border border-[#4a3f78] text-white text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:border-[#7fb2ff]"
                     aria-label="Decrease games per season"
                   >
                     -
@@ -969,21 +969,21 @@ export default function CommissionerPage() {
                   <button
                     onClick={() => saveSeasonSetting("gamesPerSeason", league.gamesPerSeason + 1, "Games per Season")}
                     disabled={hasActiveSeason || league.gamesPerSeason >= 50 || savingSetting !== null}
-                    className="w-7 h-7 rounded bg-[#0d1b2a] border border-[#2a4a6f] text-white text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:border-[#4fc3f7]"
+                    className="w-7 h-7 rounded bg-[#120f26] border border-[#4a3f78] text-white text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:border-[#7fb2ff]"
                     aria-label="Increase games per season"
                   >
                     +
                   </button>
                 </div>
               </div>
-              <div className="flex justify-between py-2 border-b border-[#1e3a5f]">
-                <span className="text-[#a0a0b8]">Rounds per Game</span>
+              <div className="flex justify-between py-2 border-b border-[#3a3163]">
+                <span className="text-[#b9b1d3]">Rounds per Game</span>
                 <span className="text-white">= number of players</span>
               </div>
-              <div className="flex justify-between items-center gap-4 py-2 border-b border-[#1e3a5f]">
+              <div className="flex justify-between items-center gap-4 py-2 border-b border-[#3a3163]">
                 <div>
-                  <span className="text-[#a0a0b8]">Answer pace target</span>
-                  <span className="text-xs text-[#666680] block mt-0.5">A guide for players. Answers stay open until the round closes.</span>
+                  <span className="text-[#b9b1d3]">Answer pace target</span>
+                  <span className="text-xs text-[#8a82a8] block mt-0.5">A guide for players. Answers stay open until the round closes.</span>
                 </div>
                 <select
                   value={league.answerTimerSeconds}
@@ -993,7 +993,7 @@ export default function CommissionerPage() {
                     "Answer Timer"
                   )}
                   disabled={hasActiveSeason || savingSetting !== null}
-                  className="bg-[#0d1b2a] border border-[#2a4a6f] text-white text-sm rounded px-2 py-1.5 disabled:opacity-40"
+                  className="bg-[#120f26] border border-[#4a3f78] text-white text-sm rounded px-2 py-1.5 disabled:opacity-40"
                   aria-label="Answer timer"
                 >
                   <option value={0}>No timer</option>
@@ -1008,17 +1008,17 @@ export default function CommissionerPage() {
               </div>
 
               {/* Auto-Skip */}
-              <div className="flex justify-between items-center py-3 border-b border-[#1e3a5f]">
+              <div className="flex justify-between items-center py-3 border-b border-[#3a3163]">
                 <div>
-                  <span className="text-[#a0a0b8] block">Auto-Skip</span>
-                  <span className="text-xs text-[#666680] block mt-1">
+                  <span className="text-[#b9b1d3] block">Auto-Skip</span>
+                  <span className="text-xs text-[#8a82a8] block mt-1">
                     Auto-skip question submitters or auto-close answering rounds after 24h of inactivity. Deferred past quiet hours so nobody loses their turn overnight.
                   </span>
                 </div>
                 <button
                   onClick={toggleAutoSkip}
                   className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                    league.autoSkipEnabled ? "bg-[#e94560]" : "bg-[#1e3a5f]"
+                    league.autoSkipEnabled ? "bg-[#f2a33a]" : "bg-[#3a3163]"
                   }`}
                 >
                   <span
@@ -1030,18 +1030,18 @@ export default function CommissionerPage() {
               </div>
 
               {/* Quiet Hours */}
-              <div className="py-3 border-b border-[#1e3a5f]">
+              <div className="py-3 border-b border-[#3a3163]">
                 <div className="flex justify-between items-center">
                   <div>
-                    <span className="text-[#a0a0b8] block">Quiet Hours</span>
-                    <span className="text-xs text-[#666680] block mt-1">
+                    <span className="text-[#b9b1d3] block">Quiet Hours</span>
+                    <span className="text-xs text-[#8a82a8] block mt-1">
                       No SMS in this window. Auto-skip deadlines that land inside quiet hours are pushed to quiet-end + 1h.
                     </span>
                   </div>
                   <button
                     onClick={() => saveQuietHours({ quietHoursEnabled: !league.quietHoursEnabled })}
                     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                      league.quietHoursEnabled ? "bg-[#e94560]" : "bg-[#1e3a5f]"
+                      league.quietHoursEnabled ? "bg-[#f2a33a]" : "bg-[#3a3163]"
                     }`}
                   >
                     <span
@@ -1053,24 +1053,24 @@ export default function CommissionerPage() {
                 </div>
                 {league.quietHoursEnabled && (
                   <div className="flex items-center gap-3 mt-3">
-                    <label className="flex items-center gap-2 text-xs text-[#a0a0b8]">
+                    <label className="flex items-center gap-2 text-xs text-[#b9b1d3]">
                       Start
                       <select
                         value={league.quietHoursStart}
                         onChange={(e) => saveQuietHours({ quietHoursStart: parseInt(e.target.value, 10) })}
-                        className="bg-[#0d1b2a] border border-[#2a4a6f] text-white text-sm rounded px-2 py-1"
+                        className="bg-[#120f26] border border-[#4a3f78] text-white text-sm rounded px-2 py-1"
                       >
                         {Array.from({ length: 24 }, (_, h) => (
                           <option key={h} value={h}>{formatHour(h)}</option>
                         ))}
                       </select>
                     </label>
-                    <label className="flex items-center gap-2 text-xs text-[#a0a0b8]">
+                    <label className="flex items-center gap-2 text-xs text-[#b9b1d3]">
                       End
                       <select
                         value={league.quietHoursEnd}
                         onChange={(e) => saveQuietHours({ quietHoursEnd: parseInt(e.target.value, 10) })}
-                        className="bg-[#0d1b2a] border border-[#2a4a6f] text-white text-sm rounded px-2 py-1"
+                        className="bg-[#120f26] border border-[#4a3f78] text-white text-sm rounded px-2 py-1"
                       >
                         {Array.from({ length: 24 }, (_, h) => (
                           <option key={h} value={h}>{formatHour(h)}</option>
@@ -1083,8 +1083,8 @@ export default function CommissionerPage() {
 
               {/* Notification Mode */}
               <div className="py-3">
-                <span className="text-[#a0a0b8] block mb-1">Notification Mode</span>
-                <span className="text-xs text-[#666680] block mb-3">
+                <span className="text-[#b9b1d3] block mb-1">Notification Mode</span>
+                <span className="text-xs text-[#8a82a8] block mb-3">
                   Controls how players are notified via SMS. In-app notifications always show in the bell.
                 </span>
                 <div className="flex flex-col gap-2">
@@ -1097,8 +1097,8 @@ export default function CommissionerPage() {
                       key={opt.value}
                       className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
                         league.notificationMode === opt.value
-                          ? "border-[#e94560] bg-[#e94560]/10"
-                          : "border-[#1e3a5f] hover:border-[#4fc3f7]/50"
+                          ? "border-[#f2a33a] bg-[#f2a33a]/10"
+                          : "border-[#3a3163] hover:border-[#7fb2ff]/50"
                       }`}
                     >
                       <input
@@ -1107,11 +1107,11 @@ export default function CommissionerPage() {
                         value={opt.value}
                         checked={league.notificationMode === opt.value}
                         onChange={() => saveNotificationMode(opt.value)}
-                        className="mt-0.5 accent-[#e94560]"
+                        className="mt-0.5 accent-[#f2a33a]"
                       />
                       <div>
                         <span className="text-white text-sm font-medium">{opt.label}</span>
-                        <span className="text-xs text-[#a0a0b8] block mt-0.5">{opt.desc}</span>
+                        <span className="text-xs text-[#b9b1d3] block mt-0.5">{opt.desc}</span>
                       </div>
                     </label>
                   ))}
@@ -1128,7 +1128,7 @@ export default function CommissionerPage() {
 
             {shutdownStep === 0 && (
               <div>
-                <p className="text-sm text-[#a0a0b8] mb-3">
+                <p className="text-sm text-[#b9b1d3] mb-3">
                   Permanently shut down this league. This deletes all seasons, games, rounds, questions, answers, and player data. This action cannot be undone.
                 </p>
                 <button
@@ -1145,7 +1145,7 @@ export default function CommissionerPage() {
                 <p className="text-sm text-red-400 font-medium mb-2">
                   Are you sure? This will permanently delete:
                 </p>
-                <ul className="text-sm text-[#a0a0b8] mb-4 space-y-1 ml-4 list-disc">
+                <ul className="text-sm text-[#b9b1d3] mb-4 space-y-1 ml-4 list-disc">
                   <li>All {league.seasons.length} season(s) and their games</li>
                   <li>All rounds, questions, and answers</li>
                   <li>All player stats and history</li>
@@ -1160,7 +1160,7 @@ export default function CommissionerPage() {
                   </button>
                   <button
                     onClick={() => setShutdownStep(0)}
-                    className="px-4 py-2 bg-[#1e3a5f] text-[#a0a0b8] rounded-lg text-sm hover:bg-[#2a4a6f] transition"
+                    className="px-4 py-2 bg-[#3a3163] text-[#b9b1d3] rounded-lg text-sm hover:bg-[#4a3f78] transition"
                   >
                     Cancel
                   </button>
@@ -1173,7 +1173,7 @@ export default function CommissionerPage() {
                 <p className="text-sm text-red-400 font-medium mb-2">
                   Final confirmation: type the league name to confirm deletion.
                 </p>
-                <p className="text-xs text-[#666680] mb-3">
+                <p className="text-xs text-[#8a82a8] mb-3">
                   Type <span className="text-white font-mono">{league.name}</span> below:
                 </p>
                 <input
@@ -1181,7 +1181,7 @@ export default function CommissionerPage() {
                   value={shutdownConfirmName}
                   onChange={(e) => setShutdownConfirmName(e.target.value)}
                   placeholder={league.name}
-                  className="w-full px-3 py-2 bg-[#0f0f23] border border-red-500/30 rounded-lg text-white text-sm focus:outline-none focus:border-red-500 mb-3"
+                  className="w-full px-3 py-2 bg-[#17132e] border border-red-500/30 rounded-lg text-white text-sm focus:outline-none focus:border-red-500 mb-3"
                 />
                 <div className="flex gap-2">
                   <button
@@ -1196,7 +1196,7 @@ export default function CommissionerPage() {
                       setShutdownStep(0);
                       setShutdownConfirmName("");
                     }}
-                    className="px-4 py-2 bg-[#1e3a5f] text-[#a0a0b8] rounded-lg text-sm hover:bg-[#2a4a6f] transition"
+                    className="px-4 py-2 bg-[#3a3163] text-[#b9b1d3] rounded-lg text-sm hover:bg-[#4a3f78] transition"
                   >
                     Cancel
                   </button>
@@ -1210,34 +1210,34 @@ export default function CommissionerPage() {
 
       {resumeModal && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={() => setResumeModal(null)}>
-          <div className="bg-[#0d1b2a] border border-[#2a4a6f] rounded-lg p-6 max-w-md w-full" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-[#120f26] border border-[#4a3f78] rounded-lg p-6 max-w-md w-full" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-lg font-semibold text-white mb-2">Resume Round</h3>
-            <p className="text-sm text-[#a0a0b8] mb-5">
+            <p className="text-sm text-[#b9b1d3] mb-5">
               How should the 24-hour auto-skip clock be set?
             </p>
             <div className="space-y-2 mb-5">
               <button
                 onClick={() => resumeRound("preserve")}
-                className="w-full text-left p-3 rounded-lg border border-[#1e3a5f] hover:border-[#4fc3f7] transition"
+                className="w-full text-left p-3 rounded-lg border border-[#3a3163] hover:border-[#7fb2ff] transition"
               >
                 <div className="text-white text-sm font-medium">Preserve remaining time</div>
-                <div className="text-xs text-[#a0a0b8] mt-0.5">
+                <div className="text-xs text-[#b9b1d3] mt-0.5">
                   ~{Math.max(0, Math.round(resumeModal.remainingMs / (60 * 60 * 1000)))} hours left on the clock at pause.
                 </div>
               </button>
               <button
                 onClick={() => resumeRound("reset")}
-                className="w-full text-left p-3 rounded-lg border border-[#1e3a5f] hover:border-[#4fc3f7] transition"
+                className="w-full text-left p-3 rounded-lg border border-[#3a3163] hover:border-[#7fb2ff] transition"
               >
                 <div className="text-white text-sm font-medium">Reset to 24h</div>
-                <div className="text-xs text-[#a0a0b8] mt-0.5">
+                <div className="text-xs text-[#b9b1d3] mt-0.5">
                   Fresh start — useful if the pause was for a real-world delay (vacation, outage).
                 </div>
               </button>
             </div>
             <button
               onClick={() => setResumeModal(null)}
-              className="text-xs text-[#a0a0b8] hover:text-white"
+              className="text-xs text-[#b9b1d3] hover:text-white"
             >
               Cancel
             </button>

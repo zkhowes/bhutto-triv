@@ -18,7 +18,7 @@ export default function ShareButton({
   entityId,
   title,
   label,
-  className = "text-[#a0a0b8] hover:text-white transition-colors p-2 rounded-lg hover:bg-[#1e3a5f]/50",
+  className = "text-[#b9b1d3] hover:text-white transition-colors p-2 rounded-lg hover:bg-[#3a3163]/50",
 }: ShareButtonProps) {
   const [state, setState] = useState<"idle" | "loading" | "copied" | "error">("idle");
 

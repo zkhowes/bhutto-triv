@@ -27,7 +27,7 @@ export default function HomePage() {
   if (status === "loading") {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-pulse text-[#e94560] text-xl">Loading...</div>
+        <div className="animate-pulse text-[#f2a33a] text-xl">Loading...</div>
       </div>
     );
   }
@@ -38,16 +38,16 @@ export default function HomePage() {
       <div className="flex-1 flex flex-col items-center justify-center px-4 text-center">
         <div className="mb-8 animate-bounce-in">
           <div className="text-6xl sm:text-8xl font-black tracking-tighter">
-            <span className="text-[#e94560]">BHUTTO</span>
+            <span className="text-[#f2a33a]">BHUTTO</span>
             <br />
-            <span className="text-[#fbbf24]">WISDOM</span>
+            <span className="text-[#ffd27f]">WISDOM</span>
           </div>
         </div>
 
-        <p className="text-[#a0a0b8] text-lg sm:text-xl max-w-md mb-2 animate-fade-in">
+        <p className="text-[#b9b1d3] text-lg sm:text-xl max-w-md mb-2 animate-fade-in">
           Competitive daily trivia with a twist.
         </p>
-        <p className="text-[#666680] text-sm sm:text-base max-w-lg mb-10 animate-fade-in">
+        <p className="text-[#8a82a8] text-sm sm:text-base max-w-lg mb-10 animate-fade-in">
           Create questions, bet your points, outsmart your friends.
           League play with seasons, stats, and a Hall of Fame.
         </p>
@@ -55,8 +55,8 @@ export default function HomePage() {
         <div className="flex flex-col gap-3 animate-slide-up">
           {signingIn ? (
             <div className="text-center py-4">
-              <div className="animate-spin w-6 h-6 border-2 border-[#e94560] border-t-transparent rounded-full mx-auto mb-3" />
-              <p className="text-[#a0a0b8] text-sm">
+              <div className="animate-spin w-6 h-6 border-2 border-[#f2a33a] border-t-transparent rounded-full mx-auto mb-3" />
+              <p className="text-[#b9b1d3] text-sm">
                 Connecting to {signingIn === "apple" ? "Apple" : "Google"}...
               </p>
             </div>
@@ -106,13 +106,13 @@ export default function HomePage() {
         <div className="mt-4 animate-slide-up" style={{ animationDelay: "0.1s" }}>
           <a
             href="/demo"
-            className="text-sm text-[#a0a0b8] hover:text-white transition-colors underline underline-offset-4"
+            className="text-sm text-[#b9b1d3] hover:text-white transition-colors underline underline-offset-4"
           >
             Try the demo
           </a>
         </div>
 
-        <div className="mt-4 text-xs text-[#666680]">
+        <div className="mt-4 text-xs text-[#8a82a8]">
           Join or create a league to get started
         </div>
 
@@ -121,7 +121,7 @@ export default function HomePage() {
           <div className="card p-6 text-center animate-slide-up">
             <div className="text-3xl mb-3">&#9918;</div>
             <h3 className="font-bold text-white mb-2">League Play</h3>
-            <p className="text-sm text-[#a0a0b8]">
+            <p className="text-sm text-[#b9b1d3]">
               Seasons, games, and rounds. Climb the leaderboard.
             </p>
           </div>
@@ -131,7 +131,7 @@ export default function HomePage() {
           >
             <div className="text-3xl mb-3">&#127922;</div>
             <h3 className="font-bold text-white mb-2">Bet & Answer</h3>
-            <p className="text-sm text-[#a0a0b8]">
+            <p className="text-sm text-[#b9b1d3]">
               Wager your points on every question. Risk it all.
             </p>
           </div>
@@ -141,18 +141,18 @@ export default function HomePage() {
           >
             <div className="text-3xl mb-3">&#127942;</div>
             <h3 className="font-bold text-white mb-2">Hall of Fame</h3>
-            <p className="text-sm text-[#a0a0b8]">
+            <p className="text-sm text-[#b9b1d3]">
               Season awards, stats, and all-time records.
             </p>
           </div>
         </div>
         {/* Lore Section */}
         <div className="mt-20 max-w-2xl w-full mx-auto text-center px-4 animate-fade-in">
-          <div className="border-t border-[#1e3a5f] mb-10" />
-          <h2 className="text-xl sm:text-2xl font-bold text-[#fbbf24] mb-6">
+          <div className="border-t border-[#3a3163] mb-10" />
+          <h2 className="text-xl sm:text-2xl font-bold text-[#ffd27f] mb-6">
             The Order of Bhutto
           </h2>
-          <p className="text-[#a0a0b8] text-sm sm:text-base leading-relaxed mb-4">
+          <p className="text-[#b9b1d3] text-sm sm:text-base leading-relaxed mb-4">
             In an age before written record, a mythical clan of monks &mdash; the
             Bhuttos &mdash; devoted themselves to knowing all things. They believed
             wisdom was not proven by recitation, but by conviction. To test their
@@ -160,24 +160,24 @@ export default function HomePage() {
             wager something of great value on their answer. Only those willing to
             risk loss could claim true wisdom.
           </p>
-          <p className="text-[#a0a0b8] text-sm sm:text-base leading-relaxed">
+          <p className="text-[#b9b1d3] text-sm sm:text-base leading-relaxed">
             Their tradition lives on. In Bhutto Wisdom, you stake your points on
             every question. The bold are rewarded. The reckless are eliminated.
             Only the wisest survive the season.
           </p>
-          <div className="border-t border-[#1e3a5f] mt-10" />
+          <div className="border-t border-[#3a3163] mt-10" />
         </div>
       </div>
 
       {/* Footer */}
-      <footer className="py-6 text-center text-xs text-[#666680]">
+      <footer className="py-6 text-center text-xs text-[#8a82a8]">
         <div className="mb-2">Bhutto Wisdom &copy; {new Date().getFullYear()}</div>
         <div className="flex items-center justify-center gap-4">
-          <a href="/privacy" className="hover:text-[#a0a0b8] transition-colors">
+          <a href="/privacy" className="hover:text-[#b9b1d3] transition-colors">
             Privacy Policy
           </a>
           <span>&middot;</span>
-          <a href="/terms" className="hover:text-[#a0a0b8] transition-colors">
+          <a href="/terms" className="hover:text-[#b9b1d3] transition-colors">
             Terms &amp; Conditions
           </a>
         </div>

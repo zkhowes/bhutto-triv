@@ -25,7 +25,7 @@ const TIMEZONES = [
 
 export default function ProfilePage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="animate-pulse text-[#e94560]">Loading...</div></div>}>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="animate-pulse text-[#f2a33a]">Loading...</div></div>}>
       <ProfilePageContent />
     </Suspense>
   );
@@ -162,7 +162,7 @@ function ProfilePageContent() {
   if (status === "loading" || !loaded) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-pulse text-[#e94560]">Loading...</div>
+        <div className="animate-pulse text-[#f2a33a]">Loading...</div>
       </div>
     );
   }
@@ -177,7 +177,7 @@ function ProfilePageContent() {
         <h1 className="text-2xl font-bold text-white mb-2">
           {isIncomplete ? "Complete Your Profile" : "Edit Profile"}
         </h1>
-        <p className="text-[#a0a0b8] text-sm mb-4">
+        <p className="text-[#b9b1d3] text-sm mb-4">
           Set up your display name and preferences.
         </p>
 
@@ -209,7 +209,7 @@ function ProfilePageContent() {
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Avatar Section */}
           <div>
-            <label className="block text-sm font-medium text-[#a0a0b8] mb-3">
+            <label className="block text-sm font-medium text-[#b9b1d3] mb-3">
               Avatar
             </label>
             <div className="flex items-center gap-4 mb-3">
@@ -261,7 +261,7 @@ function ProfilePageContent() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#a0a0b8] mb-1.5">
+            <label className="block text-sm font-medium text-[#b9b1d3] mb-1.5">
               Nickname *
             </label>
             <input
@@ -275,7 +275,7 @@ function ProfilePageContent() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#a0a0b8] mb-1.5">
+            <label className="block text-sm font-medium text-[#b9b1d3] mb-1.5">
               Phone Number *{" "}
               {phoneMissing && (
                 <span className="ml-1 text-amber-400">← required</span>
@@ -293,14 +293,14 @@ function ProfilePageContent() {
               placeholder="+1 (555) 123-4567"
               autoFocus={phoneMissing}
             />
-            <p className="mt-1.5 text-xs text-[#666680]">
+            <p className="mt-1.5 text-xs text-[#8a82a8]">
               We only use your phone number for game notifications and do not
               share it with any other entity.
             </p>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#a0a0b8] mb-1.5">
+            <label className="block text-sm font-medium text-[#b9b1d3] mb-1.5">
               Timezone
             </label>
             <select
@@ -318,10 +318,10 @@ function ProfilePageContent() {
 
           {/* Notification Preferences */}
           <div>
-            <label className="block text-sm font-medium text-[#a0a0b8] mb-1.5">
+            <label className="block text-sm font-medium text-[#b9b1d3] mb-1.5">
               Notification Preference
             </label>
-            <p className="text-xs text-[#666680] mb-2">
+            <p className="text-xs text-[#8a82a8] mb-2">
               Override the league notification setting for your account. In-app notifications always appear in the bell.
             </p>
             <div className="space-y-2">
@@ -335,8 +335,8 @@ function ProfilePageContent() {
                   key={opt.value ?? "default"}
                   className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
                     notificationPreference === opt.value
-                      ? "border-[#e94560] bg-[#e94560]/10"
-                      : "border-[#1e3a5f] hover:border-[#4fc3f7]/50"
+                      ? "border-[#f2a33a] bg-[#f2a33a]/10"
+                      : "border-[#3a3163] hover:border-[#7fb2ff]/50"
                   }`}
                 >
                   <input
@@ -344,11 +344,11 @@ function ProfilePageContent() {
                     name="notificationPreference"
                     checked={notificationPreference === opt.value}
                     onChange={() => setNotificationPreference(opt.value)}
-                    className="mt-0.5 accent-[#e94560]"
+                    className="mt-0.5 accent-[#f2a33a]"
                   />
                   <div>
                     <span className="text-white text-sm font-medium">{opt.label}</span>
-                    <span className="text-xs text-[#a0a0b8] block mt-0.5">{opt.desc}</span>
+                    <span className="text-xs text-[#b9b1d3] block mt-0.5">{opt.desc}</span>
                   </div>
                 </label>
               ))}
@@ -357,16 +357,16 @@ function ProfilePageContent() {
 
           {/* Morning Flush Hour */}
           <div>
-            <label className="block text-sm font-medium text-[#a0a0b8] mb-1.5">
+            <label className="block text-sm font-medium text-[#b9b1d3] mb-1.5">
               Morning SMS Time
             </label>
-            <p className="text-xs text-[#666680] mb-2">
+            <p className="text-xs text-[#8a82a8] mb-2">
               When SMS is held during a league&apos;s quiet hours, this is when the queued messages get delivered. &quot;Right at quiet-end&quot; means the moment quiet hours end (default).
             </p>
             <select
               value={preferredSendHour ?? ""}
               onChange={(e) => setPreferredSendHour(e.target.value === "" ? null : parseInt(e.target.value, 10))}
-              className="w-full px-3 py-2 bg-[#0d1b2a] border border-[#1e3a5f] rounded-lg text-white text-sm focus:outline-none focus:border-[#4fc3f7]"
+              className="w-full px-3 py-2 bg-[#120f26] border border-[#3a3163] rounded-lg text-white text-sm focus:outline-none focus:border-[#7fb2ff]"
             >
               <option value="">Right at quiet-end (default)</option>
               {Array.from({ length: 24 }, (_, h) => {
@@ -374,7 +374,7 @@ function ProfilePageContent() {
                 return <option key={h} value={h}>{label}</option>;
               })}
             </select>
-            <p className="text-xs text-[#666680] mt-1.5">
+            <p className="text-xs text-[#8a82a8] mt-1.5">
               Note: A preferred hour earlier than the league&apos;s quiet-end is bumped up to quiet-end — never delivered into quiet hours.
             </p>
           </div>

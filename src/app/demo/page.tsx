@@ -24,10 +24,10 @@ function StepIndicator({ step }: { step: number }) {
           key={i}
           className={`w-2 h-2 rounded-full transition-colors ${
             i + 1 === step
-              ? "bg-[#fbbf24]"
+              ? "bg-[#ffd27f]"
               : i + 1 < step
-              ? "bg-[#e94560]"
-              : "bg-[#1e3a5f]"
+              ? "bg-[#f2a33a]"
+              : "bg-[#3a3163]"
           }`}
         />
       ))}
@@ -37,23 +37,23 @@ function StepIndicator({ step }: { step: number }) {
 
 function DemoHeader({ step }: { step: number }) {
   return (
-    <div className="sticky top-0 z-10 bg-[#0f0f23]/95 backdrop-blur border-b border-[#1e3a5f] px-4 py-3">
+    <div className="sticky top-0 z-10 bg-[#17132e]/95 backdrop-blur border-b border-[#3a3163] px-4 py-3">
       <div className="max-w-2xl mx-auto flex items-center justify-between">
         <Link
           href="/"
-          className="text-sm text-[#a0a0b8] hover:text-white transition-colors"
+          className="text-sm text-[#b9b1d3] hover:text-white transition-colors"
         >
           &larr; Back
         </Link>
         <div className="flex items-center gap-3">
-          <span className="text-xs font-bold text-[#fbbf24] bg-[#fbbf24]/10 px-2 py-1 rounded">
+          <span className="text-xs font-bold text-[#ffd27f] bg-[#ffd27f]/10 px-2 py-1 rounded">
             DEMO
           </span>
           <StepIndicator step={step} />
         </div>
         <button
           onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
-          className="text-sm font-semibold text-[#e94560] hover:text-white transition-colors"
+          className="text-sm font-semibold text-[#f2a33a] hover:text-white transition-colors"
         >
           Sign Up
         </button>
@@ -67,9 +67,9 @@ function Heading({ eyebrow, title, children }: {
 }) {
   return (
     <header className="mb-6">
-      <p className="text-xs tracking-widest font-bold text-[#fbbf24] mb-2">{eyebrow}</p>
+      <p className="text-xs tracking-widest font-bold text-[#ffd27f] mb-2">{eyebrow}</p>
       <h1 className="font-display text-3xl text-white font-bold mb-2">{title}</h1>
-      {children && <p className="text-[#b5b5c9] leading-relaxed">{children}</p>}
+      {children && <p className="text-[#cfc8e2] leading-relaxed">{children}</p>}
     </header>
   );
 }
@@ -84,12 +84,12 @@ function StepWorkshop({ question, hasDraft, onDraft, onEdit, onNext }: {
       </Heading>
       <div className="card p-5 space-y-4">
         <p className="text-white"><strong>You</strong> · I want to ask about flags.</p>
-        <p className="text-[#b5b5c9]"><strong>Workshop</strong> · What should players notice first — a flag’s colors or its shape?</p>
+        <p className="text-[#cfc8e2]"><strong>Workshop</strong> · What should players notice first — a flag’s colors or its shape?</p>
         {hasDraft ? (
           <>
             <p className="text-white"><strong>You</strong> · Use the shape as the clue.</p>
-            <div className="rounded-lg border-l-4 border-[#fbbf24] bg-[#0f0f23] p-4" aria-live="polite">
-              <p className="text-xs text-[#fbbf24] mb-2">YOUR DRAFT</p>
+            <div className="rounded-lg border-l-4 border-[#ffd27f] bg-[#17132e] p-4" aria-live="polite">
+              <p className="text-xs text-[#ffd27f] mb-2">YOUR DRAFT</p>
               <p className="text-lg text-white">{question}</p>
             </div>
             {question !== VISUAL_QUESTION && (
@@ -101,7 +101,7 @@ function StepWorkshop({ question, hasDraft, onDraft, onEdit, onNext }: {
           <button className="btn-primary w-full" onClick={onDraft}>Use the shape as the clue</button>
         )}
       </div>
-      <button onClick={onNext} className="text-sm py-3 text-[#b5b5c9]">Skip to the sample question →</button>
+      <button onClick={onNext} className="text-sm py-3 text-[#cfc8e2]">Skip to the sample question →</button>
     </section>
   );
 }
@@ -116,19 +116,19 @@ function StepSubmitQuestion({ question, category, onCategory, onNext }: {
         Check the wording and answer key before the other players place their bets.
       </Heading>
       <div className="card p-5 space-y-4">
-        <label className="block text-sm text-[#b5b5c9]">Category
+        <label className="block text-sm text-[#cfc8e2]">Category
           <select value={category} onChange={(e) => onCategory(e.target.value)} className="input-field mt-1">
             {DEMO_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
           </select>
         </label>
         <p className="text-lg text-white">{question}</p>
-        <ul className="space-y-1 text-[#b5b5c9]">
+        <ul className="space-y-1 text-[#cfc8e2]">
           {MOCK_QUESTION.options.map((opt) => (
             <li key={opt.label}>{opt.label}. {opt.value}{opt.label === MOCK_QUESTION.correctAnswer && <span className="text-[#68dfbd]"> · Answer key</span>}</li>
           ))}
         </ul>
         {reviewed ? (
-          <p role="status" className="rounded-lg p-3 bg-[#0f0f23] text-[#b5b5c9]"><strong className="text-white">Sample independent review</strong><br />The shape gives players a specific clue. Nepal matches it and is the only listed answer that does.</p>
+          <p role="status" className="rounded-lg p-3 bg-[#17132e] text-[#cfc8e2]"><strong className="text-white">Sample independent review</strong><br />The shape gives players a specific clue. Nepal matches it and is the only listed answer that does.</p>
         ) : (
           <button className="btn-secondary w-full" onClick={() => setReviewed(true)}>Review clarity and answer key</button>
         )}
@@ -147,12 +147,12 @@ function StepBetting({ category, bet, onBet, onNext }: {
         Now take a player’s seat. You see the category before you see the question.
       </Heading>
       <div className="card p-5 space-y-5">
-        <p className="text-[#b5b5c9]">Category <strong className="block text-2xl text-[#fbbf24]">{category}</strong></p>
+        <p className="text-[#cfc8e2]">Category <strong className="block text-2xl text-[#ffd27f]">{category}</strong></p>
         <div>
           <p className="text-white">Your wager</p>
           <BetSlider min={1} max={20} value={bet} onChange={onBet} />
         </div>
-        <p className="text-sm text-[#b5b5c9]">20 points available</p>
+        <p className="text-sm text-[#cfc8e2]">20 points available</p>
         <button onClick={onNext} className="btn-primary w-full">Bet {bet} {bet === 1 ? "point" : "points"} and see question</button>
       </div>
     </section>
@@ -172,7 +172,7 @@ function StepAnswer({ question, bet, selected, onSelect, onNext }: {
         <div className="space-y-2">
           {MOCK_QUESTION.options.map((opt) => (
             <button key={opt.label} aria-pressed={selected === opt.label} onClick={() => onSelect(opt.label)}
-              className={`w-full text-left px-4 py-3 rounded-lg border transition-colors ${selected === opt.label ? "border-[#fbbf24] bg-[#fbbf24]/10 text-white" : "border-[#1e3a5f] text-[#b5b5c9]"}`}>
+              className={`w-full text-left px-4 py-3 rounded-lg border transition-colors ${selected === opt.label ? "border-[#ffd27f] bg-[#ffd27f]/10 text-white" : "border-[#3a3163] text-[#cfc8e2]"}`}>
               {opt.label}. {opt.value}
             </button>
           ))}
@@ -198,26 +198,26 @@ function StepResults({ bet, selected, onNext }: { bet: number; selected: string 
         {correct ? "Nepal flies the double-pennant flag." : "Look for the two stacked pennants."}
       </Heading>
       <div className="card p-5">
-        <p className="text-sm text-[#b5b5c9]">Your round points</p>
+        <p className="text-sm text-[#cfc8e2]">Your round points</p>
         <p className={`text-3xl font-bold ${correct ? "text-[#68dfbd]" : "text-rose-300"}`}>{change > 0 ? "+" : ""}{change}</p>
         <p className="mt-1 text-white">Balance: {20 + change} points</p>
       </div>
-      <aside className="card p-5 my-4 border-l-4 border-l-[#fbbf24]">
-        <h2 className="text-lg font-bold text-[#fbbf24]">Did you know?</h2>
+      <aside className="card p-5 my-4 border-l-4 border-l-[#ffd27f]">
+        <h2 className="text-lg font-bold text-[#ffd27f]">Did you know?</h2>
         <p className="my-2 leading-relaxed text-white">{MOCK_FUN_FACT}</p>
-        <a href={FACT_SOURCE} target="_blank" rel="noopener noreferrer" className="text-sm underline text-[#b5b5c9]">Source · Constitution of Nepal, Schedule 1</a>
+        <a href={FACT_SOURCE} target="_blank" rel="noopener noreferrer" className="text-sm underline text-[#cfc8e2]">Source · Constitution of Nepal, Schedule 1</a>
       </aside>
       <details className="card px-5">
         <summary className="py-3 cursor-pointer text-white">Round standings</summary>
-        <table className="w-full mb-4 text-sm text-[#b5b5c9]">
+        <table className="w-full mb-4 text-sm text-[#cfc8e2]">
           <thead><tr><th scope="col" className="text-left">Player</th><th scope="col">Wager</th><th scope="col" className="text-right">Round points</th></tr></thead>
           <tbody>{results.map((r) => (
-            <tr key={r.leaguePlayerId} className="border-t border-[#1e3a5f]">
+            <tr key={r.leaguePlayerId} className="border-t border-[#3a3163]">
               <td className="py-2">{r.placement}. {r.leaguePlayerId}</td><td className="text-center">{Math.abs(r.pointsWon)}</td><td className="text-right">{r.pointsWon > 0 ? "+" : ""}{r.pointsWon}</td>
             </tr>
           ))}</tbody>
         </table>
-        <p className="pb-4 text-sm text-[#b5b5c9]">When the game ends, final placement earns game points toward the season standings.</p>
+        <p className="pb-4 text-sm text-[#cfc8e2]">When the game ends, final placement earns game points toward the season standings.</p>
       </details>
       <button onClick={onNext} className="btn-primary w-full mt-5">Next</button>
     </section>
@@ -229,14 +229,14 @@ function StepCTA() {
     <div className="text-center">
       <div className="mb-8">
         <div className="text-5xl sm:text-6xl font-black tracking-tighter mb-4">
-          <span className="text-[#e94560]">BHUTTO</span>
+          <span className="text-[#f2a33a]">BHUTTO</span>
           <br />
-          <span className="text-[#fbbf24]">WISDOM</span>
+          <span className="text-[#ffd27f]">WISDOM</span>
         </div>
       </div>
 
       <h2 className="text-2xl font-bold text-white mb-3">Ready to Play?</h2>
-      <p className="text-[#a0a0b8] text-sm max-w-md mx-auto mb-8">
+      <p className="text-[#b9b1d3] text-sm max-w-md mx-auto mb-8">
         Create a league, invite your friends, and prove your wisdom. Each season
         brings new questions, fierce wagering, and a Hall of Fame for the
         sharpest minds.
@@ -284,7 +284,7 @@ function StepCTA() {
 
       <Link
         href="/"
-        className="inline-block mt-6 text-sm text-[#a0a0b8] hover:text-white transition-colors"
+        className="inline-block mt-6 text-sm text-[#b9b1d3] hover:text-white transition-colors"
       >
         Back to home
       </Link>
@@ -319,11 +319,11 @@ export default function DemoPage() {
       </div>
 
       {step > 1 && step < 6 && (
-        <div className="px-4 py-4 border-t border-[#1e3a5f]">
+        <div className="px-4 py-4 border-t border-[#3a3163]">
           <div className="max-w-lg mx-auto">
             <button
               onClick={back}
-              className="text-sm text-[#a0a0b8] hover:text-white transition-colors"
+              className="text-sm text-[#b9b1d3] hover:text-white transition-colors"
             >
               &larr; Back
             </button>

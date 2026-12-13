@@ -77,8 +77,8 @@ export default function ImageAttachment({
           aria-label={hasImage ? "Change image" : "Add image"}
           className={`flex-shrink-0 w-8 h-8 rounded-md border flex items-center justify-center transition-colors ${
             hasImage
-              ? "border-[#4a9eff] bg-[#0f1a2e] text-[#4a9eff]"
-              : "border-[#1e3a5f] bg-[#0f1a2e] hover:border-[#4a9eff] hover:text-[#4a9eff] text-[#4a6fa5]"
+              ? "border-[#7fb2ff] bg-[#120f26] text-[#7fb2ff]"
+              : "border-[#3a3163] bg-[#120f26] hover:border-[#7fb2ff] hover:text-[#7fb2ff] text-[#7c6fb3]"
           }`}
         >
           <svg
@@ -120,7 +120,7 @@ export default function ImageAttachment({
             onClick={() => setIsModalOpen(true)}
             title="Add image (optional)"
             aria-label="Add image"
-            className="flex-shrink-0 w-9 h-9 rounded-lg border border-[#1e3a5f] bg-[#0f1a2e] hover:border-[#4a9eff] hover:text-[#4a9eff] text-[#4a6fa5] flex items-center justify-center transition-colors"
+            className="flex-shrink-0 w-9 h-9 rounded-lg border border-[#3a3163] bg-[#120f26] hover:border-[#7fb2ff] hover:text-[#7fb2ff] text-[#7c6fb3] flex items-center justify-center transition-colors"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -143,9 +143,9 @@ export default function ImageAttachment({
             </svg>
           </button>
         ) : (
-          <div className="flex items-center gap-2 rounded-lg border border-[#1e3a5f] bg-[#0a0f1e] p-1.5">
+          <div className="flex items-center gap-2 rounded-lg border border-[#3a3163] bg-[#120f26] p-1.5">
             {imgBroken ? (
-              <div className="w-14 h-14 rounded bg-[#0f1a2e] flex items-center justify-center text-[#4a6fa5] text-xs flex-shrink-0">
+              <div className="w-14 h-14 rounded bg-[#120f26] flex items-center justify-center text-[#7c6fb3] text-xs flex-shrink-0">
                 ⚠
               </div>
             ) : (
@@ -163,12 +163,12 @@ export default function ImageAttachment({
                   href={parsedAttribution.profileUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#4a6fa5] hover:text-[#4a9eff] truncate block"
+                  className="text-[#7c6fb3] hover:text-[#7fb2ff] truncate block"
                 >
                   By {parsedAttribution.name}
                 </a>
               ) : (
-                <span className="text-[#4a6fa5] truncate block">
+                <span className="text-[#7c6fb3] truncate block">
                   {imageSource || "Attached"}
                 </span>
               )}
@@ -176,14 +176,14 @@ export default function ImageAttachment({
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(true)}
-                  className="text-[#8ab4d4] hover:text-[#4a9eff]"
+                  className="text-[#a9c8ff] hover:text-[#7fb2ff]"
                 >
                   Change
                 </button>
                 <button
                   type="button"
                   onClick={handleRemove}
-                  className="text-[#8ab4d4] hover:text-red-400"
+                  className="text-[#a9c8ff] hover:text-red-400"
                 >
                   Remove
                 </button>
@@ -208,12 +208,12 @@ export default function ImageAttachment({
         <button
           type="button"
           onClick={() => setIsModalOpen(true)}
-          className="w-full border-2 border-dashed border-[#1e3a5f] hover:border-[#4a9eff] rounded-lg px-4 py-5 flex items-center gap-3 transition-colors duration-200 group"
+          className="w-full border-2 border-dashed border-[#3a3163] hover:border-[#7fb2ff] rounded-lg px-4 py-5 flex items-center gap-3 transition-colors duration-200 group"
         >
-          <div className="flex-shrink-0 w-9 h-9 rounded-full bg-[#0f1a2e] border border-[#1e3a5f] group-hover:border-[#4a9eff] flex items-center justify-center transition-colors duration-200">
+          <div className="flex-shrink-0 w-9 h-9 rounded-full bg-[#120f26] border border-[#3a3163] group-hover:border-[#7fb2ff] flex items-center justify-center transition-colors duration-200">
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              className="w-4 h-4 text-[#4a6fa5] group-hover:text-[#4a9eff] transition-colors duration-200"
+              className="w-4 h-4 text-[#7c6fb3] group-hover:text-[#7fb2ff] transition-colors duration-200"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -233,24 +233,24 @@ export default function ImageAttachment({
           </div>
 
           <div className="flex-1 text-left">
-            <span className="text-sm text-[#8ab4d4] group-hover:text-[#a8ccf0] transition-colors duration-200">
+            <span className="text-sm text-[#a9c8ff] group-hover:text-[#a8ccf0] transition-colors duration-200">
               Add Image to Question
             </span>
           </div>
 
-          <span className="flex-shrink-0 text-xs font-semibold tracking-widest text-[#4a6fa5] bg-[#0f1a2e] border border-[#1e3a5f] rounded px-2 py-0.5 uppercase">
+          <span className="flex-shrink-0 text-xs font-semibold tracking-widest text-[#7c6fb3] bg-[#120f26] border border-[#3a3163] rounded px-2 py-0.5 uppercase">
             Optional
           </span>
         </button>
       ) : (
         /* Has image state */
-        <div className="rounded-lg overflow-hidden border border-[#1e3a5f] bg-[#0a0f1e]">
+        <div className="rounded-lg overflow-hidden border border-[#3a3163] bg-[#120f26]">
           {/* Image preview */}
           {imgBroken ? (
-            <div className="w-full max-h-48 h-36 flex flex-col items-center justify-center gap-2 bg-[#0f1a2e]">
+            <div className="w-full max-h-48 h-36 flex flex-col items-center justify-center gap-2 bg-[#120f26]">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
-                className="w-6 h-6 text-[#4a6fa5]"
+                className="w-6 h-6 text-[#7c6fb3]"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -267,7 +267,7 @@ export default function ImageAttachment({
                   d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"
                 />
               </svg>
-              <span className="text-xs text-[#4a6fa5]">Image unavailable</span>
+              <span className="text-xs text-[#7c6fb3]">Image unavailable</span>
             </div>
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
@@ -280,7 +280,7 @@ export default function ImageAttachment({
           )}
 
           {/* Controls row */}
-          <div className="flex items-center justify-between px-3 py-2 bg-[#0a0f1e]">
+          <div className="flex items-center justify-between px-3 py-2 bg-[#120f26]">
             {/* Attribution */}
             <div className="flex-1 min-w-0">
               {parsedAttribution ? (
@@ -288,12 +288,12 @@ export default function ImageAttachment({
                   href={parsedAttribution.profileUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs text-[#4a6fa5] hover:text-[#4a9eff] transition-colors duration-150 truncate block"
+                  className="text-xs text-[#7c6fb3] hover:text-[#7fb2ff] transition-colors duration-150 truncate block"
                 >
                   Photo by {parsedAttribution.name}
                 </a>
               ) : (
-                <span className="text-xs text-[#4a6fa5] truncate block">
+                <span className="text-xs text-[#7c6fb3] truncate block">
                   {imageSource || "Image attached"}
                 </span>
               )}
@@ -304,14 +304,14 @@ export default function ImageAttachment({
               <button
                 type="button"
                 onClick={() => setIsModalOpen(true)}
-                className="text-xs px-3 py-1 rounded-full bg-[#0f1a2e] border border-[#1e3a5f] text-[#8ab4d4] hover:border-[#4a9eff] hover:text-[#4a9eff] transition-colors duration-150"
+                className="text-xs px-3 py-1 rounded-full bg-[#120f26] border border-[#3a3163] text-[#a9c8ff] hover:border-[#7fb2ff] hover:text-[#7fb2ff] transition-colors duration-150"
               >
                 Change
               </button>
               <button
                 type="button"
                 onClick={handleRemove}
-                className="text-xs px-3 py-1 rounded-full bg-[#0f1a2e] border border-[#1e3a5f] text-[#8ab4d4] hover:border-red-500 hover:text-red-400 transition-colors duration-150"
+                className="text-xs px-3 py-1 rounded-full bg-[#120f26] border border-[#3a3163] text-[#a9c8ff] hover:border-red-500 hover:text-red-400 transition-colors duration-150"
               >
                 Remove
               </button>

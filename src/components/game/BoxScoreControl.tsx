@@ -130,10 +130,10 @@ export default function BoxScoreControl({
       {/* Collapsible header */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between p-4 hover:bg-[#0f0f23]/50 transition-colors"
+        className="w-full flex items-center justify-between p-4 hover:bg-[#17132e]/50 transition-colors"
       >
         <div className="flex items-center gap-2">
-          <h3 className="text-sm font-semibold text-[#a0a0b8] uppercase tracking-wider">
+          <h3 className="text-sm font-semibold text-[#b9b1d3] uppercase tracking-wider">
             Box Scores
           </h3>
           {hasCheatSeekerData && (
@@ -150,7 +150,7 @@ export default function BoxScoreControl({
             </span>
           )}
         </div>
-        <span className="text-[#a0a0b8] text-sm">
+        <span className="text-[#b9b1d3] text-sm">
           {isOpen ? "▲" : "▼"}
         </span>
       </button>
@@ -175,7 +175,7 @@ export default function BoxScoreControl({
                       : answer.isCorrect
                         ? "border-emerald-500/30 bg-emerald-500/5"
                         : "border-red-500/30 bg-red-500/5"
-                } ${isMe ? "ring-1 ring-[#e94560]/30" : ""}`}
+                } ${isMe ? "ring-1 ring-[#f2a33a]/30" : ""}`}
               >
                 <div className="flex items-center justify-between mb-1">
                   <div className="flex items-center gap-2 min-w-0">
@@ -186,7 +186,7 @@ export default function BoxScoreControl({
                     />
                     <span className="text-sm sm:text-base font-semibold text-white truncate">
                       {name}
-                      {isMe && <span className="text-xs text-[#e94560] ml-1">(you)</span>}
+                      {isMe && <span className="text-xs text-[#f2a33a] ml-1">(you)</span>}
                     </span>
                     <CheatSeekerEye
                       cheatSeekerData={answer.cheatSeekerData}
@@ -205,7 +205,7 @@ export default function BoxScoreControl({
                             ? "text-emerald-400"
                             : answer.pointsWon < 0
                               ? "text-red-400"
-                              : "text-[#666680]"
+                              : "text-[#8a82a8]"
                         }`}
                       >
                         {answer.pointsWon > 0 ? "+" : ""}{answer.pointsWon}
@@ -230,7 +230,7 @@ export default function BoxScoreControl({
 
                 {/* Answer text */}
                 {!answer.isAbsent && (
-                  <p className="text-xs text-[#a0a0b8] mt-1 truncate">
+                  <p className="text-xs text-[#b9b1d3] mt-1 truncate">
                     {getAnswerDisplay(answer)}
                   </p>
                 )}
@@ -250,7 +250,7 @@ export default function BoxScoreControl({
                     </span>
                   )}
                   {answer.gradedBy === "ai" && (
-                    <span className="text-xs text-[#666680]">AI graded</span>
+                    <span className="text-xs text-[#8a82a8]">AI graded</span>
                   )}
                   {answer.gradedBy === "override" && (
                     <span className="text-xs text-amber-400">Grader overruled AI</span>

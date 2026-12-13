@@ -9,21 +9,21 @@ export default function PrivacyPage() {
   const lastUpdated = "February 21, 2026";
 
   return (
-    <div className="min-h-screen bg-[#0f0f23] text-[#e8e8e8]">
+    <div className="min-h-screen bg-[#17132e] text-[#f2ede3]">
       <div className="max-w-3xl mx-auto px-4 py-12">
         {/* Header */}
         <div className="mb-10">
           <Link
             href="/"
-            className="text-sm text-[#a0a0b8] hover:text-[#e8e8e8] transition-colors mb-6 inline-block"
+            className="text-sm text-[#b9b1d3] hover:text-[#f2ede3] transition-colors mb-6 inline-block"
           >
             ← Back to Bhutto Wisdom
           </Link>
           <h1 className="text-3xl font-bold text-white mb-2">Privacy Policy</h1>
-          <p className="text-[#a0a0b8] text-sm">Last updated: {lastUpdated}</p>
+          <p className="text-[#b9b1d3] text-sm">Last updated: {lastUpdated}</p>
         </div>
 
-        <div className="space-y-8 text-[#c8c8d8] leading-relaxed">
+        <div className="space-y-8 text-[#ddd6ee] leading-relaxed">
 
           {/* Introduction */}
           <section>
@@ -37,13 +37,13 @@ export default function PrivacyPage() {
             </p>
           </section>
 
-          <hr className="border-[#1e3a5f]" />
+          <hr className="border-[#3a3163]" />
 
           {/* Data We Collect */}
           <section>
             <h2 className="text-xl font-semibold text-white mb-4">1. Information We Collect</h2>
 
-            <h3 className="text-base font-semibold text-[#e8e8e8] mb-2">1a. Information from Google Sign-In</h3>
+            <h3 className="text-base font-semibold text-[#f2ede3] mb-2">1a. Information from Google Sign-In</h3>
             <p className="mb-3">
               We use Google OAuth as our only sign-in method. When you sign in, Google provides us with:
             </p>
@@ -52,11 +52,11 @@ export default function PrivacyPage() {
               <li><strong className="text-white">Email address</strong> — used to identify your account</li>
               <li><strong className="text-white">Profile picture URL</strong> — used as a default avatar</li>
             </ul>
-            <p className="text-sm text-[#a0a0b8]">
+            <p className="text-sm text-[#b9b1d3]">
               We do not receive your Google password. Authentication is handled entirely by Google.
             </p>
 
-            <h3 className="text-base font-semibold text-[#e8e8e8] mt-5 mb-2">1b. Profile Information You Provide</h3>
+            <h3 className="text-base font-semibold text-[#f2ede3] mt-5 mb-2">1b. Profile Information You Provide</h3>
             <p className="mb-3">
               During account setup, you provide:
             </p>
@@ -79,7 +79,7 @@ export default function PrivacyPage() {
               </li>
             </ul>
 
-            <h3 className="text-base font-semibold text-[#e8e8e8] mt-5 mb-2">1c. Game Activity Data</h3>
+            <h3 className="text-base font-semibold text-[#f2ede3] mt-5 mb-2">1c. Game Activity Data</h3>
             <p className="mb-3">We store data you generate while playing:</p>
             <ul className="list-disc list-inside space-y-1 ml-2">
               <li>Questions you submit, including the question text, correct answer, and category</li>
@@ -89,7 +89,7 @@ export default function PrivacyPage() {
               <li>Timestamps of your activity (logins, submissions, grading actions)</li>
             </ul>
 
-            <h3 className="text-base font-semibold text-[#e8e8e8] mt-5 mb-2">1d. Notification Interaction Data</h3>
+            <h3 className="text-base font-semibold text-[#f2ede3] mt-5 mb-2">1d. Notification Interaction Data</h3>
             <p>
               When we send you a notification, we record whether the SMS link was clicked and when, so
               commissioners and administrators can understand how notifications are performing. This data is
@@ -97,20 +97,20 @@ export default function PrivacyPage() {
             </p>
           </section>
 
-          <hr className="border-[#1e3a5f]" />
+          <hr className="border-[#3a3163]" />
 
           {/* How We Use Information */}
           <section>
             <h2 className="text-xl font-semibold text-white mb-4">2. How We Use Your Information</h2>
 
-            <h3 className="text-base font-semibold text-[#e8e8e8] mb-2">2a. Game Operation</h3>
+            <h3 className="text-base font-semibold text-[#f2ede3] mb-2">2a. Game Operation</h3>
             <p>
               We use your account data, game activity, and preferences to operate the game: displaying your
               scores, tracking league standings, facilitating AI-graded answers, and managing the round-based
               gameplay.
             </p>
 
-            <h3 className="text-base font-semibold text-[#e8e8e8] mt-5 mb-2">2b. SMS Game Notifications</h3>
+            <h3 className="text-base font-semibold text-[#f2ede3] mt-5 mb-2">2b. SMS Game Notifications</h3>
             <p className="mb-3">
               <strong className="text-white">We use your phone number solely to send you transactional
               game notifications.</strong> We do not use it for marketing, promotions, or any purpose
@@ -125,11 +125,11 @@ export default function PrivacyPage() {
               <li>Round results are available</li>
               <li>A game deadline is approaching and you have not yet submitted</li>
             </ul>
-            <p className="mt-3 text-sm text-[#a0a0b8]">
+            <p className="mt-3 text-sm text-[#b9b1d3]">
               Message frequency varies depending on game activity. Message and data rates may apply.
             </p>
 
-            <h3 className="text-base font-semibold text-[#e8e8e8] mt-5 mb-2">2c. Session and Security</h3>
+            <h3 className="text-base font-semibold text-[#f2ede3] mt-5 mb-2">2c. Session and Security</h3>
             <p>
               We maintain authenticated sessions using encrypted cookies managed by NextAuth. Your email
               address is used to link your Google account to your Bhutto Wisdom account and to identify
@@ -137,7 +137,7 @@ export default function PrivacyPage() {
             </p>
           </section>
 
-          <hr className="border-[#1e3a5f]" />
+          <hr className="border-[#3a3163]" />
 
           {/* SMS Opt-Out */}
           <section>
@@ -145,13 +145,13 @@ export default function PrivacyPage() {
             <p className="mb-4">
               You have full control over SMS notifications. You can opt out at any time using either method:
             </p>
-            <div className="bg-[#16213e] rounded-xl border border-[#1e3a5f] p-5 space-y-4">
+            <div className="bg-[#241e47] rounded-xl border border-[#3a3163] p-5 space-y-4">
               <div>
                 <p className="font-semibold text-white mb-1">Reply STOP to any message</p>
                 <p className="text-sm">
-                  Reply <strong className="text-[#e94560]">STOP</strong> to any SMS you receive from us and
+                  Reply <strong className="text-[#f2a33a]">STOP</strong> to any SMS you receive from us and
                   your number will be immediately removed from all future messages. Reply{" "}
-                  <strong className="text-[#e94560]">HELP</strong> for assistance.
+                  <strong className="text-[#f2a33a]">HELP</strong> for assistance.
                 </p>
               </div>
               <div>
@@ -167,7 +167,7 @@ export default function PrivacyPage() {
             </div>
           </section>
 
-          <hr className="border-[#1e3a5f]" />
+          <hr className="border-[#3a3163]" />
 
           {/* Third Parties */}
           <section>
@@ -226,7 +226,7 @@ export default function PrivacyPage() {
             </p>
           </section>
 
-          <hr className="border-[#1e3a5f]" />
+          <hr className="border-[#3a3163]" />
 
           {/* Data Retention */}
           <section>
@@ -243,7 +243,7 @@ export default function PrivacyPage() {
             </p>
           </section>
 
-          <hr className="border-[#1e3a5f]" />
+          <hr className="border-[#3a3163]" />
 
           {/* Children */}
           <section>
@@ -255,7 +255,7 @@ export default function PrivacyPage() {
             </p>
           </section>
 
-          <hr className="border-[#1e3a5f]" />
+          <hr className="border-[#3a3163]" />
 
           {/* Changes */}
           <section>
@@ -267,7 +267,7 @@ export default function PrivacyPage() {
             </p>
           </section>
 
-          <hr className="border-[#1e3a5f]" />
+          <hr className="border-[#3a3163]" />
 
           {/* Contact */}
           <section>
@@ -282,11 +282,11 @@ export default function PrivacyPage() {
         </div>
 
         {/* Footer links */}
-        <div className="mt-12 pt-6 border-t border-[#1e3a5f] flex gap-6 text-sm text-[#a0a0b8]">
-          <Link href="/terms" className="hover:text-[#e8e8e8] transition-colors">
+        <div className="mt-12 pt-6 border-t border-[#3a3163] flex gap-6 text-sm text-[#b9b1d3]">
+          <Link href="/terms" className="hover:text-[#f2ede3] transition-colors">
             Terms &amp; Conditions
           </Link>
-          <Link href="/" className="hover:text-[#e8e8e8] transition-colors">
+          <Link href="/" className="hover:text-[#f2ede3] transition-colors">
             Back to Game
           </Link>
         </div>

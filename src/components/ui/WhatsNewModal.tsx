@@ -45,7 +45,7 @@ export default function WhatsNewModal() {
       onClick={dismiss}
     >
       <div
-        className="bg-[#0f0f23] border border-[#1e3a5f] rounded-xl max-w-md w-full p-6 shadow-2xl max-h-[85vh] flex flex-col"
+        className="bg-[#17132e] border border-[#3a3163] rounded-xl max-w-md w-full p-6 shadow-2xl max-h-[85vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="text-lg font-bold text-white mb-4 shrink-0">
@@ -63,7 +63,7 @@ export default function WhatsNewModal() {
 
         <button
           onClick={dismiss}
-          className="mt-5 w-full py-2 rounded-lg font-semibold text-sm text-black bg-[#fbbf24] hover:bg-[#f59e0b] transition-colors shrink-0"
+          className="mt-5 w-full py-2 rounded-lg font-semibold text-sm text-black bg-[#ffd27f] hover:bg-[#f59e0b] transition-colors shrink-0"
         >
           Got it
         </button>

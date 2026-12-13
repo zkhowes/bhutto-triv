@@ -458,8 +458,8 @@ export default function QuestionSubmitForm({
       <div className="card p-6">
         <div className="mb-3 flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-[#e94560]">You&apos;re Up!</h2>
-            <p className="text-sm text-[#a0a0b8]">Submit today&apos;s question</p>
+            <h2 className="text-lg font-bold text-[#f2a33a]">You&apos;re Up!</h2>
+            <p className="text-sm text-[#b9b1d3]">Submit today&apos;s question</p>
           </div>
         </div>
 
@@ -472,7 +472,7 @@ export default function QuestionSubmitForm({
         {/* Alt-start row: pick up a draft or jump to the workshop */}
         <div className="mb-4 pb-3 border-b border-[#1e2a4a]">
           <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-xs text-[#666680]">
+            <span className="text-xs text-[#8a82a8]">
               {recentDrafts.length > 0 ? "Select one from your Question Bank" : "Start from scratch or"}
             </span>
             <a
@@ -481,7 +481,7 @@ export default function QuestionSubmitForm({
                   ? `/questions/workshop?leagueId=${encodeURIComponent(leagueId)}&roundId=${encodeURIComponent(roundId)}&leaguePlayerId=${encodeURIComponent(leaguePlayerId)}&returnTo=submit`
                   : "/questions/workshop"
               }
-              className="text-xs text-[#4fc3f7] hover:text-white transition-colors font-medium whitespace-nowrap"
+              className="text-xs text-[#7fb2ff] hover:text-white transition-colors font-medium whitespace-nowrap"
             >
               Workshop →
             </a>
@@ -493,7 +493,7 @@ export default function QuestionSubmitForm({
                   key={d.id}
                   type="button"
                   onClick={() => fillFromDraft(d)}
-                  className="text-xs px-2 py-1 rounded-full border border-solid border-[#2a5a8f] text-[#a0a0b8] hover:border-[#4a7abf] hover:text-white transition-all max-w-full truncate"
+                  className="text-xs px-2 py-1 rounded-full border border-solid border-[#574b8a] text-[#b9b1d3] hover:border-[#4a7abf] hover:text-white transition-all max-w-full truncate"
                   title={d.questionText || ""}
                 >
                   {d.questionText || "Untitled"}
@@ -510,7 +510,7 @@ export default function QuestionSubmitForm({
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
               fill="currentColor"
-              className="w-5 h-5 flex-shrink-0 text-[#e94560]"
+              className="w-5 h-5 flex-shrink-0 text-[#f2a33a]"
               aria-hidden="true"
             >
               <path d="M12 2.5l1.6 4.6 4.6 1.6-4.6 1.6L12 14.9l-1.6-4.6L5.8 8.7l4.6-1.6L12 2.5zM18.5 13.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9.9-2.6zM5.5 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2z" />
@@ -523,7 +523,7 @@ export default function QuestionSubmitForm({
             aria-checked={assistOpen}
             onClick={() => setAssistOpen(!assistOpen)}
             className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${
-              assistOpen ? "bg-[#e94560]" : "bg-[#1e3a5f]"
+              assistOpen ? "bg-[#f2a33a]" : "bg-[#3a3163]"
             }`}
           >
             <span
@@ -569,7 +569,7 @@ export default function QuestionSubmitForm({
           <div className="mb-4 space-y-4">
             {/* Category */}
             <div>
-              <label className="block text-sm font-medium text-[#a0a0b8] mb-1.5">
+              <label className="block text-sm font-medium text-[#b9b1d3] mb-1.5">
                 Category *
               </label>
               <CategorySelect
@@ -582,7 +582,7 @@ export default function QuestionSubmitForm({
 
             {/* Question Text with image attach below */}
             <div>
-              <label className="block text-sm font-medium text-[#a0a0b8] mb-1.5">
+              <label className="block text-sm font-medium text-[#b9b1d3] mb-1.5">
                 Question *
               </label>
               <textarea
@@ -638,7 +638,7 @@ export default function QuestionSubmitForm({
 
         {/* Answer Format */}
         <div className="mb-4">
-          <label className="block text-sm font-medium text-[#a0a0b8] mb-1.5">
+          <label className="block text-sm font-medium text-[#b9b1d3] mb-1.5">
             Answer Format
           </label>
           <div className="flex gap-2">
@@ -647,8 +647,8 @@ export default function QuestionSubmitForm({
               onClick={() => { setAnswerFormat("multiple_choice"); }}
               className={`flex-1 py-2 px-3 rounded-lg border text-sm ${
                 answerFormat === "multiple_choice"
-                  ? "border-[#e94560] bg-[#e94560]/10 text-white"
-                  : "border-[#1e3a5f] text-[#a0a0b8]"
+                  ? "border-[#f2a33a] bg-[#f2a33a]/10 text-white"
+                  : "border-[#3a3163] text-[#b9b1d3]"
               }`}
             >
               Multiple Choice
@@ -658,8 +658,8 @@ export default function QuestionSubmitForm({
               onClick={() => { setAnswerFormat("price_is_right"); }}
               className={`flex-1 py-2 px-3 rounded-lg border text-sm ${
                 answerFormat === "price_is_right"
-                  ? "border-[#e94560] bg-[#e94560]/10 text-white"
-                  : "border-[#1e3a5f] text-[#a0a0b8]"
+                  ? "border-[#f2a33a] bg-[#f2a33a]/10 text-white"
+                  : "border-[#3a3163] text-[#b9b1d3]"
               }`}
             >
               Closest Guess
@@ -669,8 +669,8 @@ export default function QuestionSubmitForm({
               onClick={() => { setAnswerFormat("ordering"); }}
               className={`flex-1 py-2 px-3 rounded-lg border text-sm ${
                 answerFormat === "ordering"
-                  ? "border-[#e94560] bg-[#e94560]/10 text-white"
-                  : "border-[#1e3a5f] text-[#a0a0b8]"
+                  ? "border-[#f2a33a] bg-[#f2a33a]/10 text-white"
+                  : "border-[#3a3163] text-[#b9b1d3]"
               }`}
             >
               Ordering
@@ -694,7 +694,7 @@ export default function QuestionSubmitForm({
                   className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
                     correctOption === opt.key
                       ? "bg-emerald-500 text-white"
-                      : "bg-[#1e3a5f] text-[#a0a0b8]"
+                      : "bg-[#3a3163] text-[#b9b1d3]"
                   }`}
                 >
                   {opt.key}
@@ -708,7 +708,7 @@ export default function QuestionSubmitForm({
                 />
               </div>
             ))}
-            <p className="text-xs text-[#666680]">
+            <p className="text-xs text-[#8a82a8]">
               Click the letter to mark the correct answer (green = correct)
             </p>
           </div>
@@ -719,7 +719,7 @@ export default function QuestionSubmitForm({
           <div className="space-y-3 mb-4">
             <div className="flex gap-2">
               <div className="flex-1">
-                <label className="block text-sm font-medium text-[#a0a0b8] mb-1">
+                <label className="block text-sm font-medium text-[#b9b1d3] mb-1">
                   Correct Answer (number) *
                 </label>
                 <input
@@ -732,7 +732,7 @@ export default function QuestionSubmitForm({
                 />
               </div>
               <div className="w-32">
-                <label className="block text-sm font-medium text-[#a0a0b8] mb-1">
+                <label className="block text-sm font-medium text-[#b9b1d3] mb-1">
                   Unit
                 </label>
                 <input
@@ -745,7 +745,7 @@ export default function QuestionSubmitForm({
                 />
               </div>
             </div>
-            <p className="text-xs text-[#666680]">
+            <p className="text-xs text-[#8a82a8]">
               Players guess a number — closest to the answer wins (over or under). The unit is shown to answerers so guesses use the same scale.
             </p>
           </div>
@@ -755,7 +755,7 @@ export default function QuestionSubmitForm({
         {answerFormat === "ordering" && (
           <div className="space-y-3 mb-4">
             <div>
-              <label className="block text-sm font-medium text-[#a0a0b8] mb-1">
+              <label className="block text-sm font-medium text-[#b9b1d3] mb-1">
                 Direction *
               </label>
               <select
@@ -778,8 +778,8 @@ export default function QuestionSubmitForm({
                 <option value="alphabetical (A to Z)">Alphabetical (A to Z)</option>
               </select>
             </div>
-            <p className="text-xs text-[#666680]">
-              Enter items in the correct order (1st = position 1). The <span className="font-semibold text-[#a0a0b8]">value</span> next to each item (year, population, etc.) is what the grader checks against — make sure each item&apos;s value is the right one for that item. Equal values count as ties.
+            <p className="text-xs text-[#8a82a8]">
+              Enter items in the correct order (1st = position 1). The <span className="font-semibold text-[#b9b1d3]">value</span> next to each item (year, population, etc.) is what the grader checks against — make sure each item&apos;s value is the right one for that item. Equal values count as ties.
             </p>
             {[
               { n: 1, value: orderingItem1, setter: setOrderingItem1, val: orderingValue1, valSetter: setOrderingValue1 },
@@ -787,7 +787,7 @@ export default function QuestionSubmitForm({
               { n: 3, value: orderingItem3, setter: setOrderingItem3, val: orderingValue3, valSetter: setOrderingValue3 },
             ].map((item) => (
               <div key={item.n} className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-[#1e3a5f] text-[#a0a0b8] flex items-center justify-center text-xs font-bold">
+                <span className="w-6 h-6 rounded-full bg-[#3a3163] text-[#b9b1d3] flex items-center justify-center text-xs font-bold">
                   {item.n}
                 </span>
                 <input
@@ -808,7 +808,7 @@ export default function QuestionSubmitForm({
             ))}
             {showFourthItem ? (
               <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-[#1e3a5f] text-[#a0a0b8] flex items-center justify-center text-xs font-bold">
+                <span className="w-6 h-6 rounded-full bg-[#3a3163] text-[#b9b1d3] flex items-center justify-center text-xs font-bold">
                   4
                 </span>
                 <input
@@ -830,7 +830,7 @@ export default function QuestionSubmitForm({
               <button
                 type="button"
                 onClick={() => setShowFourthItem(true)}
-                className="text-sm text-[#4fc3f7] hover:text-white transition-colors font-medium"
+                className="text-sm text-[#7fb2ff] hover:text-white transition-colors font-medium"
               >
                 + Add 4th item
               </button>
@@ -860,7 +860,7 @@ export default function QuestionSubmitForm({
             <span className="font-bold uppercase text-xs tracking-wide mr-2">
               {difficultyResult.difficulty}
             </span>
-            <span className="text-[#e8e8e8]">{difficultyResult.reasoning}</span>
+            <span className="text-[#f2ede3]">{difficultyResult.reasoning}</span>
           </div>
         )}
 
@@ -885,7 +885,7 @@ export default function QuestionSubmitForm({
           </button>
           {difficultyLoading && (
             <span
-              className="flex-shrink-0 text-xs font-bold uppercase px-2 py-1.5 rounded-lg border border-[#1e3a5f] text-[#666680]"
+              className="flex-shrink-0 text-xs font-bold uppercase px-2 py-1.5 rounded-lg border border-[#3a3163] text-[#8a82a8]"
               title="Checking difficulty..."
             >
               ...
@@ -924,7 +924,7 @@ export default function QuestionSubmitForm({
               setOriginalQuestionId(null);
               setError("");
             }}
-            className="mt-3 text-xs text-[#666680] hover:text-[#a0a0b8] transition-colors"
+            className="mt-3 text-xs text-[#8a82a8] hover:text-[#b9b1d3] transition-colors"
           >
             Clear form
           </button>

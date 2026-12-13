@@ -35,7 +35,7 @@ export default function RoundRedirect() {
     <div className="min-h-screen">
       <NavBar />
       <div className="flex items-center justify-center py-20">
-        <div className="animate-pulse text-[#e94560]">Loading...</div>
+        <div className="animate-pulse text-[#f2a33a]">Loading...</div>
       </div>
     </div>
   );

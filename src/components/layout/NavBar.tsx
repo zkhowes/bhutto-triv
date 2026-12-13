@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Avatar from "@/components/ui/Avatar";
+import PeakMark from "@/components/brand/PeakMark";
 import WhatsNewModal from "@/components/ui/WhatsNewModal";
 
 interface Notification {
@@ -49,17 +50,9 @@ export default function NavBar() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [shortSha, setShortSha] = useState<string | null>(null);
   const [commissionerLeagueId, setCommissionerLeagueId] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    fetch("/api/version")
-      .then((r) => r.json())
-      .then((d) => setShortSha(d.shortSha ?? null))
-      .catch(() => {});
-  }, []);
 
   useEffect(() => {
     if (!session?.user) return;
@@ -173,73 +166,28 @@ export default function NavBar() {
 
   return (
     <>
-    <nav className="sticky top-0 z-50 bg-[#1a1a2e]/95 backdrop-blur border-b border-[#1e3a5f]">
-      <div className="max-w-7xl mx-auto px-4">
+    <nav className="sticky top-0 z-50 bg-[#1c1638]/90 backdrop-blur border-b border-[#3a3163]">
+      <div className="max-w-3xl mx-auto px-4">
         <div className="flex items-center justify-between h-14">
-          {/* Logo */}
-          <Link
-            href="/dashboard"
-            className="flex items-center gap-2 font-bold text-lg"
-          >
-            <svg className="w-5 h-5 text-[#a0a0b8]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1h-2z" />
-            </svg>
-            <span className="text-[#e94560]">BW</span>
-            <span className="hidden sm:inline text-white">Bhutto Wisdom</span>
-            {session.user.isSuperAdmin && (
-              <span className="text-xs font-bold text-amber-400 bg-amber-400/10 px-1.5 py-0.5 rounded ml-2">
-                SA
-              </span>
-            )}
+          <Link href="/dashboard" className="flex items-center gap-2" aria-label="Bhutto Wisdom home">
+            <PeakMark />
+            <span className={`font-display text-lg sm:text-xl whitespace-nowrap text-[var(--snow)] ${commissionerLeagueId ? "hidden sm:inline" : ""}`}>Bhutto Wisdom</span>
           </Link>
-          {shortSha && (
-            <Link
-              href="/version"
-              className="text-xs font-mono text-[#606080] hover:text-[#a0a0b8] transition-colors ml-1"
-            >
-              {shortSha}
-            </Link>
-          )}
 
-          {/* Desktop Nav */}
-          <div className="hidden md:flex items-center gap-6">
+          <div className="flex items-center gap-2">
             <Link
               href="/questions/workshop"
-              className="text-[#a0a0b8] hover:text-white transition-colors text-sm font-medium"
+              className="flex items-center gap-1.5 h-10 px-3 rounded-full text-sm font-semibold text-[var(--snow)] border border-[#5b4f8a] hover:border-[var(--saffron)] transition-colors"
             >
-              Workshop
+              <svg className="w-4 h-4 text-[var(--saffron)]" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 1.5l1.9 4.6 4.6 1.9-4.6 1.9L10 14.5 8.1 9.9 3.5 8l4.6-1.9z"/><path d="M16 13l.8 2.2L19 16l-2.2.8L16 19l-.8-2.2L13 16l2.2-.8z" opacity=".7"/></svg>
+              Questions
             </Link>
-            {session.user.isSuperAdmin && (
-              <Link
-                href="/admin"
-                className="text-amber-400 hover:text-amber-300 transition-colors text-sm font-medium"
-              >
-                Admin
-              </Link>
-            )}
-          </div>
-
-          {/* Right side */}
-          <div className="flex items-center gap-3">
-            {/* Workshop icon (mobile only — desktop has text link) */}
-            <Link
-              href="/questions/workshop"
-              className="flex md:hidden items-center justify-center w-8 h-8 rounded-full bg-[#1e3a5f] text-[#a0a0b8] hover:text-white hover:bg-[#254a73] transition-colors"
-              title="Question Workshop"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-              </svg>
-            </Link>
-
-            {/* Commissioner icon */}
             {commissionerLeagueId && (
               <Link
                 href={`/leagues/${commissionerLeagueId}/commissioner`}
-                className="flex items-center justify-center w-8 h-8 rounded-full bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 transition-colors font-bold text-sm"
-                title="Commissioner Tools"
+                className="flex items-center h-10 px-3 rounded-full text-sm font-semibold bg-[var(--maroon)] text-[var(--snow)]"
               >
-                C
+                Commish
               </Link>
             )}
 
@@ -264,40 +212,49 @@ export default function NavBar() {
               {menuOpen && (
                 <div className="absolute right-0 mt-2 w-80 card py-0 z-50 shadow-xl overflow-hidden">
                   {/* User info */}
-                  <div className="px-4 py-3 border-b border-[#1e3a5f]">
+                  <div className="px-4 py-3 border-b border-[#3a3163]">
                     <p className="text-sm font-medium text-white">
                       {session.user.nickname || session.user.name}
                     </p>
-                    <p className="text-xs text-[#a0a0b8]">
+                    <p className="text-xs text-[#b9b1d3]">
                       {session.user.email}
                     </p>
                   </div>
 
                   {/* Quick links */}
-                  <div className="border-b border-[#1e3a5f]">
+                  <div className="border-b border-[#3a3163]">
                     <Link
                       href="/profile"
-                      className="block px-4 py-2 text-sm text-[#a0a0b8] hover:text-white hover:bg-[#1e3a5f]/50"
+                      className="block px-4 py-2 text-sm text-[#b9b1d3] hover:text-white hover:bg-[#3a3163]/50"
                       onClick={() => setMenuOpen(false)}
                     >
-                      Profile Settings
+                      Profile
                     </Link>
+                    {session.user.isSuperAdmin && (
+                      <Link
+                        href="/admin"
+                        className="block px-4 py-2 text-sm text-amber-300 hover:bg-white/5"
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        Admin
+                      </Link>
+                    )}
                     <Link
                       href="/questions/bank"
-                      className="block px-4 py-2 text-sm text-[#a0a0b8] hover:text-white hover:bg-[#1e3a5f]/50"
+                      className="block px-4 py-2 text-sm text-[#b9b1d3] hover:text-white hover:bg-[#3a3163]/50"
                       onClick={() => setMenuOpen(false)}
                     >
-                      Question Bank
+                      Question library
                     </Link>
                   </div>
 
                   {/* Notifications section */}
-                  <div className="flex items-center justify-between px-4 py-2 border-b border-[#1e3a5f]">
-                    <span className="text-xs font-semibold text-[#a0a0b8] uppercase tracking-wider">Notifications</span>
+                  <div className="flex items-center justify-between px-4 py-2 border-b border-[#3a3163]">
+                    <span className="text-xs font-semibold text-[#b9b1d3] uppercase tracking-wider">Notifications</span>
                     {notifications.some((n) => !n.isRead) && (
                       <button
                         onClick={markAllRead}
-                        className="text-xs text-[#4fc3f7] hover:text-white transition-colors"
+                        className="text-xs text-[#7fb2ff] hover:text-white transition-colors"
                       >
                         Mark all read
                       </button>
@@ -306,7 +263,7 @@ export default function NavBar() {
 
                   <div className="max-h-64 overflow-y-auto">
                     {notifications.length === 0 ? (
-                      <div className="px-4 py-6 text-center text-[#a0a0b8] text-xs">
+                      <div className="px-4 py-6 text-center text-[#b9b1d3] text-xs">
                         No notifications yet
                       </div>
                     ) : (
@@ -314,21 +271,21 @@ export default function NavBar() {
                         <button
                           key={notif.id}
                           onClick={() => handleNotificationClick(notif)}
-                          className={`w-full text-left px-4 py-2.5 border-b border-[#1e3a5f]/50 hover:bg-[#1e3a5f]/30 transition-colors flex gap-2.5 ${
-                            !notif.isRead ? "bg-[#1e3a5f]/20" : ""
+                          className={`w-full text-left px-4 py-2.5 border-b border-[#3a3163]/50 hover:bg-[#3a3163]/30 transition-colors flex gap-2.5 ${
+                            !notif.isRead ? "bg-[#3a3163]/20" : ""
                           }`}
                         >
                           <span className="text-sm flex-shrink-0 mt-0.5">
                             {TYPE_ICONS[notif.type] ?? ""}
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className={`text-xs font-medium leading-tight ${notif.isRead ? "text-[#a0a0b8]" : "text-white"}`}>
+                            <p className={`text-xs font-medium leading-tight ${notif.isRead ? "text-[#b9b1d3]" : "text-white"}`}>
                               {notif.title}
                             </p>
-                            <p className="text-xs text-[#606080] mt-0.5">{timeAgo(notif.createdAt)}</p>
+                            <p className="text-xs text-[#857da3] mt-0.5">{timeAgo(notif.createdAt)}</p>
                           </div>
                           {!notif.isRead && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#e94560] flex-shrink-0 mt-1.5" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#f2a33a] flex-shrink-0 mt-1.5" />
                           )}
                         </button>
                       ))
@@ -336,11 +293,11 @@ export default function NavBar() {
                   </div>
 
                   {notifications.length > 5 && (
-                    <div className="border-t border-[#1e3a5f] px-4 py-2">
+                    <div className="border-t border-[#3a3163] px-4 py-2">
                       <Link
                         href="/notifications"
                         onClick={() => setMenuOpen(false)}
-                        className="text-xs text-[#4fc3f7] hover:text-white transition-colors block text-center"
+                        className="text-xs text-[#7fb2ff] hover:text-white transition-colors block text-center"
                       >
                         View all notifications
                       </Link>
@@ -348,10 +305,10 @@ export default function NavBar() {
                   )}
 
                   {/* Sign out */}
-                  <div className="border-t border-[#1e3a5f]">
+                  <div className="border-t border-[#3a3163]">
                     <button
                       onClick={() => signOut({ callbackUrl: "/" })}
-                      className="block w-full text-left px-4 py-2 text-sm text-red-400 hover:text-red-300 hover:bg-[#1e3a5f]/50"
+                      className="block w-full text-left px-4 py-2 text-sm text-red-400 hover:text-red-300 hover:bg-[#3a3163]/50"
                     >
                       Sign Out
                     </button>

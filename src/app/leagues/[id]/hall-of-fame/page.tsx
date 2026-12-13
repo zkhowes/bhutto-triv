@@ -100,7 +100,7 @@ export default function HallOfFamePage() {
       <div className="min-h-screen">
         <NavBar />
         <div className="flex items-center justify-center py-20">
-          <div className="animate-pulse text-[#e94560]">Loading...</div>
+          <div className="animate-pulse text-[#f2a33a]">Loading...</div>
         </div>
       </div>
     );
@@ -113,11 +113,11 @@ export default function HallOfFamePage() {
         <div className="mb-6">
           <Link
             href={`/leagues/${leagueId}`}
-            className="text-sm text-[#a0a0b8] hover:text-white"
+            className="text-sm text-[#b9b1d3] hover:text-white"
           >
             &larr; Back to League
           </Link>
-          <h1 className="text-2xl font-bold text-[#fbbf24] mt-2">
+          <h1 className="text-2xl font-bold text-[#ffd27f] mt-2">
             &#127942; Hall of Fame
           </h1>
         </div>
@@ -130,8 +130,8 @@ export default function HallOfFamePage() {
               onClick={() => setTab(t as "awards" | "career" | "advanced")}
               className={`px-4 py-2 rounded-lg text-sm font-medium capitalize ${
                 tab === t || (t === "stats" && (tab === "career" || tab === "advanced"))
-                  ? "bg-[#e94560] text-white"
-                  : "bg-[#1e3a5f] text-[#a0a0b8]"
+                  ? "bg-[#f2a33a] text-[#1b1530]"
+                  : "bg-[#3a3163] text-[#b9b1d3]"
               }`}
             >
               {t === "stats" ? "Player Stats" : "Awards"}
@@ -142,15 +142,15 @@ export default function HallOfFamePage() {
         {/* Awards Tab */}
         {tab === "awards" && (
           awards.length === 0 ? (
-            <div className="card p-8 text-center text-[#666680]">
+            <div className="card p-8 text-center text-[#8a82a8]">
               No season awards yet. Complete a full season to generate awards!
             </div>
           ) : (
             <>
               {/* Champion Card */}
               {stats.length > 0 && (
-                <div className="card p-6 mb-6 text-center bg-gradient-to-br from-[#fbbf24]/10 to-[#1a1a2e]">
-                  <p className="text-3xl font-bold text-[#fbbf24] mb-2">👑 Champion</p>
+                <div className="card p-6 mb-6 text-center bg-gradient-to-br from-[#ffd27f]/10 to-[#1f1a3d]">
+                  <p className="text-3xl font-bold text-[#ffd27f] mb-2">👑 Champion</p>
                   <div className="flex items-center justify-center gap-3">
                     <Avatar
                       src={stats[0].avatarUrl}
@@ -159,7 +159,7 @@ export default function HallOfFamePage() {
                     />
                     <div className="text-left">
                       <p className="text-xl font-bold text-white">{stats[0].nickname}</p>
-                      <p className="text-sm text-[#a0a0b8]">
+                      <p className="text-sm text-[#b9b1d3]">
                         {stats[0].totalF1Points} game points · {stats[0].totalGames} games
                       </p>
                     </div>
@@ -182,12 +182,12 @@ export default function HallOfFamePage() {
                       return (
                         <div
                           key={award.id}
-                          className="card p-4 border border-[#fbbf24]/20 bg-gradient-to-br from-[#1a1a2e] to-[#0f0f23]"
+                          className="card p-4 border border-[#ffd27f]/20 bg-gradient-to-br from-[#1f1a3d] to-[#17132e]"
                         >
                           <div className="flex items-start gap-3">
                             <span className="text-2xl">{info.emoji}</span>
                             <div className="flex-1">
-                              <p className="text-[#fbbf24] font-bold text-sm">
+                              <p className="text-[#ffd27f] font-bold text-sm">
                                 {info.label}
                               </p>
                               <div className="flex items-center gap-2 mt-1.5">
@@ -200,7 +200,7 @@ export default function HallOfFamePage() {
                                   {award.nickname}
                                 </span>
                               </div>
-                              <p className="text-xs text-[#a0a0b8] mt-1">
+                              <p className="text-xs text-[#b9b1d3] mt-1">
                                 {award.stat}
                               </p>
                             </div>
@@ -219,16 +219,16 @@ export default function HallOfFamePage() {
         {/* Player Stats Tab (Merged Career + Advanced) */}
         {(tab === "career" || tab === "advanced" || tab === "stats") && (
           stats.length === 0 ? (
-            <div className="card p-8 text-center text-[#666680]">
+            <div className="card p-8 text-center text-[#8a82a8]">
               No stats yet. Play some games to build the Hall of Fame!
             </div>
           ) : (
             <div className="card overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-[#1e3a5f]">
-                    <th className="table-header p-2 text-left sticky left-0 bg-[#1a1a2e] z-10">#</th>
-                    <th className="table-header p-2 text-left sticky left-8 bg-[#1a1a2e] z-10 min-w-[120px]">Player</th>
+                  <tr className="border-b border-[#3a3163]">
+                    <th className="table-header p-2 text-left sticky left-0 bg-[#1f1a3d] z-10">#</th>
+                    <th className="table-header p-2 text-left sticky left-8 bg-[#1f1a3d] z-10 min-w-[120px]">Player</th>
                     <th className="table-header p-2 text-right">Game points</th>
                     <th className="table-header p-2 text-right">Games</th>
                     <th className="table-header p-2 text-right">Correct %</th>
@@ -269,22 +269,22 @@ export default function HallOfFamePage() {
                 <tbody>
                   {stats.map((s, i) => (
                     <tr key={s.playerId} className="table-row">
-                      <td className="p-2 sticky left-0 bg-[#1a1a2e]">
+                      <td className="p-2 sticky left-0 bg-[#1f1a3d]">
                         <span
                           className={`font-bold ${
                             i === 0
-                              ? "text-[#fbbf24]"
+                              ? "text-[#ffd27f]"
                               : i === 1
                                 ? "text-gray-300"
                                 : i === 2
                                   ? "text-amber-700"
-                                  : "text-[#666680]"
+                                  : "text-[#8a82a8]"
                           }`}
                         >
                           {i + 1}
                         </span>
                       </td>
-                      <td className="p-2 sticky left-8 bg-[#1a1a2e]">
+                      <td className="p-2 sticky left-8 bg-[#1f1a3d]">
                         <div className="flex items-center gap-2">
                           <Avatar
                             src={s.avatarUrl}
@@ -296,19 +296,19 @@ export default function HallOfFamePage() {
                           </span>
                         </div>
                       </td>
-                      <td className="p-2 text-right font-mono text-[#fbbf24] font-bold">
+                      <td className="p-2 text-right font-mono text-[#ffd27f] font-bold">
                         {s.totalF1Points}
                       </td>
-                      <td className="p-2 text-right text-[#a0a0b8]">
+                      <td className="p-2 text-right text-[#b9b1d3]">
                         {s.totalGames}
                       </td>
                       <td className="p-2 text-right text-emerald-400">
                         {Math.round(s.correctPct * 100)}%
                       </td>
-                      <td className="p-2 text-right text-[#a0a0b8]">
+                      <td className="p-2 text-right text-[#b9b1d3]">
                         {s.avgPlacement.toFixed(1)}
                       </td>
-                      <td className="p-2 text-right text-[#a0a0b8]">
+                      <td className="p-2 text-right text-[#b9b1d3]">
                         {s.bestPlacement || "-"}
                       </td>
                       <td className="p-2 text-right text-white">

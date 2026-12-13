@@ -71,11 +71,11 @@ export default function GameControl({
         <p className="text-xl uppercase tracking-[0.3em] drop-shadow-[0_2px_4px_rgba(233,69,96,0.3)]">
           {mode === "league" ? (
             <>
-              <span className="text-[#e94560] font-extrabold">Season </span>
+              <span className="text-[#f2a33a] font-extrabold">Season </span>
               <span className="text-white font-extrabold">{seasonNumber}</span>
-              <span className="text-[#a0a0b8] mx-2">&middot;</span>
+              <span className="text-[#b9b1d3] mx-2">&middot;</span>
               <Link href={`/games/${gameId}${actAsParam}`} className="hover:opacity-80 transition-opacity">
-                <span className="text-[#e94560] font-extrabold">Game </span>
+                <span className="text-[#f2a33a] font-extrabold">Game </span>
                 <span className="text-white font-extrabold">{gameNumber}</span>
               </Link>
             </>
@@ -83,17 +83,17 @@ export default function GameControl({
             <>
               {leagueId ? (
                 <Link href={`/leagues/${leagueId}`} className="hover:opacity-80 transition-opacity">
-                  <span className="text-[#e94560] font-extrabold">Season </span>
+                  <span className="text-[#f2a33a] font-extrabold">Season </span>
                   <span className="text-white font-extrabold">{seasonNumber}</span>
                 </Link>
               ) : (
                 <>
-                  <span className="text-[#e94560] font-extrabold">Season </span>
+                  <span className="text-[#f2a33a] font-extrabold">Season </span>
                   <span className="text-white font-extrabold">{seasonNumber}</span>
                 </>
               )}
-              <span className="text-[#a0a0b8] mx-2">&middot;</span>
-              <span className="text-[#e94560] font-extrabold">Game </span>
+              <span className="text-[#b9b1d3] mx-2">&middot;</span>
+              <span className="text-[#f2a33a] font-extrabold">Game </span>
               <span className="text-white font-extrabold">{gameNumber}</span>
             </>
           )}
@@ -102,7 +102,7 @@ export default function GameControl({
 
       {/* Round indicator circles */}
       <div className="mb-4">
-        <p className="text-xs text-[#e94560] uppercase tracking-wider font-bold mb-2 text-center">
+        <p className="text-xs text-[#f2a33a] uppercase tracking-wider font-bold mb-2 text-center">
           Rounds
         </p>
         <div className="flex flex-wrap gap-1.5 justify-center">
@@ -121,16 +121,16 @@ export default function GameControl({
                 onClick={() => onRoundSelect?.(r.id)}
                 className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold transition-colors ${
                   selectedRoundId === r.id
-                    ? "ring-2 ring-[#e94560] ring-offset-1 ring-offset-[#0f0f23]"
+                    ? "ring-2 ring-[#f2a33a] ring-offset-1 ring-offset-[#17132e]"
                     : ""
                 } ${
                   r.status === "graded"
                     ? "bg-emerald-500/20 text-emerald-400"
                     : r.status === "pending"
-                      ? "bg-[#0f0f23] text-[#666680]"
+                      ? "bg-[#17132e] text-[#8a82a8]"
                       : r.status === "under_review"
                         ? "bg-amber-500/20 text-amber-400 animate-pulse-slow"
-                        : "bg-[#e94560]/20 text-[#e94560] animate-pulse-slow"
+                        : "bg-[#f2a33a]/20 text-[#f2a33a] animate-pulse-slow"
                 }`}
               >
                 {r.number}
@@ -143,10 +143,10 @@ export default function GameControl({
                   r.status === "graded"
                     ? "bg-emerald-500/20 text-emerald-400"
                     : r.status === "pending"
-                      ? "bg-[#0f0f23] text-[#666680]"
+                      ? "bg-[#17132e] text-[#8a82a8]"
                       : r.status === "under_review"
                         ? "bg-amber-500/20 text-amber-400 animate-pulse-slow"
-                        : "bg-[#e94560]/20 text-[#e94560] animate-pulse-slow"
+                        : "bg-[#f2a33a]/20 text-[#f2a33a] animate-pulse-slow"
                 }`}
               >
                 {r.number}
@@ -158,15 +158,15 @@ export default function GameControl({
 
       {/* Play Control */}
       {mode === "league" && topPlayers && topPlayers.length > 0 && (
-        <div className="border-t border-[#1e3a5f] pt-3">
-          <p className="text-xs text-[#e94560] uppercase tracking-wider font-bold mb-2 text-center">
+        <div className="border-t border-[#3a3163] pt-3">
+          <p className="text-xs text-[#f2a33a] uppercase tracking-wider font-bold mb-2 text-center">
             Top 3
           </p>
           <div className="max-w-[220px] mx-auto space-y-1.5">
             {topPlayers.slice(0, 3).map((p, i) => (
               <div key={p.leaguePlayerId} className="flex items-center gap-2">
                 <span className={`w-5 text-center font-bold text-xs ${
-                  i === 0 ? "text-[#fbbf24]" : i === 1 ? "text-gray-300" : "text-amber-700"
+                  i === 0 ? "text-[#ffd27f]" : i === 1 ? "text-gray-300" : "text-amber-700"
                 }`}>
                   {i + 1}
                 </span>
@@ -174,7 +174,7 @@ export default function GameControl({
                 <span className="flex-1 text-white text-xs font-medium truncate">
                   {p.nickname}
                 </span>
-                <span className="text-xs font-mono text-[#fbbf24]">
+                <span className="text-xs font-mono text-[#ffd27f]">
                   {p.points}
                 </span>
               </div>
@@ -184,19 +184,19 @@ export default function GameControl({
       )}
 
       {mode === "game" && battingOrder && (
-        <div className="border-t border-[#1e3a5f] pt-3">
+        <div className="border-t border-[#3a3163] pt-3">
           <div className="flex justify-center gap-4 text-xs">
             <div className="text-center">
-              <span className="text-[#e94560] font-bold block">YOU&apos;RE UP:</span>
+              <span className="text-[#f2a33a] font-bold block">YOU&apos;RE UP:</span>
               <span className="text-white">{battingOrder.youreUp}</span>
             </div>
             <div className="text-center">
               <span className="text-amber-400 font-bold block">ON DECK:</span>
-              <span className="text-[#a0a0b8]">{battingOrder.onDeck}</span>
+              <span className="text-[#b9b1d3]">{battingOrder.onDeck}</span>
             </div>
             <div className="text-center">
               <span className="text-blue-400 font-bold block">IN THE HOLE:</span>
-              <span className="text-[#a0a0b8]">{battingOrder.inTheHole}</span>
+              <span className="text-[#b9b1d3]">{battingOrder.inTheHole}</span>
             </div>
           </div>
         </div>

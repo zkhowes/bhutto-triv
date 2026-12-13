@@ -123,7 +123,7 @@ export default function DashboardPage() {
       <div className="min-h-screen">
         <NavBar />
         <div className="flex items-center justify-center py-20">
-          <div className="animate-pulse text-[#e94560]">Loading...</div>
+          <div className="animate-pulse text-[#f2a33a]">Loading...</div>
         </div>
       </div>
     );
@@ -153,7 +153,7 @@ export default function DashboardPage() {
           <h1 className="text-2xl font-bold text-white">
             Welcome back, {session?.user?.nickname || session?.user?.name}
           </h1>
-          <p className="text-[#a0a0b8] text-sm mt-1">
+          <p className="text-[#b9b1d3] text-sm mt-1">
             {leagues.length > 0
               ? `You're in ${leagues.length} league${leagues.length === 1 ? "" : "s"}`
               : "Join a league or create one to get started!"}
@@ -162,7 +162,7 @@ export default function DashboardPage() {
 
         {/* Get Started — Create or Join */}
         <div className="card p-5 mb-8">
-          <h2 className="text-sm font-semibold text-[#a0a0b8] uppercase tracking-wider mb-4">
+          <h2 className="text-sm font-semibold text-[#b9b1d3] uppercase tracking-wider mb-4">
             Get Started
           </h2>
           <div className="flex flex-col sm:flex-row gap-3">
@@ -188,20 +188,20 @@ export default function DashboardPage() {
         </div>
 
         {/* Your Leagues */}
-        <div className="border-t border-[#1e3a5f] pt-6 mb-6">
+        <div className="border-t border-[#3a3163] pt-6 mb-6">
           <div className="mb-4">
             <h2 className="text-lg font-bold text-white">
               Your Leagues
             </h2>
             {leagues.length > 0 && (
-              <p className="text-sm text-[#a0a0b8] mt-0.5">
+              <p className="text-sm text-[#b9b1d3] mt-0.5">
                 {leagues.length} league{leagues.length !== 1 ? "s" : ""}
               </p>
             )}
           </div>
           {leagues.length === 0 ? (
             <div className="card p-8 text-center">
-              <p className="text-[#666680] mb-4">
+              <p className="text-[#8a82a8] mb-4">
                 You haven&apos;t joined any leagues yet.
               </p>
               <Link href="/leagues/create" className="btn-primary">
@@ -253,7 +253,7 @@ export default function DashboardPage() {
                           )}
                         </h3>
                         {(league.currentSeason || league.currentGame || league.currentRound) && (
-                          <p className="text-sm text-[#a0a0b8] mt-0.5">
+                          <p className="text-sm text-[#b9b1d3] mt-0.5">
                             {league.currentSeason && (
                               <span>S:{league.currentSeason.number}</span>
                             )}
@@ -270,7 +270,7 @@ export default function DashboardPage() {
                           </p>
                         )}
                         {action && (
-                          <p className={`text-sm mt-1 ${action.urgent ? "text-[#fbbf24] font-medium" : "text-[#666680]"}`}>
+                          <p className={`text-sm mt-1 ${action.urgent ? "text-[#ffd27f] font-medium" : "text-[#8a82a8]"}`}>
                             {action.urgent && "\u2192 "}{action.text}
                           </p>
                         )}
@@ -284,7 +284,7 @@ export default function DashboardPage() {
                         {league.myStanding?.isBusted ? (
                           <p className="text-xs mt-1 text-red-400">Busted</p>
                         ) : league.myStanding && league.myStanding.place !== null ? (
-                          <p className="text-xs mt-1 text-[#a0a0b8]">
+                          <p className="text-xs mt-1 text-[#b9b1d3]">
                             {ordinal(league.myStanding.place)} of {league.myStanding.total}
                           </p>
                         ) : null}
@@ -315,7 +315,7 @@ export default function DashboardPage() {
                           </button>
                         )}
                         <svg
-                          className="w-4 h-4 text-[#666680]"
+                          className="w-4 h-4 text-[#8a82a8]"
                           fill="none"
                           viewBox="0 0 24 24"
                           stroke="currentColor"

@@ -28,7 +28,7 @@ export default function Avatar({ src, name, size = "sm" }: AvatarProps) {
 
   return (
     <div
-      className={`${cls} rounded-full bg-[#e94560] flex items-center justify-center font-bold text-white flex-shrink-0`}
+      className={`${cls} rounded-full bg-[#8e2a3a] flex items-center justify-center font-bold text-[#f2ede3] flex-shrink-0`}
     >
       {initial}
     </div>

@@ -9,6 +9,7 @@ import Avatar from "@/components/ui/Avatar";
 import dynamic from "next/dynamic";
 import ShareButton from "@/components/ui/ShareButton";
 import ScoreBalance from "@/components/game/ScoreBalance";
+import { FormatTag } from "@/components/brand/FormatGlyph";
 import styles from "./scorecard.module.css";
 import GuideControl from "@/components/game/GuideControl";
 import RoundControl from "@/components/game/RoundControl";
@@ -205,6 +206,7 @@ export default function GamePage() {
   const [game, setGame] = useState<GameData | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedRoundId, setSelectedRoundId] = useState<string | null>(initialRoundId);
+  const [sheet, setSheet] = useState<null | "scores" | "rounds">(null);
   const [roundDataCache, setRoundDataCache] = useState<Map<string, RoundData>>(new Map());
   const prevActiveRoundIdRef = useRef<string | null>(null);
 
@@ -375,7 +377,7 @@ export default function GamePage() {
       <div className="min-h-screen">
         <NavBar />
         <div className="flex items-center justify-center py-20">
-          <div className="animate-pulse text-[#e94560]">Loading...</div>
+          <div className="animate-pulse text-[#f2a33a]">Loading...</div>
         </div>
       </div>
     );
@@ -576,7 +578,7 @@ export default function GamePage() {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-semibold text-white">Game in progress</p>
-                <p className="text-xs text-[#a0a0b8]">Jump in now — you can still join until the first round is graded.</p>
+                <p className="text-xs text-[#b9b1d3]">Jump in now — you can still join until the first round is graded.</p>
               </div>
               <button
                 onClick={async () => {
@@ -608,20 +610,10 @@ export default function GamePage() {
           </div>
           <div className={styles.roundLine}>
             <div>
-              <p className={styles.kicker}>Season {game.season.number} · Game {game.number}</p>
-              <h1>Round {selectedRound?.number ?? "—"}</h1>
+              <p className={styles.kicker}>Season {game.season.number}, game {game.number}</p>
+              <h1 className="font-display">Round {selectedRound?.number ?? "—"}<span className={styles.of}> of {game.totalRounds}</span></h1>
             </div>
             {myPlayerState && <ScoreBalance key={myPlayerState.leaguePlayerId} points={myPlayerState.points} />}
-          </div>
-          <div className={styles.roundNav}>
-            <label>View round
-              <select value={selectedRound?.id || ""} onChange={event => handleRoundSelect(event.target.value)}>
-                {game.rounds.map(round => <option key={round.id} value={round.id} disabled={round.isCancelled}>
-                  Round {round.number}{round.isCancelled ? " · cancelled" : round.status === "graded" ? " · final" : round.id === activeRound?.id ? " · current" : " · upcoming"}
-                </option>)}
-              </select>
-            </label>
-            {battingOrder && game.status === "active" && <span>At bat <strong>{battingOrder.youreUp}</strong></span>}
           </div>
         </header>
 
@@ -656,7 +648,7 @@ export default function GamePage() {
         {/* Previous round results (shown when a new round is active) */}
         {previousGradedRound && previousGradedRound.question && (
           <div className="mb-6">
-            <p className="text-xs text-[#a0a0b8] uppercase tracking-wider mb-3">
+            <p className="text-xs text-[#b9b1d3] uppercase tracking-wider mb-3">
               Last Round {previousGradedRoundInfo?.fromPreviousGame
                 ? `(Game ${(game.number - 1)} Round ${previousGradedRound.number})`
                 : `(Round ${previousGradedRound.number})`}
@@ -713,112 +705,71 @@ export default function GamePage() {
           </div>
         )}
 
-        {/* Score and Standings - Round Scorecard */}
-        <details className={styles.scorebook}>
-          <summary>Game scorecard &amp; standings</summary>
-          {battingOrder && <dl className={styles.order}>
-            <div><dt>At bat</dt><dd>{battingOrder.youreUp}</dd></div>
-            <div><dt>On deck</dt><dd>{battingOrder.onDeck}</dd></div>
-            <div><dt>In the hole</dt><dd>{battingOrder.inTheHole}</dd></div>
-          </dl>}
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="text-left">
-                  <th className="table-header pb-3 w-10">#</th>
-                  <th className="table-header pb-3">Player</th>
-                  {game.status !== "completed" && currentRoundData && (
-                    <th className="table-header pb-3 text-right">Status</th>
-                  )}
-                  <th className="table-header pb-3 text-right">Balance</th>
-                  {game.status === "completed" && <th className="table-header pb-3 text-right">Game points</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {sortedStandings.map((ps, i) => (
-                  <tr
-                    key={ps.leaguePlayerId}
-                    className={`table-row ${ps.leaguePlayerId === myPlayerId ? "bg-[#e94560]/5" : ""}`}
-                  >
-                    <td className="py-3">
-                      <span
-                        className={`font-bold ${
-                          i === 0
-                            ? "text-[#fbbf24]"
-                            : i === 1
-                              ? "text-gray-300"
-                              : i === 2
-                                ? "text-amber-700"
-                                : "text-[#666680]"
-                        }`}
-                      >
-                        {i + 1}
-                      </span>
-                    </td>
-                    <td className="py-3">
-                      <div className="flex items-center gap-2">
-                        <Avatar
-                          src={ps.leaguePlayer.user.avatarUrl || ps.leaguePlayer.user.image}
-                          name={ps.leaguePlayer.fakeNickname || ps.leaguePlayer.user.nickname}
-                          size="sm"
-                        />
-                        <span
-                          className="text-sm sm:text-base font-medium"
-                          style={chartInfo.playerColorMap[ps.leaguePlayerId] ? { color: chartInfo.playerColorMap[ps.leaguePlayerId] } : { color: "white" }}
-                        >
-                          {ps.leaguePlayer.fakeNickname || ps.leaguePlayer.user.nickname}
-                          {ps.leaguePlayerId === myPlayerId && (
-                            <span className="text-xs text-[#e94560] ml-1">(you)</span>
-                          )}
-                        </span>
-                      </div>
-                    </td>
-                    {game.status !== "completed" && currentRoundData && (
-                      <td className="py-3 text-right">
-                        <span className="text-xs text-[#a0a0b8]">
-                          {getPlayerRoundStatus(ps.leaguePlayerId)}
-                        </span>
-                      </td>
-                    )}
-                    <td className="py-3 text-right">
-                      <span className="font-mono font-bold text-[#fbbf24] text-base">
-                        {ps.points}
-                      </span>
-                    </td>
-                    {game.status === "completed" && <td className="py-3 text-right font-mono font-bold">{ps.totalF1Points}</td>}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        {/* Game Chart */}
-        {chartInfo.data.length >= 2 && (
-          <div className="mb-6">
-            <GameChart data={chartInfo.data} playerNames={chartInfo.playerNames} playerAvatars={chartInfo.playerAvatars} />
-          </div>
-        )}
+        <nav className={styles.dock} aria-label="Game">
+          <button type="button" data-active={sheet === null} onClick={() => { setSheet(null); if (activeRound) handleRoundSelect(activeRound.id); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20 L10 8 L14 14 L17 10 L21 20 Z" /></svg>Round
+          </button>
+          <button type="button" data-active={sheet === "scores"} onClick={() => setSheet(sheet === "scores" ? null : "scores")}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 V12 M10 20 V5 M16 20 V9 M22 20 H2" /></svg>Scores
+          </button>
+          <button type="button" data-active={sheet === "rounds"} onClick={() => setSheet(sheet === "rounds" ? null : "rounds")}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6 H20 M4 12 H20 M4 18 H14" /></svg>Rounds
+          </button>
+          <Link href={`/leagues/${league.id}`}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4 H16 V9 A4 4 0 0 1 8 9 Z M12 13 V17 M8 20 H16 M8 6 H4 A3 3 0 0 0 8 10 M16 6 H20 A3 3 0 0 1 16 10" /></svg>Season
+          </Link>
+        </nav>
 
-        </details>
-        <Link href={`/leagues/${league.id}/hall-of-fame`} className={styles.hall}>Hall of Fame ↗</Link>
-        {/* Season Standings Link */}
-        <Link
-          href={`/leagues/${league.id}`}
-          className="card-hover block p-5 mb-6"
-        >
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-semibold text-[#a0a0b8] uppercase tracking-wider">
-                Season {game.season.number} Standings
-              </h3>
-              <p className="text-white text-sm mt-1">
-                See season standings
-              </p>
+        {sheet && <div className={styles.scrim} onClick={() => setSheet(null)} aria-hidden="true" />}
+        {sheet === "scores" && (
+          <section className={styles.sheet} role="dialog" aria-label="Scores">
+            <header><h2 className="font-display">Scores</h2><button type="button" onClick={() => setSheet(null)} aria-label="Close scores">✕</button></header>
+            {battingOrder && game.status === "active" && <dl className={styles.order}>
+              <div><dt>At bat</dt><dd>{battingOrder.youreUp}</dd></div>
+              <div><dt>On deck</dt><dd>{battingOrder.onDeck}</dd></div>
+              <div><dt>In the hole</dt><dd>{battingOrder.inTheHole}</dd></div>
+            </dl>}
+            <ol className={styles.standings}>
+              {sortedStandings.map((ps, i) => (
+                <li key={ps.leaguePlayerId} data-me={ps.leaguePlayerId === myPlayerId || undefined}>
+                  <span className={styles.rank}>{i + 1}</span>
+                  <Avatar src={ps.leaguePlayer.user.avatarUrl || ps.leaguePlayer.user.image} name={ps.leaguePlayer.fakeNickname || ps.leaguePlayer.user.nickname} size="sm" />
+                  <span className={styles.who}>
+                    <span style={chartInfo.playerColorMap[ps.leaguePlayerId] ? { color: chartInfo.playerColorMap[ps.leaguePlayerId] } : undefined}>
+                      {ps.leaguePlayer.fakeNickname || ps.leaguePlayer.user.nickname}{ps.leaguePlayerId === myPlayerId && " (you)"}
+                    </span>
+                    {game.status !== "completed" && currentRoundData && <small>{getPlayerRoundStatus(ps.leaguePlayerId)}</small>}
+                  </span>
+                  <span className={styles.pts}>{ps.points}<small>{game.status === "completed" ? `${ps.totalF1Points} game pts` : "balance"}</small></span>
+                </li>
+              ))}
+            </ol>
+            {chartInfo.data.length >= 2 && (
+              <GameChart data={chartInfo.data} playerNames={chartInfo.playerNames} playerAvatars={chartInfo.playerAvatars} />
+            )}
+            <div className={styles.sheetLinks}>
+              <Link href={`/leagues/${league.id}`}>Season {game.season.number} standings</Link>
+              <Link href={`/leagues/${league.id}/hall-of-fame`}>Hall of Fame</Link>
             </div>
-            <svg className="w-5 h-5 text-[#666680]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-            </svg>
-          </div>
-        </Link>
+          </section>
+        )}
+        {sheet === "rounds" && (
+          <section className={styles.sheet} role="dialog" aria-label="Rounds">
+            <header><h2 className="font-display">Rounds</h2><button type="button" onClick={() => setSheet(null)} aria-label="Close rounds">✕</button></header>
+            <ul className={styles.roundList}>
+              {game.rounds.map(round => (
+                <li key={round.id}>
+                  <button type="button" disabled={round.isCancelled || round.status === "pending"} data-selected={round.id === selectedRound?.id || undefined}
+                    onClick={() => { setSheet(null); handleRoundSelect(round.id); }}>
+                    <span className="font-display">Round {round.number}</span>
+                    <span>{round.question ? <FormatTag format={round.question.answerFormat} /> : null}</span>
+                    <small>{round.isCancelled ? "Cancelled" : round.status === "graded" ? round.question?.category ?? "Final" : round.id === activeRound?.id ? "Now playing" : "Upcoming"}</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </main>
     </div>
   );

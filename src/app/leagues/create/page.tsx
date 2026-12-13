@@ -85,7 +85,7 @@ export default function CreateLeaguePage() {
       <div className="min-h-screen">
         <NavBar />
         <div className="flex items-center justify-center py-20">
-          <div className="animate-pulse text-[#e94560]">Loading...</div>
+          <div className="animate-pulse text-[#f2a33a]">Loading...</div>
         </div>
       </div>
     );
@@ -104,26 +104,26 @@ export default function CreateLeaguePage() {
             onClick={() => setType("single")}
             className={`card p-4 text-center transition-all ${
               type === "single"
-                ? "border-[#e94560] bg-[#e94560]/10"
-                : "hover:border-[#1e3a5f]"
+                ? "border-[#f2a33a] bg-[#f2a33a]/10"
+                : "hover:border-[#3a3163]"
             }`}
           >
             <div className="text-2xl mb-2">&#9889;</div>
             <h3 className="font-semibold text-white text-sm">Single Game</h3>
-            <p className="text-xs text-[#a0a0b8] mt-1">Quick one-off</p>
+            <p className="text-xs text-[#b9b1d3] mt-1">Quick one-off</p>
           </button>
           <button
             type="button"
             onClick={() => setType("season")}
             className={`card p-4 text-center transition-all ${
               type === "season"
-                ? "border-[#e94560] bg-[#e94560]/10"
-                : "hover:border-[#1e3a5f]"
+                ? "border-[#f2a33a] bg-[#f2a33a]/10"
+                : "hover:border-[#3a3163]"
             }`}
           >
             <div className="text-2xl mb-2">&#127942;</div>
             <h3 className="font-semibold text-white text-sm">League Seasons</h3>
-            <p className="text-xs text-[#a0a0b8] mt-1">Ongoing competition</p>
+            <p className="text-xs text-[#b9b1d3] mt-1">Ongoing competition</p>
           </button>
         </div>
 
@@ -134,13 +134,13 @@ export default function CreateLeaguePage() {
             className={`w-full card p-3 text-center mb-6 transition-all ${
               type === "test"
                 ? "border-purple-500 bg-purple-500/10"
-                : "hover:border-[#1e3a5f]"
+                : "hover:border-[#3a3163]"
             }`}
           >
             <span className="text-purple-400 font-semibold text-sm">
               &#128736; Test Mode (Dev Only)
             </span>
-            <span className="text-xs text-[#666680] ml-2">
+            <span className="text-xs text-[#8a82a8] ml-2">
               Create fake players, test all features
             </span>
           </button>
@@ -149,7 +149,7 @@ export default function CreateLeaguePage() {
         <form onSubmit={handleCreate} className="space-y-5">
           {/* League Name */}
           <div>
-            <label className="block text-sm font-medium text-[#a0a0b8] mb-1.5">
+            <label className="block text-sm font-medium text-[#b9b1d3] mb-1.5">
               League Name *
             </label>
             <input
@@ -167,7 +167,7 @@ export default function CreateLeaguePage() {
                     key={i}
                     type="button"
                     onClick={() => setName(s)}
-                    className="text-xs bg-[#1e3a5f] text-[#a0a0b8] px-2.5 py-1 rounded-full hover:bg-[#254a73] hover:text-white transition-colors"
+                    className="text-xs bg-[#3a3163] text-[#b9b1d3] px-2.5 py-1 rounded-full hover:bg-[#574b8a] hover:text-white transition-colors"
                   >
                     {s}
                   </button>
@@ -178,7 +178,7 @@ export default function CreateLeaguePage() {
 
           {/* Max Players */}
           <div>
-            <label htmlFor="max-players" className="block text-sm font-medium text-[#a0a0b8] mb-1.5">
+            <label htmlFor="max-players" className="block text-sm font-medium text-[#b9b1d3] mb-1.5">
               Max Players: {maxPlayers}
             </label>
             <input
@@ -190,7 +190,7 @@ export default function CreateLeaguePage() {
               onChange={(e) => setMaxPlayers(Number(e.target.value))}
               className="league-range"
             />
-            <div className="flex justify-between text-xs text-[#666680]">
+            <div className="flex justify-between text-xs text-[#8a82a8]">
               <span>2</span>
               <span>10</span>
             </div>
@@ -200,7 +200,7 @@ export default function CreateLeaguePage() {
           <button
             type="button"
             onClick={() => setShowAdvanced(!showAdvanced)}
-            className="text-sm text-[#a0a0b8] hover:text-white flex items-center gap-1"
+            className="text-sm text-[#b9b1d3] hover:text-white flex items-center gap-1"
           >
             <svg
               className={`w-4 h-4 transition-transform ${showAdvanced ? "rotate-90" : ""}`}
@@ -222,7 +222,7 @@ export default function CreateLeaguePage() {
             <div className="space-y-4 card p-4">
               {type !== "single" && (
                 <div>
-                  <label className="block text-sm font-medium text-[#a0a0b8] mb-1">
+                  <label className="block text-sm font-medium text-[#b9b1d3] mb-1">
                     Games per Season
                   </label>
                   <input
@@ -235,8 +235,8 @@ export default function CreateLeaguePage() {
                   />
                 </div>
               )}
-              <div className="card p-3 bg-[#0f0f23]/50">
-                <p className="text-xs text-[#a0a0b8]">
+              <div className="card p-3 bg-[#17132e]/50">
+                <p className="text-xs text-[#b9b1d3]">
                   Rounds per game = number of players (each player bats once)
                 </p>
               </div>

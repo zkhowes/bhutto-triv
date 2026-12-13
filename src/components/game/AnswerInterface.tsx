@@ -288,16 +288,16 @@ export default function AnswerInterface({
   return (
     <div className="card p-6" data-stage="answer">
       {/* Bet reminder & timer */}
-      <div className="flex items-center justify-between mb-4 pb-4 border-b border-[#1e3a5f]">
+      <div className="flex items-center justify-between mb-4 pb-4 border-b border-[#3a3163]">
         <div>
-          <p className="text-xs text-[#a0a0b8] uppercase tracking-wider">
+          <p className="text-xs text-[#b9b1d3] uppercase tracking-wider">
             {question.category}
           </p>
           {answerDeadline && (
             <div className="mt-1">
               <CountdownTimer deadlineTime={answerDeadline} />
               {answerDeadlineExtended && (
-                <p className="text-[11px] text-[#666680] mt-0.5">Extended for quiet hours</p>
+                <p className="text-[11px] text-[#8a82a8] mt-0.5">Extended for quiet hours</p>
               )}
             </div>
           )}
@@ -305,13 +305,13 @@ export default function AnswerInterface({
         <div className="text-right">
           {isBusted ? (
             <>
-              <p className="text-xs text-[#a0a0b8]">Bonus Mode</p>
+              <p className="text-xs text-[#b9b1d3]">Bonus Mode</p>
               <p className="text-sm font-bold text-amber-400">+1 if correct</p>
             </>
           ) : (
             <>
-              <p className="text-xs text-[#a0a0b8]">Wager locked</p>
-              <p data-wager className="text-lg font-bold text-[#fbbf24]">{betAmount} pts</p>
+              <p className="text-xs text-[#b9b1d3]">Wager locked</p>
+              <p data-wager className="text-lg font-bold text-[#ffd27f]">{betAmount} pts</p>
             </>
           )}
         </div>
@@ -333,7 +333,7 @@ export default function AnswerInterface({
               try {
                 const attr = JSON.parse(question.imageAttribution);
                 return (
-                  <p className="text-xs text-[#a0a0b8] mt-1">
+                  <p className="text-xs text-[#b9b1d3] mt-1">
                     Photo by{" "}
                     <a href={attr.profileUrl} target="_blank" rel="noopener noreferrer" className="underline">
                       {attr.name}
@@ -352,7 +352,7 @@ export default function AnswerInterface({
             <span className="text-xs font-bold text-amber-400 bg-amber-400/15 rounded px-2 py-1 uppercase tracking-wide">
               Closest Guess
             </span>
-            <span className="text-xs text-[#a0a0b8]">Closest to the answer wins (over or under)</span>
+            <span className="text-xs text-[#b9b1d3]">Closest to the answer wins (over or under)</span>
             {question.correctAnswerUnit && (
               <span className="text-xs font-semibold text-amber-300 bg-amber-400/10 rounded px-2 py-1">
                 Unit: {question.correctAnswerUnit}
@@ -365,7 +365,7 @@ export default function AnswerInterface({
             <span className="text-xs font-bold text-purple-400 bg-purple-400/15 rounded px-2 py-1 uppercase tracking-wide">
               Ordering
             </span>
-            <span className="text-xs text-[#a0a0b8]">Arrange items in the correct order</span>
+            <span className="text-xs text-[#b9b1d3]">Arrange items in the correct order</span>
           </div>
         )}
       </div>
@@ -382,16 +382,16 @@ export default function AnswerInterface({
                 disabled={isEliminated}
                 className={`w-full text-left p-4 rounded-lg border transition-all text-base ${
                   isEliminated
-                    ? "border-[#1e3a5f] bg-[#0a0a1a] text-[#444460] line-through opacity-50 cursor-not-allowed"
+                    ? "border-[#3a3163] bg-[#120f26] text-[#575073] line-through opacity-50 cursor-not-allowed"
                     : selectedOption === opt.key
-                      ? "border-[#e94560] bg-[#e94560]/10 text-white"
-                      : "border-[#1e3a5f] bg-[#0f0f23] text-[#a0a0b8] hover:border-[#2a5a8f]"
+                      ? "border-[#f2a33a] bg-[#f2a33a]/10 text-white"
+                      : "border-[#3a3163] bg-[#17132e] text-[#b9b1d3] hover:border-[#574b8a]"
                 }`}
               >
                 <span className="font-bold mr-3">{opt.key}.</span>
                 {opt.text}
                 {isEliminated && (
-                  <span className="ml-2 text-xs text-[#e94560]">eliminated</span>
+                  <span className="ml-2 text-xs text-[#f2a33a]">eliminated</span>
                 )}
               </button>
             );
@@ -415,7 +415,7 @@ export default function AnswerInterface({
               }}
             />
             {question.correctAnswerUnit && (
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-[#a0a0b8] pointer-events-none">
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-[#b9b1d3] pointer-events-none">
                 {question.correctAnswerUnit}
               </span>
             )}
@@ -440,7 +440,7 @@ export default function AnswerInterface({
         </div>
       ) : isOrdering ? (
         <div className="mb-4">
-          <p className="text-sm text-[#a0a0b8] mb-3 font-medium">
+          <p className="text-sm text-[#b9b1d3] mb-3 font-medium">
             Order these {orderingDirection ? `from ${orderingDirection}` : ""}:
           </p>
           {firstPlaceItem && (
@@ -457,10 +457,10 @@ export default function AnswerInterface({
                   className={`flex items-center gap-2 p-3 rounded-lg border transition-all ${
                     isPinned
                       ? "border-emerald-500/40 bg-emerald-500/10"
-                      : "border-[#1e3a5f] bg-[#0f0f23]"
+                      : "border-[#3a3163] bg-[#17132e]"
                   }`}
                 >
-                  <span className="w-6 h-6 rounded-full bg-[#1e3a5f] text-[#a0a0b8] flex items-center justify-center text-xs font-bold flex-shrink-0">
+                  <span className="w-6 h-6 rounded-full bg-[#3a3163] text-[#b9b1d3] flex items-center justify-center text-xs font-bold flex-shrink-0">
                     {posIdx + 1}
                   </span>
                   <span className="flex-1 text-white text-sm">
@@ -473,8 +473,8 @@ export default function AnswerInterface({
                       disabled={posIdx === 0}
                       className={`w-7 h-7 flex items-center justify-center rounded text-xs ${
                         posIdx === 0
-                          ? "text-[#444460] cursor-not-allowed"
-                          : "text-[#a0a0b8] hover:bg-[#1e3a5f] hover:text-white"
+                          ? "text-[#575073] cursor-not-allowed"
+                          : "text-[#b9b1d3] hover:bg-[#3a3163] hover:text-white"
                       }`}
                     >
                       ▲
@@ -485,8 +485,8 @@ export default function AnswerInterface({
                       disabled={posIdx === playerOrder.length - 1}
                       className={`w-7 h-7 flex items-center justify-center rounded text-xs ${
                         posIdx === playerOrder.length - 1
-                          ? "text-[#444460] cursor-not-allowed"
-                          : "text-[#a0a0b8] hover:bg-[#1e3a5f] hover:text-white"
+                          ? "text-[#575073] cursor-not-allowed"
+                          : "text-[#b9b1d3] hover:bg-[#3a3163] hover:text-white"
                       }`}
                     >
                       ▼
@@ -521,16 +521,16 @@ export default function AnswerInterface({
 
       {/* Power-up section (hidden for busted players — they don't have points to spend) */}
       {!isBusted && !powerUpUsed && isAnswerPhase && canAffordPowerUp && (
-        <div className="mb-4 p-3 rounded-lg border border-[#1e3a5f] bg-[#0a0a1a]">
+        <div className="mb-4 p-3 rounded-lg border border-[#3a3163] bg-[#120f26]">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs text-[#a0a0b8] font-medium">
+              <p className="text-xs text-[#b9b1d3] font-medium">
                 Power-Up Available
               </p>
               <p className="text-sm text-white">
                 {powerUpLabel[question.answerFormat] ?? "Power-Up"}
               </p>
-              <p className="text-xs text-[#666680] mt-0.5">
+              <p className="text-xs text-[#8a82a8] mt-0.5">
                 Cost: {powerUpCost} pt{powerUpCost !== 1 ? "s" : ""}
               </p>
             </div>
@@ -546,17 +546,17 @@ export default function AnswerInterface({
       )}
 
       {!isBusted && powerUpUsed && !hint && !eliminatedOption && !highLowResult && !firstPlaceItem && (
-        <div className="mb-4 text-xs text-[#666680] text-center">
+        <div className="mb-4 text-xs text-[#8a82a8] text-center">
           Power-up used this round
         </div>
       )}
 
       {/* Question rating (required) */}
-      <div className={`mb-4 p-3 rounded-lg border bg-[#0a0a1a] text-center ${
-        questionRating === 0 && error ? "border-red-500/50" : "border-[#1e3a5f]"
+      <div className={`mb-4 p-3 rounded-lg border bg-[#120f26] text-center ${
+        questionRating === 0 && error ? "border-red-500/50" : "border-[#3a3163]"
       }`}>
-        <p className="text-xs text-[#a0a0b8] uppercase tracking-wider mb-2">
-          Rate this question <span className="text-[#e94560]">*</span>
+        <p className="text-xs text-[#b9b1d3] uppercase tracking-wider mb-2">
+          Rate this question <span className="text-[#f2a33a]">*</span>
         </p>
         <StarRating value={questionRating} onChange={setQuestionRating} />
       </div>

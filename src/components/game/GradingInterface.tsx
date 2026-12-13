@@ -239,8 +239,8 @@ export default function GradingInterface({
 
   return (
     <div className="card p-6">
-      <h2 className="text-lg font-bold text-[#e94560] mb-1">Review Answers</h2>
-      <p className="text-sm text-[#a0a0b8] mb-4">
+      <h2 className="text-lg font-bold text-[#f2a33a] mb-1">Review Answers</h2>
+      <p className="text-sm text-[#b9b1d3] mb-4">
         {isPriceIsRight
           ? "Closest guess wins (over or under). Review the auto-grades below and override if needed."
           : isOrdering
@@ -249,8 +249,8 @@ export default function GradingInterface({
       </p>
 
       {/* Question & correct answer */}
-      <div className="bg-[#0f0f23] rounded-lg p-4 mb-5 border border-[#1e3a5f]">
-        <p className="text-xs text-[#a0a0b8] uppercase tracking-wider mb-1">
+      <div className="bg-[#17132e] rounded-lg p-4 mb-5 border border-[#3a3163]">
+        <p className="text-xs text-[#b9b1d3] uppercase tracking-wider mb-1">
           {question.category}
         </p>
         <p className="text-white font-medium mb-2">{question.questionText}</p>
@@ -268,7 +268,7 @@ export default function GradingInterface({
               try {
                 const attr = JSON.parse(question.imageAttribution);
                 return (
-                  <p className="text-xs text-[#a0a0b8] mt-1">
+                  <p className="text-xs text-[#b9b1d3] mt-1">
                     Photo by{" "}
                     <a href={attr.profileUrl} target="_blank" rel="noopener noreferrer" className="underline">
                       {attr.name}
@@ -322,16 +322,16 @@ export default function GradingInterface({
             .map((a) => a.questionRating!);
           if (ratings.length === 0) return (
             <div className="mt-2 flex items-center gap-2">
-              <span className="text-xs text-[#666680] uppercase tracking-wider">Question Rating:</span>
-              <span className="text-xs text-[#666680]">No ratings yet</span>
+              <span className="text-xs text-[#8a82a8] uppercase tracking-wider">Question Rating:</span>
+              <span className="text-xs text-[#8a82a8]">No ratings yet</span>
             </div>
           );
           const avg = ratings.reduce((s, r) => s + r, 0) / ratings.length;
           return (
             <div className="mt-2 flex items-center gap-2">
-              <span className="text-xs text-[#666680] uppercase tracking-wider">Question Rating:</span>
+              <span className="text-xs text-[#8a82a8] uppercase tracking-wider">Question Rating:</span>
               <StarRating value={avg} size="sm" showLabel />
-              <span className="text-xs text-[#666680]">({ratings.length} rated)</span>
+              <span className="text-xs text-[#8a82a8]">({ratings.length} rated)</span>
               <InfoTooltip text="Question rating combines player star ratings with difficulty balance (~50% correct is ideal)." />
             </div>
           );
@@ -411,19 +411,19 @@ export default function GradingInterface({
                       </span>
                     )}
                   </div>
-                  <p className="text-sm text-[#a0a0b8] mt-1 truncate">
+                  <p className="text-sm text-[#b9b1d3] mt-1 truncate">
                     {isPriceIsRight ? "Guess: " : ""}{answerText}
                     {pirIsOver && (
                       <span className="ml-2 text-xs text-red-400">over</span>
                     )}
                     {orderingScore !== null && (
-                      <span className="ml-2 text-xs text-[#4fc3f7]">
+                      <span className="ml-2 text-xs text-[#7fb2ff]">
                         {orderingScore}/{orderingCorrectOrder.length} correct
                       </span>
                     )}
                   </p>
                   {answer.gradedBy === "ai" && !isPriceIsRight && (
-                    <p className="text-xs text-[#666680] mt-1">
+                    <p className="text-xs text-[#8a82a8] mt-1">
                       AI says: {answer.isCorrect ? "Correct" : "Incorrect"}
                     </p>
                   )}

@@ -64,7 +64,7 @@ export default function QuestionHistoryPage() {
       <div className="min-h-screen">
         <NavBar />
         <div className="flex items-center justify-center py-20">
-          <div className="animate-pulse text-[#e94560]">Loading...</div>
+          <div className="animate-pulse text-[#f2a33a]">Loading...</div>
         </div>
       </div>
     );
@@ -77,7 +77,7 @@ export default function QuestionHistoryPage() {
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-2xl font-bold text-white">Past Questions</h1>
-            <p className="text-sm text-[#a0a0b8]">
+            <p className="text-sm text-[#b9b1d3]">
               Questions you&apos;ve submitted and how players did
             </p>
           </div>
@@ -88,7 +88,7 @@ export default function QuestionHistoryPage() {
 
         {history.length === 0 ? (
           <div className="card p-8 text-center">
-            <p className="text-[#a0a0b8]">
+            <p className="text-[#b9b1d3]">
               No past questions yet. Submit a question when you&apos;re up!
             </p>
           </div>
@@ -100,7 +100,7 @@ export default function QuestionHistoryPage() {
                 <div key={entry.roundId} className="card overflow-hidden">
                   <button
                     onClick={() => setExpandedId(isExpanded ? null : entry.roundId)}
-                    className="w-full text-left p-4 hover:bg-[#1e3a5f]/20 transition-colors"
+                    className="w-full text-left p-4 hover:bg-[#3a3163]/20 transition-colors"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1 min-w-0">
@@ -108,10 +108,10 @@ export default function QuestionHistoryPage() {
                           {entry.question.questionText}
                         </p>
                         <div className="flex items-center gap-2 mt-1 flex-wrap">
-                          <span className="text-xs text-[#fbbf24]">
+                          <span className="text-xs text-[#ffd27f]">
                             {entry.question.category}
                           </span>
-                          <span className="text-xs text-[#666680]">
+                          <span className="text-xs text-[#8a82a8]">
                             {entry.leagueName} &middot; S{entry.seasonNumber}G{entry.gameNumber}R{entry.roundNumber}
                           </span>
                         </div>
@@ -128,7 +128,7 @@ export default function QuestionHistoryPage() {
                             {Math.round(entry.successRate * 100)}%
                           </span>
                         )}
-                        <span className="text-[#666680] text-sm">
+                        <span className="text-[#8a82a8] text-sm">
                           {isExpanded ? "\u25B2" : "\u25BC"}
                         </span>
                       </div>
@@ -136,9 +136,9 @@ export default function QuestionHistoryPage() {
                   </button>
 
                   {isExpanded && (
-                    <div className="border-t border-[#1e3a5f] px-4 pb-4 pt-3">
+                    <div className="border-t border-[#3a3163] px-4 pb-4 pt-3">
                       <div className="mb-3">
-                        <p className="text-xs text-[#a0a0b8]">
+                        <p className="text-xs text-[#b9b1d3]">
                           Answer: <span className="text-emerald-400">{entry.question.correctAnswer || entry.question.correctOption}</span>
                         </p>
                       </div>
@@ -146,7 +146,7 @@ export default function QuestionHistoryPage() {
                         {entry.playerResults.map((pr, i) => (
                           <div
                             key={i}
-                            className="flex items-center gap-2 py-1.5 px-2 rounded-lg hover:bg-[#0f0f23]/50"
+                            className="flex items-center gap-2 py-1.5 px-2 rounded-lg hover:bg-[#17132e]/50"
                           >
                             <Avatar
                               src={pr.avatarUrl}
@@ -178,7 +178,7 @@ export default function QuestionHistoryPage() {
                       <div className="mt-3 text-right">
                         <Link
                           href={`/rounds/${entry.roundId}`}
-                          className="text-xs text-[#4fc3f7] hover:text-white"
+                          className="text-xs text-[#7fb2ff] hover:text-white"
                         >
                           View full round
                         </Link>

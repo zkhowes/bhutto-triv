@@ -95,42 +95,42 @@ export default function CheatSeekerEye({
       </svg>
 
       {showTooltip && (
-        <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 z-50 w-48 p-3 rounded-lg bg-[#16162a] border border-[#1e3a5f] shadow-xl">
+        <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 z-50 w-48 p-3 rounded-lg bg-[#120f26] border border-[#3a3163] shadow-xl">
           {/* Heat label */}
           <div className="flex items-center justify-between mb-2">
             <span className={`text-xs font-bold ${adjustedHeat.color}`}>
               {adjustedHeat.label} {adjustedHeat.label === "On Fire" ? "\uD83D\uDD25" : ""}
             </span>
-            <span className="text-xs text-[#666680]">score: {adjustedHeat.score}</span>
+            <span className="text-xs text-[#8a82a8]">score: {adjustedHeat.score}</span>
           </div>
 
           {/* Stats grid */}
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-[#a0a0b8]">Tab switches</span>
+              <span className="text-xs text-[#b9b1d3]">Tab switches</span>
               <span
                 className={`text-xs font-mono ${
-                  data.tabSwitches > 0 ? "text-amber-400" : "text-[#666680]"
+                  data.tabSwitches > 0 ? "text-amber-400" : "text-[#8a82a8]"
                 }`}
               >
                 {data.tabSwitches}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-xs text-[#a0a0b8]">Window blurs</span>
+              <span className="text-xs text-[#b9b1d3]">Window blurs</span>
               <span
                 className={`text-xs font-mono ${
-                  data.blurCount > 0 ? "text-amber-400" : "text-[#666680]"
+                  data.blurCount > 0 ? "text-amber-400" : "text-[#8a82a8]"
                 }`}
               >
                 {data.blurCount}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-xs text-[#a0a0b8]">Time away</span>
+              <span className="text-xs text-[#b9b1d3]">Time away</span>
               <span
                 className={`text-xs font-mono ${
-                  data.timeAway > 10000 ? "text-amber-400" : "text-[#666680]"
+                  data.timeAway > 10000 ? "text-amber-400" : "text-[#8a82a8]"
                 }`}
               >
                 {data.timeAway > 0
@@ -139,22 +139,22 @@ export default function CheatSeekerEye({
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-xs text-[#a0a0b8]">Paste detected</span>
+              <span className="text-xs text-[#b9b1d3]">Paste detected</span>
               <span
                 className={`text-xs font-mono ${
-                  data.pasteDetected ? "text-red-400" : "text-[#666680]"
+                  data.pasteDetected ? "text-red-400" : "text-[#8a82a8]"
                 }`}
               >
                 {data.pasteDetected ? "Yes" : "No"}
               </span>
             </div>
             {answerTimeSeconds != null && (
-              <div className="flex items-center justify-between pt-1 border-t border-[#1e3a5f]">
-                <span className="text-xs text-[#a0a0b8]">Answer time</span>
+              <div className="flex items-center justify-between pt-1 border-t border-[#3a3163]">
+                <span className="text-xs text-[#b9b1d3]">Answer time</span>
                 <span className={`text-xs font-mono ${answerTimeSlow > 0 ? "text-amber-400" : "text-purple-400"}`}>
                   {answerTimeSeconds}s
                   {medianAnswerTimeSeconds != null && medianAnswerTimeSeconds > 0 && (
-                    <span className="text-[#666680] ml-1">
+                    <span className="text-[#8a82a8] ml-1">
                       ({(answerTimeSeconds / medianAnswerTimeSeconds).toFixed(1)}x)
                     </span>
                   )}
@@ -164,7 +164,7 @@ export default function CheatSeekerEye({
           </div>
 
           {/* Arrow */}
-          <div className="absolute left-1/2 -translate-x-1/2 top-full w-0 h-0 border-l-4 border-r-4 border-t-4 border-l-transparent border-r-transparent border-t-[#1e3a5f]" />
+          <div className="absolute left-1/2 -translate-x-1/2 top-full w-0 h-0 border-l-4 border-r-4 border-t-4 border-l-transparent border-r-transparent border-t-[#3a3163]" />
         </div>
       )}
     </div>

@@ -69,13 +69,13 @@ export default function CategorySelect({
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={`input-field text-left flex items-center justify-between w-full ${
-          value ? "text-white" : "text-[#666680]"
+          value ? "text-white" : "text-[#8a82a8]"
         }`}
       >
         <span>{value || "Select a category..."}</span>
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          className={`w-4 h-4 text-[#666680] transition-transform ${
+          className={`w-4 h-4 text-[#8a82a8] transition-transform ${
             open ? "rotate-180" : ""
           }`}
           fill="none"
@@ -88,10 +88,10 @@ export default function CategorySelect({
       </button>
 
       {open && (
-        <div className="absolute z-20 mt-1 w-full max-h-72 overflow-auto rounded-lg border border-[#1e3a5f] bg-[#0f0f23] shadow-lg">
+        <div className="absolute z-20 mt-1 w-full max-h-72 overflow-auto rounded-lg border border-[#3a3163] bg-[#17132e] shadow-lg">
           {/* Defaults */}
           <div className="py-1">
-            <p className="px-3 pt-2 pb-1 text-xs uppercase tracking-wider text-[#666680]">
+            <p className="px-3 pt-2 pb-1 text-xs uppercase tracking-wider text-[#8a82a8]">
               Defaults
             </p>
             {CATEGORIES.map((cat) => (
@@ -102,8 +102,8 @@ export default function CategorySelect({
                   onChange(cat);
                   setOpen(false);
                 }}
-                className={`w-full text-left px-3 py-1.5 text-sm hover:bg-[#1e3a5f]/50 ${
-                  value === cat ? "text-white bg-[#e94560]/15" : "text-[#a0a0b8]"
+                className={`w-full text-left px-3 py-1.5 text-sm hover:bg-[#3a3163]/50 ${
+                  value === cat ? "text-white bg-[#f2a33a]/15" : "text-[#b9b1d3]"
                 }`}
               >
                 {cat}
@@ -113,8 +113,8 @@ export default function CategorySelect({
 
           {/* Custom */}
           {(customCategories.length > 0 || (value && !isDefaultCategory(value))) && (
-            <div className="py-1 border-t border-[#1e3a5f]">
-              <p className="px-3 pt-2 pb-1 text-xs uppercase tracking-wider text-[#666680]">
+            <div className="py-1 border-t border-[#3a3163]">
+              <p className="px-3 pt-2 pb-1 text-xs uppercase tracking-wider text-[#8a82a8]">
                 Custom
               </p>
               {customCategories.map((cat) => (
@@ -125,10 +125,10 @@ export default function CategorySelect({
                     onChange(cat.name);
                     setOpen(false);
                   }}
-                  className={`w-full text-left px-3 py-1.5 text-sm hover:bg-[#1e3a5f]/50 ${
+                  className={`w-full text-left px-3 py-1.5 text-sm hover:bg-[#3a3163]/50 ${
                     value === cat.name
-                      ? "text-white bg-[#e94560]/15"
-                      : "text-[#a0a0b8]"
+                      ? "text-white bg-[#f2a33a]/15"
+                      : "text-[#b9b1d3]"
                   }`}
                 >
                   {cat.name}
@@ -138,16 +138,16 @@ export default function CategorySelect({
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="w-full text-left px-3 py-1.5 text-sm text-white bg-[#e94560]/15"
+                  className="w-full text-left px-3 py-1.5 text-sm text-white bg-[#f2a33a]/15"
                 >
-                  {value} <span className="text-xs text-[#666680]">(new)</span>
+                  {value} <span className="text-xs text-[#8a82a8]">(new)</span>
                 </button>
               )}
             </div>
           )}
 
           {/* Create new */}
-          <div className="py-1 border-t border-[#1e3a5f]">
+          <div className="py-1 border-t border-[#3a3163]">
             {creating ? (
               <div className="px-2 py-1.5 flex gap-2">
                 <input
@@ -186,7 +186,7 @@ export default function CategorySelect({
               <button
                 type="button"
                 onClick={() => setCreating(true)}
-                className="w-full text-left px-3 py-2 text-sm text-[#4fc3f7] hover:bg-[#1e3a5f]/50 font-medium"
+                className="w-full text-left px-3 py-2 text-sm text-[#7fb2ff] hover:bg-[#3a3163]/50 font-medium"
               >
                 + Create new category
               </button>
