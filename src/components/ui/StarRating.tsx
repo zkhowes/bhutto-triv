@@ -32,6 +32,8 @@ export default function StarRating({
           <button
             key={star}
             type="button"
+            aria-label={`Rate ${star} of 5 stars`}
+            aria-pressed={interactive ? value === star : undefined}
             disabled={!interactive}
             onClick={() => onChange?.(star)}
             onMouseEnter={() => interactive && setHovered(star)}

@@ -7,8 +7,9 @@ import NavBar from "@/components/layout/NavBar";
 import Link from "next/link";
 import Avatar from "@/components/ui/Avatar";
 import dynamic from "next/dynamic";
-import LeagueHeader from "@/components/game/LeagueHeader";
-import GameControl from "@/components/game/GameControl";
+import ShareButton from "@/components/ui/ShareButton";
+import ScoreBalance from "@/components/game/ScoreBalance";
+import styles from "./scorecard.module.css";
 import GuideControl from "@/components/game/GuideControl";
 import RoundControl from "@/components/game/RoundControl";
 import BoxScoreControl from "@/components/game/BoxScoreControl";
@@ -82,6 +83,7 @@ interface RoundData {
   status: string;
   updatedAt: string;
   funFact: string | null;
+  funFactSourceUrl?: string | null;
   categoryRevealAt: string | null;
   atBatPlayerId: string | null;
   onDeckPlayerId: string | null;
@@ -197,7 +199,6 @@ export default function GamePage() {
   const gameId = params.id as string;
   const actAsPlayerId = searchParams.get("actAs");
   const initialRoundId = searchParams.get("round");
-  const actAsParam = actAsPlayerId ? `?actAs=${actAsPlayerId}` : "";
 
   const [game, setGame] = useState<GameData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -456,8 +457,10 @@ export default function GamePage() {
 
   // Determine which round data to use for the guide (always the active round, not selected)
   const activeRoundData = activeRound ? roundDataCache.get(activeRound.id) : null;
-  // Use active round for guide unless game is completed
-  const guideRoundData = game.status === "completed" ? currentRoundData : activeRoundData;
+  const selectedRound = game.rounds.find(round => round.id === selectedRoundId) ?? activeRound;
+  const viewingHistory = selectedRound && activeRound && selectedRound.id !== activeRound.id;
+  // History must never display another round's active wager or answer form.
+  const guideRoundData = viewingHistory || game.status === "completed" ? currentRoundData : activeRoundData;
 
   // Find the previous graded round for "last round results" display
   const getPreviousGradedRound = (): { round: RoundData; fromPreviousGame: boolean } | null => {
@@ -490,7 +493,7 @@ export default function GamePage() {
     <div className="min-h-screen">
       <NavBar />
       <AutoSkipAnnouncementModal leagueId={league.id} />
-      <div className="max-w-4xl mx-auto px-4 py-6">
+      <main className={styles.board}>
         {/* Test mode banner */}
         {league.type === "test" && (
           <div className="card p-3 mb-4 border-purple-500/30 flex items-center justify-between gap-3">
@@ -552,32 +555,39 @@ export default function GamePage() {
           </div>
         )}
 
-        {/* League Header */}
-        <LeagueHeader
-          leagueId={league.id}
-          leagueName={league.name}
-          shareType={selectedRoundId ? "round" : "game"}
-          shareEntityId={selectedRoundId || game.id}
-        />
-
-        {/* Game Control */}
-        <GameControl
-          seasonNumber={game.season.number}
-          gameNumber={game.number}
-          gameId={game.id}
-          gameStatus={game.status}
-          rounds={game.rounds}
-          totalRounds={game.totalRounds}
-          mode="game"
-          leagueId={league.id}
-          battingOrder={battingOrder}
-          selectedRoundId={selectedRoundId}
-          onRoundSelect={handleRoundSelect}
-          actAsParam={actAsParam}
-        />
+        <header className={styles.masthead}>
+          <div className={styles.leagueLine}>
+            <Link href={`/leagues/${league.id}`}>{league.name}</Link>
+            <ShareButton leagueId={league.id} type={selectedRoundId ? "round" : "game"}
+              entityId={selectedRoundId || game.id} title={league.name} />
+          </div>
+          <div className={styles.roundLine}>
+            <div>
+              <p className={styles.kicker}>Season {game.season.number} · Game {game.number}</p>
+              <h1>Round {selectedRound?.number ?? "—"}</h1>
+            </div>
+            {myPlayerState && <ScoreBalance key={myPlayerState.leaguePlayerId} points={myPlayerState.points} />}
+          </div>
+          <div className={styles.roundNav}>
+            <label>View round
+              <select value={selectedRound?.id || ""} onChange={event => handleRoundSelect(event.target.value)}>
+                {game.rounds.map(round => <option key={round.id} value={round.id} disabled={round.isCancelled}>
+                  Round {round.number}{round.isCancelled ? " · cancelled" : round.status === "graded" ? " · final" : round.id === activeRound?.id ? " · current" : " · upcoming"}
+                </option>)}
+              </select>
+            </label>
+            {battingOrder && game.status === "active" && <span>At bat <strong>{battingOrder.youreUp}</strong></span>}
+          </div>
+        </header>
 
         {/* Guide Control */}
-        <GuideControl
+        {viewingHistory && activeRound && game.status === "active" && (
+          <button type="button" className="btn-secondary mb-4" onClick={() => handleRoundSelect(activeRound.id)}>
+            Return to current round
+          </button>
+        )}
+        {(!viewingHistory || currentRoundData?.status === "graded" || currentRoundData?.status === "under_review") && <GuideControl
+          key={guideRoundData?.id}
           mode="game"
           round={guideRoundData || null}
           myPlayerId={myPlayerId}
@@ -590,12 +600,12 @@ export default function GamePage() {
           actAsPlayerId={actAsPlayerId}
           onRefresh={fetchGame}
           atBatPlayerName={activeRound ? getPlayerName(activeRound.atBatPlayerId) : undefined}
-          roundNumber={activeRound?.number}
+          roundNumber={guideRoundData?.number}
           gameNumber={game.number}
           autoSkipEnabled={league.autoSkipEnabled}
           roundUpdatedAt={guideRoundData?.updatedAt}
           quietHours={game.quietHours ?? null}
-        />
+        />}
 
         {/* Previous round results (shown when a new round is active) */}
         {previousGradedRound && previousGradedRound.question && (
@@ -606,6 +616,7 @@ export default function GamePage() {
                 : `(Round ${previousGradedRound.number})`}
             </p>
             <RoundControl
+              key={previousGradedRound.id}
               round={previousGradedRound}
               myPlayerId={myPlayerId}
               flagUsed={previousGradedRound.flagUsed}
@@ -630,6 +641,7 @@ export default function GamePage() {
         {showRoundResults && currentRoundData && (
           <div className="mb-6">
             <RoundControl
+              key={currentRoundData.id}
               round={currentRoundData}
               myPlayerId={myPlayerId}
               flagUsed={currentRoundData.flagUsed}
@@ -656,10 +668,13 @@ export default function GamePage() {
         )}
 
         {/* Score and Standings - Round Scorecard */}
-        <div className="card p-5 mb-6">
-          <h2 className="text-sm font-semibold text-[#a0a0b8] uppercase tracking-wider mb-4">
-            Game Scorecard
-          </h2>
+        <details className={styles.scorebook}>
+          <summary>Game scorecard &amp; standings</summary>
+          {battingOrder && <dl className={styles.order}>
+            <div><dt>At bat</dt><dd>{battingOrder.youreUp}</dd></div>
+            <div><dt>On deck</dt><dd>{battingOrder.onDeck}</dd></div>
+            <div><dt>In the hole</dt><dd>{battingOrder.inTheHole}</dd></div>
+          </dl>}
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
@@ -728,8 +743,6 @@ export default function GamePage() {
               </tbody>
             </table>
           </div>
-        </div>
-
         {/* Game Chart */}
         {chartInfo.data.length >= 2 && (
           <div className="mb-6">
@@ -737,6 +750,8 @@ export default function GamePage() {
           </div>
         )}
 
+        </details>
+        <Link href={`/leagues/${league.id}/hall-of-fame`} className={styles.hall}>Hall of Fame ↗</Link>
         {/* Season Standings Link */}
         <Link
           href={`/leagues/${league.id}`}
@@ -756,7 +771,7 @@ export default function GamePage() {
             </svg>
           </div>
         </Link>
-      </div>
+      </main>
     </div>
   );
 }

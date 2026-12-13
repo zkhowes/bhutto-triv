@@ -319,6 +319,7 @@ export default function GuideControl(props: GuideControlProps) {
       );
     }
 
+    if (!isCommissioner) return null;
     const regradeQuestionGraded = round.question
       ? {
           id: round.question.id,
@@ -342,12 +343,6 @@ export default function GuideControl(props: GuideControlProps) {
 
     return (
       <div className="card p-5 mb-6 text-center">
-        <p className="text-lg font-bold text-[#e94560] mb-1">
-          Round {round.number} Complete
-        </p>
-        <p className="text-sm text-[#a0a0b8]">
-          View results below
-        </p>
         {isCommissioner && round.question && (
           <div className="flex gap-2 justify-center mt-3">
             <button

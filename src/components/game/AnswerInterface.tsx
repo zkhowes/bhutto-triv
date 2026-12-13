@@ -288,7 +288,7 @@ export default function AnswerInterface({
   };
 
   return (
-    <div className="card p-6">
+    <div className="card p-6" data-stage="answer">
       {/* Bet reminder & timer */}
       <div className="flex items-center justify-between mb-4 pb-4 border-b border-[#1e3a5f]">
         <div>
@@ -312,8 +312,8 @@ export default function AnswerInterface({
             </>
           ) : (
             <>
-              <p className="text-xs text-[#a0a0b8]">Your Bet</p>
-              <p className="text-lg font-bold text-[#fbbf24]">{betAmount} pts</p>
+              <p className="text-xs text-[#a0a0b8]">Wager locked</p>
+              <p data-wager className="text-lg font-bold text-[#fbbf24]">{betAmount} pts</p>
             </>
           )}
         </div>
@@ -346,7 +346,7 @@ export default function AnswerInterface({
             })()}
           </div>
         )}
-        <h2 className="text-lg sm:text-xl font-semibold text-white leading-relaxed">
+        <h2 data-question className="text-lg sm:text-xl font-semibold text-white leading-relaxed">
           {question.questionText}
         </h2>
         {isPriceIsRight && (

@@ -105,11 +105,9 @@ export default function BettingInterface({
   };
 
   return (
-    <div className="card p-6">
-      <div className="text-center mb-6">
-        <p className="text-sm text-[#a0a0b8] uppercase tracking-wider">
-          Category
-        </p>
+    <div className="card p-6" data-stage="wager">
+      <div className="mb-5">
+        <h2 data-question className="font-bold text-white">Choose your wager</h2>
         {showCategory ? (
           <>
             <p className="text-2xl font-bold text-[#fbbf24] mt-1">{category}</p>
@@ -123,10 +121,7 @@ export default function BettingInterface({
           </>
         ) : (
           <div className="mt-2 px-4 py-3 rounded-lg bg-[#1a1a2e] border border-amber-500/30">
-            <p className="text-lg font-bold text-[#666680]">???</p>
-            <p className="text-xs text-amber-400/70 mt-1">
-              Category hidden — blind bet or reveal below
-            </p>
+            <p className="text-base text-amber-200">Reveal the category, or bet blind for a double payout.</p>
           </div>
         )}
         {showCategory && (atBatAvgRating != null || atBatSuccessRate != null) && (
@@ -155,9 +150,6 @@ export default function BettingInterface({
             )}
           </div>
         )}
-        <p className="text-base text-[#a0a0b8] mt-2">
-          Place your bet to see the question
-        </p>
       </div>
 
       {maxPoints > 1 && (
