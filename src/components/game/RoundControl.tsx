@@ -11,6 +11,7 @@ interface RoundControlProps {
     number: number;
     status?: string;
     funFact?: string | null;
+    funFactSourceUrl?: string | null;
     atBatPlayerId?: string | null;
     questionScore?: {
       avgRating: number | null;
@@ -126,16 +127,16 @@ export default function RoundControl({
   return (
     <div className="space-y-4">
       {/* Merged question card */}
-      <div className="card p-5">
+      <div className="card p-5" data-stage="recap">
         {/* Row 1: Category + question + my result badge */}
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col sm:flex-row items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
             <p className="text-sm text-[#a0a0b8] uppercase tracking-wider mb-1">
-              {round.question.category}
+              Round {round.number} recap · {round.question.category}
             </p>
-            <p className="text-white font-medium text-base sm:text-lg leading-relaxed">
+            <h2 data-question className="text-white font-medium leading-relaxed">
               {round.question.questionText}
-            </p>
+            </h2>
             {round.question.imageUrl && (
               <div className="mt-3">
                 <img
@@ -179,7 +180,7 @@ export default function RoundControl({
               </p>
               <p className="text-sm text-[#a0a0b8]">
                 {myAnswer.pointsWon > 0 ? "+" : ""}
-                {myAnswer.pointsWon} pts &middot; #{myAnswer.placement}
+                {myAnswer.pointsWon} pts {myAnswer.placement != null && <>· #{myAnswer.placement}</>}
                 {myAnswer.fastestLap && (
                   <span className="text-purple-400 font-semibold ml-1">
                     +1
@@ -194,7 +195,7 @@ export default function RoundControl({
         </div>
 
         {/* Row 2: Correct answer */}
-        <div className="mt-3">
+        <div className="mt-3" data-answer-key>
           {round.question.answerFormat === "ordering" ? (
             <div>
               <p className="text-sm text-emerald-400 font-medium mb-1">
@@ -263,6 +264,17 @@ export default function RoundControl({
           )}
         </div>
 
+        {round.funFact && (
+          <aside data-fact aria-label="Did you know?">
+            <h3>Did you know?</h3>
+            <p>{round.funFact}</p>
+            {round.funFactSourceUrl && /^https?:\/\//i.test(round.funFactSourceUrl) && (
+              <a className="inline-flex min-h-11 items-center underline text-amber-200"
+                href={round.funFactSourceUrl} target="_blank" rel="noopener noreferrer">Source</a>
+            )}
+          </aside>
+        )}
+
         {/* Question rating — left-aligned below answer */}
         {round.questionScore?.composite != null && (
           <div className="mt-2 flex items-center gap-2 flex-wrap">
@@ -306,16 +318,6 @@ export default function RoundControl({
             actAsPlayerId={actAsPlayerId}
             onFlagThrown={onRefresh}
           />
-        )}
-
-        {/* Row 3: Fun fact */}
-        {round.funFact && (
-          <div className="mt-4 pt-3 border-t border-purple-500/20">
-            <p className="text-xs font-bold text-purple-400 uppercase tracking-wider mb-1">
-              Did You Know?
-            </p>
-            <p className="text-base text-[#e8e8e8] leading-relaxed">{round.funFact}</p>
-          </div>
         )}
 
         {/* Flag outcome badge */}
