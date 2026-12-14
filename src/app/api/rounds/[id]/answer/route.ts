@@ -15,11 +15,9 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
 
   const { leaguePlayerId, selectedOption, freeTextAnswer, cheatSeekerData, questionRating } = await req.json();
 
-  // Validate questionRating if provided
-  if (questionRating !== undefined && questionRating !== null) {
-    if (typeof questionRating !== "number" || questionRating < 1 || questionRating > 5 || !Number.isInteger(questionRating)) {
-      return NextResponse.json({ error: "Rating must be integer 1-5" }, { status: 400 });
-    }
+  // Every answer carries a rating of the question, so each question gets scored.
+  if (typeof questionRating !== "number" || !Number.isInteger(questionRating) || questionRating < 1 || questionRating > 5) {
+    return NextResponse.json({ error: "Rate the question to lock in your answer." }, { status: 400 });
   }
   const roundId = params.id;
 

@@ -142,7 +142,15 @@
   /* Shared motion vocabulary. Every animation answers a player's action. */
   .rise-in { animation: rise-in .32s cubic-bezier(.2,.8,.2,1) both; }
   .pop-in { animation: pop-in .38s cubic-bezier(.2,1.4,.4,1) both; }
+
+  /* A hidden category reads as a pixelated word; revealing it sharpens the type. */
+  .pixel-veil { display: inline-grid; grid-template-columns: repeat(var(--cols), 12px); gap: 3px; }
+  .pixel-veil i { width: 12px; height: 12px; border-radius: 2px; background: var(--saffron); opacity: var(--o); animation: pixel-twinkle 2.8s ease-in-out infinite; animation-delay: var(--d); }
+  .depixel { animation: depixel .55s cubic-bezier(.2,.8,.2,1) both; }
 }
+
+@keyframes pixel-twinkle { 50% { opacity: calc(var(--o) * .4); } }
+@keyframes depixel { from { filter: blur(9px); opacity: .25; letter-spacing: .25em; } to { filter: none; opacity: 1; letter-spacing: normal; } }
 
 @keyframes rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes pop-in { 0% { opacity: 0; transform: scale(.85); } 100% { opacity: 1; transform: none; } }

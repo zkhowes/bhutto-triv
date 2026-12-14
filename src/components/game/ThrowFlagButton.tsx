@@ -15,6 +15,8 @@ interface ThrowFlagButtonProps {
   myPoints: number;
   actAsPlayerId: string | null;
   onFlagThrown: () => void;
+  /** Just the flag, for placing next to the answer. */
+  iconOnly?: boolean;
 }
 
 export default function ThrowFlagButton({
@@ -28,6 +30,7 @@ export default function ThrowFlagButton({
   myPoints,
   actAsPlayerId,
   onFlagThrown,
+  iconOnly = false,
 }: ThrowFlagButtonProps) {
   const [expanded, setExpanded] = useState(false);
   const [objection, setObjection] = useState("");
@@ -71,6 +74,17 @@ export default function ThrowFlagButton({
     }
   };
 
+  if (!expanded && iconOnly) {
+    return (
+      <button type="button" onClick={() => setExpanded(true)} aria-label="Throw a flag" title="Throw a flag"
+        className="grid place-items-center w-11 h-11 shrink-0 rounded-full border border-[#f59e0b4d] bg-[#f59e0b1a] hover:bg-[#f59e0b33] transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="w-5 h-5 text-red-500">
+          <path d="M4 2a1 1 0 0 1 1 1v1h11.586a1 1 0 0 1 .707 1.707L13.414 9.5l3.879 3.793A1 1 0 0 1 16.586 15H5v6a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1z" />
+        </svg>
+      </button>
+    );
+  }
+
   if (!expanded) {
     return (
       <div className="mt-4 flex items-center gap-2">
@@ -89,7 +103,7 @@ export default function ThrowFlagButton({
   }
 
   return (
-    <div className="mt-4 p-4 rounded-lg border border-amber-500/30 bg-amber-500/10">
+    <div className={`${iconOnly ? "basis-full text-left" : ""} mt-4 p-4 rounded-lg border border-amber-500/30 bg-amber-500/10`}>
       <p className="text-sm font-semibold text-amber-400 mb-2">
         Challenge this round
       </p>

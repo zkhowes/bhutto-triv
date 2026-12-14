@@ -166,6 +166,10 @@ export default function AnswerInterface({
       setError("Please arrange the items");
       return;
     }
+    if (questionRating < 1) {
+      setError("Rate the question to lock in");
+      return;
+    }
 
     setSubmitting(true);
     setError("");
@@ -198,7 +202,7 @@ export default function AnswerInterface({
               : isOrdering
                 ? orderingAnswer
                 : undefined,
-          questionRating: questionRating > 0 ? questionRating : undefined,
+          questionRating,
           cheatSeekerData: {
             tabSwitches: tabSwitches.current,
             timeAway: timeAway.current,
@@ -403,14 +407,16 @@ export default function AnswerInterface({
         </button>
       )}
 
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <span className="text-sm text-[var(--mist)]">Rate the question</span>
+      <div data-rating={questionRating > 0 ? "done" : hasAnswer ? "needed" : undefined}
+        className={`mb-4 flex flex-col items-center gap-1 rounded-2xl border px-4 py-3 transition-colors ${
+          hasAnswer && questionRating < 1 ? "border-[#f2a33a99] bg-[#f2a33a14]" : "border-[#3a3163]"}`}>
+        <span className={hasAnswer && questionRating < 1 ? "text-[var(--lamp)] font-semibold" : "text-[var(--mist)]"}>Rate the question</span>
         <StarRating value={questionRating} onChange={setQuestionRating} />
       </div>
 
       {error && <p role="alert" className="text-red-300 text-sm bg-red-500/10 rounded-xl p-3 mb-4">{error}</p>}
 
-      <button type="button" onClick={handleSubmit} disabled={submitting || !hasAnswer} className="btn-primary w-full text-lg">
+      <button type="button" onClick={handleSubmit} disabled={submitting || !hasAnswer || questionRating < 1} className="btn-primary w-full text-lg">
         {submitting ? <span className="inline-flex items-center justify-center gap-2"><Spinner /> Locking in</span> : "Lock in answer"}
       </button>
     </div>

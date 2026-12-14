@@ -1,6 +1,6 @@
 import type { Question } from "@prisma/client";
 import { after } from "next/server";
-import { generateFunFact } from "./ai";
+import { generateFunFact, generateRecallFact } from "./ai";
 import { editorialFact } from "./editorial-facts";
 import { prisma } from "./prisma";
 import { deriveCanonicalOrder } from "./scoring";
@@ -42,7 +42,9 @@ export function scheduleRoundFact(roundId: string, question: FactQuestion) {
       const generated = process.env.ANTHROPIC_API_KEY
         ? await generateFunFact(question.questionText, answer, question.category).catch(() => null)
         : null;
-      const fact = generated || editorialFact(question.questionText, answer);
+      // Sourced cards first; otherwise a cautious unsourced card so the recap is never bare.
+      const fact = generated || editorialFact(question.questionText, answer) ||
+        await generateRecallFact(question.questionText, answer, question.category).catch(() => null);
       if (!fact) return;
       // A regrade or successful challenge may have superseded this job.
       await prisma.round.updateMany({

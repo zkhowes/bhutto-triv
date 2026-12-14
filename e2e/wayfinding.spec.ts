@@ -11,7 +11,7 @@ test("scores, rounds and season are one tap from the round @desktop", async ({ b
   const viewer = [s.author, ...s.others].find(p => p.leaguePlayerId !== author2.leaguePlayerId)!;
   const page = await playerPage(browser, viewer);
   await page.goto(`/games/${s.gameId}`);
-  await expect(page.getByRole("slider")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reveal category" })).toBeVisible();
   await page.screenshot({ path: shot("wager"), fullPage: true });
 
   const dock = page.getByRole("navigation", { name: "Game" });

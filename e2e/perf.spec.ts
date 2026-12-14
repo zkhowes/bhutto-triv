@@ -11,7 +11,7 @@ test("wager screen is ready quickly and wagering reveals the question fast", asy
 
   const t0 = Date.now();
   await page.goto(`/games/${s.gameId}`);
-  await expect(page.getByRole("slider")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reveal category" })).toBeVisible();
   const ready = Date.now() - t0;
   const callsToReady = apiCalls.length;
 
