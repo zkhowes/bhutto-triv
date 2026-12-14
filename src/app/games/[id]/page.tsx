@@ -12,7 +12,7 @@ import ScoreBalance from "@/components/game/ScoreBalance";
 import { FormatTag } from "@/components/brand/FormatGlyph";
 import styles from "./scorecard.module.css";
 import GuideControl from "@/components/game/GuideControl";
-import RoundControl from "@/components/game/RoundControl";
+import RoundControl, { ResultHero } from "@/components/game/RoundControl";
 import { nextFactCheck } from "@/lib/recap-fact-refresh";
 import BoxScoreControl from "@/components/game/BoxScoreControl";
 import { STARTING_POINTS } from "@/lib/constants";
@@ -543,7 +543,9 @@ export default function GamePage() {
       ? activeRoundData.status === "awaiting_question"
       : (activeRoundData.status === "question_submitted" || activeRoundData.status === "category_revealed") && !myActiveAnswer?.answeredAt
   );
-
+  const lastRecap = previousGradedRound?.question ? previousGradedRound : null;
+  const myLastAnswer = lastRecap?.answers.find((a) => a.leaguePlayerId === myPlayerId);
+  const showGameScore = game.status === "active" && !needsMe && activeRoundData?.status === "awaiting_question";
 
   return (
     <div className="min-h-screen">
@@ -632,31 +634,10 @@ export default function GamePage() {
             Return to current round
           </button>
         )}
-        {/* Previous round results (shown when a new round is active) */}
-        {previousGradedRound && previousGradedRound.question && !needsMe && (
-          <div className="mb-6">
-            <p className="text-[var(--mist)] mb-2">
-              Last round{previousGradedRoundInfo?.fromPreviousGame ? ` of game ${game.number - 1}` : ""}
-            </p>
-            <RoundControl
-              key={previousGradedRound.id}
-              round={previousGradedRound}
-              myPlayerId={myPlayerId}
-              flagUsed={previousGradedRound.flagUsed}
-              flagWindowOpen={previousGradedRound.flagWindowOpen}
-              activePlayerCount={previousGradedRound.activePlayerCount}
-              actAsPlayerId={actAsPlayerId}
-              onRefresh={fetchGame}
-              isCommissioner={isCommissioner}
-            />
-            <div className="mt-4">
-              <BoxScoreControl
-                answers={previousGradedRound.answers}
-                question={previousGradedRound.question}
-                myPlayerId={myPlayerId}
-                categoryRevealAt={previousGradedRound.categoryRevealAt}
-              />
-            </div>
+        {/* Between turns, the last result leads. */}
+        {lastRecap && !needsMe && myLastAnswer && (
+          <div className="mb-4">
+            <ResultHero won={!!myLastAnswer.isCorrect} points={myLastAnswer.pointsWon} blind={!!myLastAnswer.isBlindBet} fastest={myLastAnswer.fastestLap} />
           </div>
         )}
 
@@ -683,34 +664,62 @@ export default function GamePage() {
           quietHours={game.quietHours ?? null}
         />}
 
-        {/* Previous round results (shown when a new round is active) */}
-        {previousGradedRound && previousGradedRound.question && needsMe && (
+        {/* Until the next question is posted, show where everyone stands. */}
+        {showGameScore && (
+          <section className="card p-5 mb-6" aria-label="Game score">
+            <h2 className="font-display text-2xl text-[var(--snow)] mb-2">Game score</h2>
+            <ol className={styles.standings}>
+              {sortedStandings.map((ps, i) => {
+                const last = lastRecap && !previousGradedRoundInfo?.fromPreviousGame
+                  ? lastRecap.answers.find((a) => a.leaguePlayerId === ps.leaguePlayerId) : undefined;
+                const delta = last ? last.pointsWon - (last.powerUpCost || 0) : 0;
+                return (
+                  <li key={ps.leaguePlayerId} data-me={ps.leaguePlayerId === myPlayerId || undefined}>
+                    <span className={styles.rank}>{i + 1}</span>
+                    <Avatar src={ps.leaguePlayer.user.avatarUrl || ps.leaguePlayer.user.image} name={ps.leaguePlayer.fakeNickname || ps.leaguePlayer.user.nickname} size="sm" />
+                    <span className={styles.who}>
+                      <span>{ps.leaguePlayer.fakeNickname || ps.leaguePlayer.user.nickname}{ps.leaguePlayerId === myPlayerId && " (you)"}</span>
+                      {ps.isEliminated && <small>Busted</small>}
+                    </span>
+                    <span className={styles.pts}>
+                      {ps.points}
+                      {delta !== 0 && <small className={delta > 0 ? "!text-emerald-300" : "!text-red-300"}>{delta > 0 ? "+" : "−"}{Math.abs(delta)}</small>}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        )}
+
+        {/* The previous round, with its fact, under the current turn. */}
+        {lastRecap && (
           <div className="mb-6">
-            <p className="text-[var(--mist)] mb-2">
+            <p className="text-[var(--mist)] mb-2 text-center">
               Last round{previousGradedRoundInfo?.fromPreviousGame ? ` of game ${game.number - 1}` : ""}
             </p>
             <RoundControl
-              key={previousGradedRound.id}
-              round={previousGradedRound}
+              key={lastRecap.id}
+              round={lastRecap}
+              showResult={needsMe}
               myPlayerId={myPlayerId}
-              flagUsed={previousGradedRound.flagUsed}
-              flagWindowOpen={previousGradedRound.flagWindowOpen}
-              activePlayerCount={previousGradedRound.activePlayerCount}
+              flagUsed={lastRecap.flagUsed}
+              flagWindowOpen={lastRecap.flagWindowOpen}
+              activePlayerCount={lastRecap.activePlayerCount}
               actAsPlayerId={actAsPlayerId}
               onRefresh={fetchGame}
               isCommissioner={isCommissioner}
             />
             <div className="mt-4">
               <BoxScoreControl
-                answers={previousGradedRound.answers}
-                question={previousGradedRound.question}
+                answers={lastRecap.answers}
+                question={lastRecap.question!}
                 myPlayerId={myPlayerId}
-                categoryRevealAt={previousGradedRound.categoryRevealAt}
+                categoryRevealAt={lastRecap.categoryRevealAt}
               />
             </div>
           </div>
         )}
-
 
         {/* Round Control (graded round content) */}
         {showRoundResults && currentRoundData && (

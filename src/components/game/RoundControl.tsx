@@ -4,7 +4,6 @@ import FlagTrail from "@/components/brand/FlagTrail";
 
 import { useState } from "react";
 import StarRating from "@/components/ui/StarRating";
-import InfoTooltip from "@/components/ui/InfoTooltip";
 import ThrowFlagButton from "@/components/game/ThrowFlagButton";
 
 interface RoundControlProps {
@@ -83,7 +82,7 @@ interface RoundControlProps {
 const EMBER_COLORS = ["var(--flag-blue)", "var(--flag-white)", "var(--flag-red)", "var(--flag-green)", "var(--flag-yellow)"];
 
 /** The player's own outcome, first: a burst of prayer-flag embers on a win. */
-function ResultHero({ won, points, blind, fastest }: { won: boolean; points: number; blind: boolean; fastest: boolean }) {
+export function ResultHero({ won, points, blind, fastest }: { won: boolean; points: number; blind: boolean; fastest: boolean }) {
   return (
     <div className={`card relative overflow-hidden text-center py-6 ${won ? "pop-in" : "result-miss"}`} data-result={won ? "won" : "lost"}>
       <FlagTrail step="result" done />
@@ -148,117 +147,111 @@ export default function RoundControl({
   };
 
   if (!round.question) return null;
+  const q = round.question;
+
+  let answerKey: React.ReactNode;
+  if (q.answerFormat === "ordering") {
+    let sorted: Array<{ item: string; value: string | number | null }> = [];
+    try {
+      const items: string[] = JSON.parse(q.orderingItems ?? "[]");
+      const order: number[] = q.orderingCorrectOrder ? JSON.parse(q.orderingCorrectOrder) : items.map((_, i) => i + 1);
+      const values: Array<string | number | null> | null = q.orderingItemValues ? JSON.parse(q.orderingItemValues) : null;
+      sorted = order.map((pos, idx) => ({ pos, item: items[idx], value: values?.[idx] ?? null }))
+        .sort((a, b) => a.pos - b.pos);
+    } catch { /* malformed legacy row */ }
+    answerKey = (
+      <div>
+        {q.orderingDirection && <p className="text-sm text-[var(--mist)] mb-1">{q.orderingDirection}</p>}
+        <ol className="space-y-0.5">
+          {sorted.map((entry, i) => (
+            <li key={i} className="font-display text-xl text-emerald-300">
+              {i + 1}. {entry.item}
+              {entry.value !== null && entry.value !== "" && <span className="text-base text-[var(--mist)]"> {entry.value}</span>}
+            </li>
+          ))}
+        </ol>
+      </div>
+    );
+  } else if (q.answerFormat === "price_is_right") {
+    const winner = sortedAnswers.find((a) => a.isCorrect);
+    const winnerName = winner ? winner.leaguePlayer.fakeNickname || winner.leaguePlayer.user.nickname : null;
+    const exact = winner?.freeTextAnswer != null && parseFloat(winner.freeTextAnswer) === parseFloat(q.correctAnswer ?? "NaN");
+    answerKey = (
+      <div>
+        <p className="font-display text-4xl leading-tight text-emerald-300">
+          {q.correctAnswer}{q.correctAnswerUnit && <span className="text-2xl"> {q.correctAnswerUnit}</span>}
+        </p>
+        {winner?.freeTextAnswer && (
+          <p className="text-sm text-[var(--mist)] mt-0.5">
+            Closest: <span className="text-white font-semibold">{winner.freeTextAnswer}</span> by {winnerName}{exact && ", exact"}
+          </p>
+        )}
+      </div>
+    );
+  } else {
+    answerKey = (
+      <p className="font-display text-4xl leading-tight text-emerald-300">
+        {q.answerFormat === "multiple_choice" ? getOptionText(q.correctOption) || q.correctOption : q.correctAnswer}
+      </p>
+    );
+  }
+
+  const flagButton = myPlayerId && round.status === "graded" && onRefresh ? (
+    <ThrowFlagButton
+      iconOnly
+      roundId={round.id}
+      myPlayerId={myPlayerId}
+      atBatPlayerId={round.atBatPlayerId || null}
+      flagUsed={flagUsed}
+      flagWindowOpen={flagWindowOpen}
+      activePlayerCount={activePlayerCount}
+      hasFlagReview={!!round.flagReview}
+      myPoints={round.game?.playerStates?.find((ps) => ps.leaguePlayerId === myPlayerId)?.points ?? 0}
+      actAsPlayerId={actAsPlayerId}
+      onFlagThrown={onRefresh}
+    />
+  ) : null;
 
   return (
     <div className="space-y-4">
       {showResult && myAnswer && <ResultHero won={!!myAnswer.isCorrect} points={myAnswer.pointsWon} blind={!!myAnswer.isBlindBet} fastest={myAnswer.fastestLap} />}
-      {/* Merged question card */}
-      <div className="card p-5" data-stage="recap">
-        {/* Row 1: Category + question + my result badge */}
-        <div className="flex flex-col sm:flex-row items-start justify-between gap-3">
-          <div className="flex-1 min-w-0">
-            <p className="text-[var(--saffron)] font-display text-xl mb-1">
-              Round {round.number}, {round.question.category}
-            </p>
-            <h2 data-question className="text-white font-medium leading-relaxed">
-              {round.question.questionText}
-            </h2>
-            {round.question.imageUrl && (
-              <div className="mt-3">
-                <img
-                  src={round.question.imageUrl}
-                  alt="Question image"
-                  className="rounded-xl w-full max-h-64 object-cover"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).parentElement!.style.display = "none";
-                  }}
-                />
-                {round.question.imageAttribution && (() => {
-                  try {
-                    const attr = JSON.parse(round.question!.imageAttribution!);
-                    return (
-                      <p className="text-xs text-[#b9b1d3] mt-1">
-                        Photo by{" "}
-                        <a href={attr.profileUrl} target="_blank" rel="noopener noreferrer" className="underline">
-                          {attr.name}
-                        </a>
-                      </p>
-                    );
-                  } catch { return null; }
-                })()}
-              </div>
-            )}
+      <div className="card p-5 text-center" data-stage="recap">
+        <p className="text-[var(--saffron)] font-display text-lg">
+          Round {round.number}, {round.question.category}
+        </p>
+        <h2 data-question className="mt-1 text-xl text-white font-semibold leading-snug">
+          {round.question.questionText}
+        </h2>
+        {round.question.imageUrl && (
+          <div className="mt-3">
+            <img
+              src={round.question.imageUrl}
+              alt="Question image"
+              className="rounded-xl w-full max-h-64 object-cover"
+              onError={(e) => {
+                (e.target as HTMLImageElement).parentElement!.style.display = "none";
+              }}
+            />
+            {round.question.imageAttribution && (() => {
+              try {
+                const attr = JSON.parse(round.question!.imageAttribution!);
+                return (
+                  <p className="text-xs text-[#b9b1d3] mt-1">
+                    Photo by{" "}
+                    <a href={attr.profileUrl} target="_blank" rel="noopener noreferrer" className="underline">
+                      {attr.name}
+                    </a>
+                  </p>
+                );
+              } catch { return null; }
+            })()}
           </div>
-        </div>
+        )}
 
-        {/* Row 2: Correct answer */}
-        <div className="mt-3" data-answer-key>
-          {round.question.answerFormat === "ordering" ? (
-            <div>
-              <p className="text-sm text-emerald-400 font-medium mb-1">
-                Correct order ({round.question.orderingDirection}):
-              </p>
-              {(() => {
-                try {
-                  const items: string[] = JSON.parse(round.question!.orderingItems ?? "[]");
-                  const order: number[] = round.question!.orderingCorrectOrder
-                    ? JSON.parse(round.question!.orderingCorrectOrder)
-                    : items.map((_, i) => i + 1);
-                  const values: Array<string | number | null> | null = round.question!.orderingItemValues
-                    ? JSON.parse(round.question!.orderingItemValues)
-                    : null;
-                  const sorted = order
-                    .map((pos, idx) => ({ pos, item: items[idx], value: values?.[idx] ?? null }))
-                    .sort((a, b) => a.pos - b.pos);
-                  return (
-                    <div className="space-y-0.5">
-                      {sorted.map((entry, i) => (
-                        <p key={i} className="text-xs text-emerald-400">
-                          {i + 1}. {entry.item}
-                          {entry.value !== null && entry.value !== "" ? ` [${entry.value}]` : ""}
-                        </p>
-                      ))}
-                    </div>
-                  );
-                } catch { return null; }
-              })()}
-            </div>
-          ) : round.question.answerFormat === "price_is_right" ? (
-            <div>
-              <p className="text-sm text-emerald-400">
-                Target: {round.question.correctAnswer}
-                {round.question.correctAnswerUnit ? ` ${round.question.correctAnswerUnit}` : ""}
-              </p>
-              {(() => {
-                const winner = sortedAnswers.find((a) => a.isCorrect);
-                const winnerName = winner
-                  ? winner.leaguePlayer.fakeNickname || winner.leaguePlayer.user.nickname
-                  : null;
-                const winnerGuess = winner?.freeTextAnswer;
-                const target = parseFloat(round.question!.correctAnswer ?? "NaN");
-                if (winner && winnerGuess) {
-                  return (
-                    <p className="text-xs text-[#b9b1d3] mt-0.5">
-                      Closest:{" "}
-                      <span className="text-white font-semibold">{winnerGuess}</span>
-                      {" "}by {winnerName}
-                      {parseFloat(winnerGuess) === target && (
-                        <span className="ml-1 text-emerald-400">(exact!)</span>
-                      )}
-                    </p>
-                  );
-                }
-                return null;
-              })()}
-            </div>
-          ) : (
-            <p className="text-sm text-emerald-400">
-              Answer:{" "}
-              {round.question.answerFormat === "multiple_choice"
-                ? `${round.question.correctOption}. ${getOptionText(round.question.correctOption)}`
-                : round.question.correctAnswer}
-            </p>
-          )}
+        {/* The answer, large, with the flag right beside it */}
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-2" data-answer-key>
+          <div className="min-w-0">{answerKey}</div>
+          {flagButton}
         </div>
 
         {round.funFact && (
@@ -266,7 +259,7 @@ export default function RoundControl({
             <h3>Did you know?</h3>
             <p>{round.funFact}</p>
             {round.funFactSourceUrl?.startsWith("https://en.wikipedia.org/w/index.php?oldid=") ? (
-              <small className="flex flex-wrap items-center gap-x-2">
+              <small className="flex flex-wrap items-center justify-center gap-x-2">
                 Adapted from
                 <a className="inline-flex min-h-11 items-center underline text-amber-200"
                   href={round.funFactSourceUrl} target="_blank" rel="noopener noreferrer">Wikipedia contributors</a>
@@ -284,57 +277,30 @@ export default function RoundControl({
           </aside>
         )}
 
-        {/* Question rating — left-aligned below answer */}
-        {round.questionScore?.composite != null && (
-          <div className="mt-2 flex items-center gap-2 flex-wrap">
-            <span className="text-xs text-[#b9b1d3] font-semibold">Question rating</span>
-            <span className="text-base text-[#ffd27f] font-bold">{round.questionScore.composite.toFixed(1)}</span>
-            <span className="text-sm text-[#8a82a8]">/ 5</span>
-            {round.questionScore.successRate != null && (
-              <span className="text-sm text-[#b9b1d3]">
-                {Math.round(round.questionScore.successRate * 100)}% correct
-              </span>
-            )}
-            <InfoTooltip text="Question rating combines player star ratings with difficulty balance (~50% correct is ideal)." />
-          </div>
-        )}
-        {/* Retroactive rating fallback (for players who didn't rate during answer) */}
-        {canRate && !existingRating && (
-          <div className="mt-2 flex items-center gap-2">
-            <span className="text-xs text-[#8a82a8]">Rate the question</span>
-            <StarRating
-              value={existingRating || 0}
-              size="sm"
-              onChange={handleRate}
-            />
-            {ratingSubmitting && (
-              <span className="text-xs text-[#8a82a8]">saving...</span>
-            )}
-          </div>
-        )}
-
-        {/* Throw Flag button — between answer/rating and fun fact */}
-        {myPlayerId && round.status === "graded" && onRefresh && (
-          <ThrowFlagButton
-            roundId={round.id}
-            myPlayerId={myPlayerId}
-            atBatPlayerId={round.atBatPlayerId || null}
-            flagUsed={flagUsed}
-            flagWindowOpen={flagWindowOpen}
-            activePlayerCount={activePlayerCount}
-            hasFlagReview={!!round.flagReview}
-            myPoints={round.game?.playerStates?.find((ps) => ps.leaguePlayerId === myPlayerId)?.points ?? 0}
-            actAsPlayerId={actAsPlayerId}
-            onFlagThrown={onRefresh}
-          />
-        )}
-
         {/* Flag outcome badge */}
         {round.flagReview && round.flagReview.status !== "pending" && (
           <div className={`mt-4 pt-3 border-t ${round.flagReview.status === "agreed" ? "border-emerald-500/20" : "border-red-500/20"}`}>
             <p className={`text-xs font-bold ${round.flagReview.status === "agreed" ? "text-emerald-400" : "text-amber-400"}`}>
               {round.flagReview.status === "agreed" ? "Round was challenged and thrown out" : "Flag was denied"}
             </p>
+          </div>
+        )}
+        {/* How the question played, after the fact */}
+        {(round.questionScore?.composite != null || (canRate && !existingRating)) && (
+          <div className="mt-4 pt-3 border-t border-[#3a3163] flex flex-col items-center gap-2">
+            {round.questionScore?.composite != null && (
+              <p className="text-sm text-[var(--mist)]">
+                Rated <span className="text-[var(--lamp)] font-bold">{round.questionScore.composite.toFixed(1)}</span> of 5
+                {round.questionScore.successRate != null && `, ${Math.round(round.questionScore.successRate * 100)}% got it`}
+              </p>
+            )}
+            {canRate && !existingRating && (
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-[var(--mist)]">Rate the question</span>
+                <StarRating value={0} size="sm" onChange={handleRate} />
+                {ratingSubmitting && <span className="text-xs text-[#8a82a8]">Saving</span>}
+              </div>
+            )}
           </div>
         )}
       </div>

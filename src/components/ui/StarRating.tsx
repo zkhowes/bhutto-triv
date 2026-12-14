@@ -17,7 +17,7 @@ export default function StarRating({
 }: StarRatingProps) {
   const [hovered, setHovered] = useState(0);
   const interactive = !!onChange;
-  const starSize = size === "sm" ? 16 : 24;
+  const starSize = size === "sm" ? 16 : 30;
 
   return (
     <div className="inline-flex items-center gap-1">
@@ -38,7 +38,7 @@ export default function StarRating({
             onClick={() => onChange?.(star)}
             onMouseEnter={() => interactive && setHovered(star)}
             onMouseLeave={() => interactive && setHovered(0)}
-            className={`p-0 border-0 bg-transparent ${
+            className={`${interactive && size === "md" ? "p-1" : "p-0"} border-0 bg-transparent ${
               interactive
                 ? "cursor-pointer hover:scale-110 transition-transform"
                 : "cursor-default"

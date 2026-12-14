@@ -4,10 +4,11 @@ import { factAnswer, scheduleRoundFact } from "../round-fact";
 const jobs = vi.hoisted(() => ({
   after: vi.fn<(work: () => Promise<void>) => void>(),
   generate: vi.fn(),
+  recall: vi.fn(),
   persist: vi.fn(),
 }));
 vi.mock("next/server", () => ({ after: jobs.after }));
-vi.mock("../ai", () => ({ generateFunFact: jobs.generate }));
+vi.mock("../ai", () => ({ generateFunFact: jobs.generate, generateRecallFact: jobs.recall }));
 vi.mock("../prisma", () => ({ prisma: { round: { updateMany: jobs.persist } } }));
 
 const question = {
@@ -45,6 +46,7 @@ it("leaves the recap available when the provider declines or fails", async () =>
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
     jobs.generate.mockResolvedValueOnce("").mockRejectedValueOnce(new Error("timeout"));
+    jobs.recall.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error("timeout"));
     scheduleRoundFact("r1", question);
     await jobs.after.mock.calls[0][0]();
     scheduleRoundFact("r2", question);
@@ -74,6 +76,14 @@ it("keeps the generated card when a topic also has an editorial match", async ()
   scheduleRoundFact("r1", { ...question, questionText: "Which baseball teams made the finals?" });
   await jobs.after.mock.calls[0][0]();
   expect(jobs.persist.mock.calls[0][0].data.funFact).toBe("Specific verified detail");
+});
+
+it("falls back to an unsourced card when no sourced card is available", async () => {
+  jobs.generate.mockResolvedValueOnce(null);
+  jobs.recall.mockResolvedValueOnce({ text: "Octaves share a pitch class.", source: null, corroboratingSource: null });
+  scheduleRoundFact("r1", question);
+  await jobs.after.mock.calls[0][0]();
+  expect(jobs.persist.mock.calls[0][0].data).toEqual({ funFact: "Octaves share a pitch class.", funFactSourceUrl: null, funFactCorroborationUrl: null });
 });
 
 it("leaves scoring intact when called outside a Next request", () => {

@@ -54,6 +54,7 @@ export default function BettingInterface({
   const [placing, setPlacing] = useState(false);
   const [betPlaced, setBetPlaced] = useState(false);
   const [error, setError] = useState("");
+  const [revealedFromVeil, setRevealedFromVeil] = useState(false);
   const [mode, setMode] = useState<"choose" | "revealed" | "blind">(
     roundStatus === "question_submitted" && !blindBetUsed && !isAtBat ? "choose" : "revealed"
   );
@@ -84,38 +85,14 @@ export default function BettingInterface({
   ].filter(Boolean);
   const allIn = betAmount === maxPoints;
   const busy = placing || betPlaced;
+  const hidden = mode !== "revealed";
 
-  return (
-    <div className="card" data-stage="wager">
-      <FlagTrail step="wager" />
-
-      {mode === "choose" ? (
-        <div className="mb-5 rise-in">
-          <p className="font-display text-3xl text-[var(--snow)]">Mystery category</p>
-          <p className="text-[var(--mist)] mt-1">Reveal it, or wager without looking for double the win.</p>
-        </div>
-      ) : (
-        <div className="mb-5 rise-in">
-          <p className="font-display text-4xl leading-tight text-[var(--saffron)]">{category}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-            {answerFormat && <FormatTag format={answerFormat} />}
-            {stats.length > 0 && (
-              <span className="text-sm text-[var(--mist)]" title="This asker's average question rating and how often players get their questions right">
-                {askerName ? `${askerName}: ` : ""}{stats.join(", ")}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
-
-      <div className="flex items-end justify-between mb-1">
-        <p className="text-[var(--mist)]" id="wager-label">Your wager</p>
-        {answerDeadline && <CountdownTimer deadlineTime={answerDeadline} />}
-      </div>
-      <p className="font-display text-6xl leading-none text-[var(--snow)] tabular-nums" aria-live="polite">
+  const wager = (
+    <>
+      <p className="text-center text-[var(--mist)]" id="wager-label">Your wager</p>
+      <p className="text-center font-display text-6xl leading-none text-[var(--snow)] tabular-nums" aria-live="polite">
         {betAmount}<span className="text-2xl text-[var(--haze)]"> of {maxPoints}</span>
       </p>
-
       {maxPoints > 1 && (
         <>
           <BetSlider value={betAmount} min={1} max={maxPoints} onChange={setBetAmount} disabled={busy} showValue={false} />
@@ -130,12 +107,37 @@ export default function BettingInterface({
           </div>
         </>
       )}
+    </>
+  );
+
+  return (
+    <div className="card" data-stage="wager">
+      <FlagTrail step="wager" />
+
+      <div className="mb-6 text-center">
+        {hidden ? (
+          <p className="py-2" aria-label="Hidden category" role="img"><PixelVeil /></p>
+        ) : (
+          <p className={`font-display text-4xl leading-tight text-[var(--saffron)] ${revealedFromVeil ? "depixel" : "rise-in"}`}>{category}</p>
+        )}
+        {!hidden && (
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            {answerFormat && <FormatTag format={answerFormat} large />}
+            {stats.length > 0 && (
+              <span className="text-lg text-[var(--mist)]" title="This asker's average question rating and how often players get their questions right">
+                {askerName ? `${askerName}: ` : ""}{stats.join(", ")}
+              </span>
+            )}
+          </div>
+        )}
+        {answerDeadline && <div className="mt-2 flex justify-center"><CountdownTimer deadlineTime={answerDeadline} /></div>}
+      </div>
 
       {error && <p role="alert" className="text-red-300 text-sm bg-red-500/10 rounded-xl p-3 mb-4">{error}</p>}
 
       {mode === "choose" && (
         <div className="grid grid-cols-2 gap-3">
-          <button type="button" className="btn-secondary" disabled={busy} onClick={() => setMode("revealed")}>
+          <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setRevealedFromVeil(true); setMode("revealed"); }}>
             Reveal category
           </button>
           <button type="button" className="btn-gold" disabled={busy} onClick={() => setMode("blind")}>
@@ -145,10 +147,12 @@ export default function BettingInterface({
       )}
 
       {mode === "blind" && (
-        <div className="pop-in rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4">
-          <p className="font-display text-2xl text-[var(--lamp)]">Go blind?</p>
-          <p className="text-[var(--mist)] mt-1 mb-4">
-            Win {betAmount * 2} if correct, lose {betAmount} if not. You get one blind wager per game.
+        <div className="pop-in">
+          {wager}
+          <p className="text-center text-lg mb-4">
+            <span className="text-emerald-300">Win {betAmount * 2}</span>
+            <span className="text-[var(--haze)]"> or </span>
+            <span className="text-red-300">lose {betAmount}</span>
           </p>
           <div className="grid grid-cols-[1fr_auto] gap-2">
             <button type="button" className="btn-gold" disabled={busy} onClick={() => handlePlaceBet(true)}>
@@ -161,10 +165,7 @@ export default function BettingInterface({
 
       {mode === "revealed" && (
         <>
-          <p className="flex gap-3 mb-3 text-sm">
-            <span className="text-emerald-300">Right: +{betAmount}</span>
-            <span className="text-red-300">Wrong: −{betAmount}</span>
-          </p>
+          {wager}
           <button type="button" onClick={() => handlePlaceBet(false)} disabled={busy}
             className={`w-full text-lg ${allIn ? "btn-gold" : "btn-primary"}`}>
             {placing ? <span className="inline-flex items-center gap-2"><Spinner /> Wagering</span>
@@ -173,5 +174,18 @@ export default function BettingInterface({
         </>
       )}
     </div>
+  );
+}
+
+/** A word-shaped mosaic standing in for the category until it's revealed. */
+function PixelVeil() {
+  const rows = 3, cols = 13;
+  return (
+    <span className="pixel-veil" aria-hidden="true" style={{ "--cols": cols } as React.CSSProperties}>
+      {Array.from({ length: rows * cols }, (_, i) => {
+        const o = [0.95, 0.55, 0.8, 0.3, 0.7, 0.45, 0.9][(i * 5 + Math.floor(i / cols) * 3) % 7];
+        return <i key={i} style={{ "--o": o, "--d": `${(i * 137) % 2800}ms` } as React.CSSProperties} />;
+      })}
+    </span>
   );
 }

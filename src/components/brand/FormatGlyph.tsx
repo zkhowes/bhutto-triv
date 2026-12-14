@@ -36,11 +36,11 @@ export default function FormatGlyph({ format, className = "w-5 h-5" }: { format:
   );
 }
 
-export function FormatTag({ format }: { format: string | null | undefined }) {
+export function FormatTag({ format, large = false }: { format: string | null | undefined; large?: boolean }) {
   const info = formatInfo(format);
   return (
-    <span className="inline-flex items-center gap-1.5 text-sm text-[var(--mist)]">
-      <FormatGlyph format={format} className="w-4 h-4" />{info.label}
+    <span className={`inline-flex items-center gap-1.5 text-[var(--mist)] ${large ? "text-lg" : "text-sm"}`}>
+      <FormatGlyph format={format} className={large ? "w-5 h-5" : "w-4 h-4"} />{info.label}
     </span>
   );
 }
