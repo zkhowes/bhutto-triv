@@ -21,6 +21,8 @@ test("end of game: final standings, the season so far, last round with its flag,
   await expect(final.getByRole("listitem")).toHaveCount(3);
   await expect(final.getByLabel("Winner")).toBeVisible();
   await expect(final.getByText(/^\+\d+ season$/).first()).toBeVisible();
+  // My result on the last round is the change on my row.
+  await expect(final.getByRole("listitem").filter({ hasText: "(you)" }).getByText(/^[+−]\d+$/)).toBeVisible();
   const season = page.getByRole("region", { name: "Season standings" });
   await expect(season.getByText("Season points after 1 of 3 games")).toBeVisible();
   await expect(page.getByText("Game 2 starts when the commissioner starts it.")).toBeVisible();

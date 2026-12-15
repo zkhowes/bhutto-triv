@@ -38,7 +38,7 @@ test("a game with history opens without one request per past round", async ({ br
   const roundCalls: string[] = [];
   page.on("request", r => { if (/\/api\/(rounds|games)\//.test(r.url())) roundCalls.push(new URL(r.url()).pathname); });
   await page.goto(`/games/${s.gameId}`);
-  await expect(page.getByText(`${author3.nickname} is asking`)).toBeVisible();
+  await expect(page.getByText(`${author3.nickname} is up`)).toBeVisible();
   await page.waitForLoadState("networkidle");
   // One game read (with the active round) plus the two graded rounds once each.
   expect(roundCalls.length, roundCalls.join("\n")).toBeLessThanOrEqual(3);

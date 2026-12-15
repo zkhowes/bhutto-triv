@@ -626,9 +626,9 @@ export default function GuideControl(props: GuideControlProps) {
     const isFirstRound = roundNumber === 1;
     return (
       <div className="mb-6">
-        <WaitingCard title={isFirstRound ? `Game ${gameNumber ?? ""} begins` : `${atBatPlayerName || "The next player"} is asking`}
-          detail={<>You can wager as soon as {atBatPlayerName || "they"} {isFirstRound ? "asks the first question" : "submits the question"}.</>}
-          waitingOn={[atBatPlayerName || "the asker"]}>
+        <WaitingCard title={`${atBatPlayerName || "The next player"} is up`}
+          detail={isFirstRound ? <>Game {gameNumber} begins. Awaiting their first question.</> : "Awaiting their question."}
+          waitingOn={[atBatPlayerName || "the next player"]} showWaiting={false}>
           {showAutoSkipTimer && <div className="mt-3">{inactivityTimer}</div>}
           {canRevertSkip && (
             <button onClick={handleRevertSkip} disabled={revertingSkip} className="btn-secondary text-sm mt-3">

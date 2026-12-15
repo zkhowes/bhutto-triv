@@ -44,15 +44,11 @@ test("reveal, wager, answer, wait, then see the result @desktop", async ({ brows
   await page.reload();
   // The round closed and the game moved on.
   const next = await authorOf(s, 2);
-  if (next.leaguePlayerId === me.leaguePlayerId) {
-    // My turn to ask leads; my result sits with last round below it.
-    await expect(page.locator("[data-result]").getByText("+10", { exact: true })).toBeVisible();
-  } else {
-    // Someone else is asking: the game score leads, with my +10 on my row.
-    await expect(page.getByText(`${next.nickname} is asking`)).toBeVisible();
-    const mine = page.getByRole("region", { name: "Game score" }).getByRole("listitem").filter({ hasText: "(you)" });
-    await expect(mine).toContainText("+10");
-  }
+  if (next.leaguePlayerId !== me.leaguePlayerId) await expect(page.getByText(`${next.nickname} is up`)).toBeVisible();
+  // Either way, my result is the +10 on my row of the game score; there's no separate result card.
+  const mine = page.getByRole("region", { name: "Game score" }).getByRole("listitem").filter({ hasText: "(you)" });
+  await expect(mine).toContainText("+10");
+  await expect(page.locator("[data-result]")).toHaveCount(0);
   await page.screenshot({ path: shot("round-5-result"), fullPage: true });
 
   // Copy the players asked us to drop never appears.
@@ -131,7 +127,7 @@ test("between rounds: the game score leads, and last round's fact arrives on its
   await expect(score.getByRole("listitem").first()).toContainText("+5");
   // No separate result card between turns; the score card is first.
   await expect(page.locator("[data-result]")).toHaveCount(0);
-  const asking = page.getByText(`${next.nickname} is asking`);
+  const asking = page.getByText(`${next.nickname} is up`);
   await expect(asking).toBeVisible();
   expect((await score.boundingBox())!.y).toBeLessThan((await asking.boundingBox())!.y);
 

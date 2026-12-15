@@ -7,8 +7,8 @@ export interface StandingRow {
   avatar: string | null;
   /** The number the card ranks by. */
   value: number;
-  /** Small line under the value: a change, or what the value earned. */
-  note?: { text: string; tone: "up" | "down" | "earned" } | null;
+  /** Small lines under the value: last round's change, what the game earned. */
+  notes?: Array<{ text: string; tone: "up" | "down" | "earned" }>;
   busted?: boolean;
 }
 
@@ -41,11 +41,11 @@ export default function StandingsCard({ label, title, subtitle, rows, myId, crow
             </span>
             <span className={styles.pts}>
               {row.value}
-              {row.note && (
-                <small className={row.note.tone === "up" ? "!text-emerald-300" : row.note.tone === "down" ? "!text-red-300" : "!text-[var(--lamp)]"}>
-                  {row.note.text}
+              {row.notes?.map((note) => (
+                <small key={note.text} className={note.tone === "up" ? "!text-emerald-300" : note.tone === "down" ? "!text-red-300" : "!text-[var(--lamp)]"}>
+                  {note.text}
                 </small>
-              )}
+              ))}
             </span>
           </li>
         ))}
