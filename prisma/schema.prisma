@@ -254,6 +254,7 @@ model Round {
   deadlineAt                DateTime?
 
   funFact           String? // AI-generated "Did You Know" fact
+  funFactAttemptedAt DateTime? // Claimed by the one fact job for this grade; null = never tried
   funFactCorroborationUrl String?
   funFactSourceUrl  String? // Citation for supported facts; historical recaps may have none.
   questionComposite Float? // Computed question quality score (1-5 scale)

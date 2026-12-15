@@ -205,12 +205,12 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
         ? Math.max(...playerAnswers.map((a) => a.pointsWon))
         : 0;
 
-    // Average answer time (seconds from category reveal to answer)
+    // Average answer time (seconds from seeing the question to answering)
     let avgAnswerTime: number | null = null;
     const answerTimes: number[] = [];
     for (const a of playerAnswers) {
       if (a.answeredAt && !a.isAbsent) {
-        const revealAt = roundRevealTimes[a.roundId];
+        const revealAt = a.betPlacedAt ?? roundRevealTimes[a.roundId];
         if (revealAt) {
           const diffMs = a.answeredAt.getTime() - revealAt.getTime();
           if (diffMs > 0) {

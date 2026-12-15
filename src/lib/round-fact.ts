@@ -39,6 +39,12 @@ export function scheduleRoundFact(roundId: string, question: FactQuestion) {
     try {
       const answer = factAnswer(question);
       if (!answer) return;
+      // One job per grade: whoever claims the round generates its fact.
+      const claim = await prisma.round.updateMany({
+        where: { id: roundId, status: "graded", isCancelled: false, funFact: null, funFactAttemptedAt: null },
+        data: { funFactAttemptedAt: new Date() },
+      });
+      if (!claim.count) return;
       const generated = process.env.ANTHROPIC_API_KEY
         ? await generateFunFact(question.questionText, answer, question.category).catch(() => null)
         : null;
@@ -63,4 +69,20 @@ export function scheduleRoundFact(roundId: string, question: FactQuestion) {
     // There is no response lifecycle in which to schedule optional work there.
     console.error("[round fact] could not schedule", err instanceof Error ? err.name : "unknown");
   }
+}
+
+const BACKFILL_WINDOW_MS = 7 * 24 * 3600 * 1000;
+
+/**
+ * A recent graded round that never had a fact attempt (graded before facts
+ * shipped, or closed outside a request) gets one the first time it's viewed.
+ */
+export function backfillRoundFact(round: {
+  id: string; status: string; isCancelled: boolean; funFact: string | null;
+  funFactAttemptedAt: Date | null; updatedAt: Date; question: FactQuestion | null;
+}, now = Date.now()) {
+  if (round.status !== "graded" || round.isCancelled || round.funFact || round.funFactAttemptedAt || !round.question) return false;
+  if (now - round.updatedAt.getTime() > BACKFILL_WINDOW_MS) return false;
+  scheduleRoundFact(round.id, round.question);
+  return true;
 }

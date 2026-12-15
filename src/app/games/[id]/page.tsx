@@ -12,7 +12,7 @@ import ScoreBalance from "@/components/game/ScoreBalance";
 import { FormatTag } from "@/components/brand/FormatGlyph";
 import styles from "./scorecard.module.css";
 import GuideControl from "@/components/game/GuideControl";
-import RoundControl, { ResultHero } from "@/components/game/RoundControl";
+import RoundControl from "@/components/game/RoundControl";
 import { nextFactCheck } from "@/lib/recap-fact-refresh";
 import BoxScoreControl from "@/components/game/BoxScoreControl";
 import { STARTING_POINTS } from "@/lib/constants";
@@ -327,22 +327,36 @@ export default function GamePage() {
     };
   }, [signedInId, gameStatus]);
 
-  // A completed game stops its broad poll. Give a newly graded, visible recap
-  // a brief chance to pick up its post-response fact with round-only reads.
+  // A fact is written a few seconds after grading (or on first view for an
+  // older round). Give the recap on screen a brief chance to pick it up with
+  // round-only reads: the last graded round while playing, the selected one
+  // once the game is over.
   const selectedRecap = selectedRoundId ? roundDataCache.get(selectedRoundId) : undefined;
-  const awaitingFactId = game?.status === "completed" && selectedRecap?.status === "graded" &&
-    selectedRecap.question && !selectedRecap.funFact ? selectedRecap.id : null;
-  const gradeTime = selectedRecap?.updatedAt;
+  const factRecap = (() => {
+    if (!game) return undefined;
+    if (game.status === "completed") return selectedRecap;
+    const graded = game.rounds.filter((r) => !r.isCancelled && r.status === "graded");
+    const latest = graded.reduce<typeof graded[number] | null>((a, r) => (!a || r.number > a.number ? r : a), null);
+    const id = latest?.id ?? game.previousGameLastRoundId;
+    return id ? roundDataCache.get(id) : undefined;
+  })();
+  const awaitingFactId = factRecap?.status === "graded" && factRecap.question && !factRecap.funFact ? factRecap.id : null;
+  const gradeTime = factRecap?.updatedAt;
+  // Time the wait from the grade, or from when this page first saw the round
+  // without a fact (an older round's fact starts generating on that view).
+  const factSeenAt = useRef(new Map<string, number>());
   useEffect(() => {
     if (!awaitingFactId || !gradeTime) return;
+    if (!factSeenAt.current.has(awaitingFactId)) factSeenAt.current.set(awaitingFactId, Date.now());
+    const since = new Date(Math.max(Date.parse(gradeTime), factSeenAt.current.get(awaitingFactId)!)).toISOString();
     let stopped = false;
     let fetching = false;
     let attempts = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     function schedule() {
       clearTimeout(timer);
-      if (stopped || fetching || document.hidden || attempts >= 4) return;
-      const delay = nextFactCheck(gradeTime!, Date.now());
+      if (stopped || fetching || document.hidden || attempts >= 5) return;
+      const delay = nextFactCheck(since, Date.now());
       if (delay === null) return;
       timer = setTimeout(async () => {
         attempts++;
@@ -544,7 +558,6 @@ export default function GamePage() {
       : (activeRoundData.status === "question_submitted" || activeRoundData.status === "category_revealed") && !myActiveAnswer?.answeredAt
   );
   const lastRecap = previousGradedRound?.question ? previousGradedRound : null;
-  const myLastAnswer = lastRecap?.answers.find((a) => a.leaguePlayerId === myPlayerId);
   const showGameScore = game.status === "active" && !needsMe && activeRoundData?.status === "awaiting_question";
 
   return (
@@ -634,37 +647,7 @@ export default function GamePage() {
             Return to current round
           </button>
         )}
-        {/* Between turns, the last result leads. */}
-        {lastRecap && !needsMe && myLastAnswer && (
-          <div className="mb-4">
-            <ResultHero won={!!myLastAnswer.isCorrect} points={myLastAnswer.pointsWon} blind={!!myLastAnswer.isBlindBet} fastest={myLastAnswer.fastestLap} />
-          </div>
-        )}
-
-        {(!viewingHistory || currentRoundData?.status === "graded" || currentRoundData?.status === "under_review") && <GuideControl
-          key={guideRoundData?.id}
-          mode="game"
-          round={guideRoundData || null}
-          myPlayerId={myPlayerId}
-          myPlayerState={myPlayerState ? { leaguePlayerId: myPlayerState.leaguePlayerId, points: myPlayerState.points, isEliminated: myPlayerState.isEliminated, blindBetUsed: myPlayerState.blindBetUsed, bonusEarned: myPlayerState.bonusEarned } : null}
-          allPlayerStates={game.playerStates.map((ps) => ({ leaguePlayerId: ps.leaguePlayerId, points: ps.points, isEliminated: ps.isEliminated }))}
-          isCommissioner={isCommissioner}
-          leagueId={league.id}
-          leagueType={league.type}
-          answerTimerSeconds={league.answerTimerSeconds}
-          actAsPlayerId={actAsPlayerId}
-          onRefresh={fetchGame}
-          onRoundUpdate={applyRound}
-          playerNames={Object.fromEntries(game.playerStates.map(ps => [ps.leaguePlayerId, ps.leaguePlayer.fakeNickname || ps.leaguePlayer.user.nickname]))}
-          atBatPlayerName={activeRound ? getPlayerName(activeRound.atBatPlayerId) : undefined}
-          roundNumber={guideRoundData?.number}
-          gameNumber={game.number}
-          autoSkipEnabled={league.autoSkipEnabled}
-          roundUpdatedAt={guideRoundData?.updatedAt}
-          quietHours={game.quietHours ?? null}
-        />}
-
-        {/* Until the next question is posted, show where everyone stands. */}
+        {/* Between turns, until the next question is posted, the game score leads. */}
         {showGameScore && (
           <section className="card p-5 mb-6" aria-label="Game score">
             <h2 className="font-display text-2xl text-[var(--snow)] mb-2">Game score</h2>
@@ -692,6 +675,29 @@ export default function GamePage() {
           </section>
         )}
 
+        {(!viewingHistory || currentRoundData?.status === "graded" || currentRoundData?.status === "under_review") && <GuideControl
+          key={guideRoundData?.id}
+          mode="game"
+          round={guideRoundData || null}
+          myPlayerId={myPlayerId}
+          myPlayerState={myPlayerState ? { leaguePlayerId: myPlayerState.leaguePlayerId, points: myPlayerState.points, isEliminated: myPlayerState.isEliminated, blindBetUsed: myPlayerState.blindBetUsed, bonusEarned: myPlayerState.bonusEarned } : null}
+          allPlayerStates={game.playerStates.map((ps) => ({ leaguePlayerId: ps.leaguePlayerId, points: ps.points, isEliminated: ps.isEliminated }))}
+          isCommissioner={isCommissioner}
+          leagueId={league.id}
+          leagueType={league.type}
+          answerTimerSeconds={league.answerTimerSeconds}
+          actAsPlayerId={actAsPlayerId}
+          onRefresh={fetchGame}
+          onRoundUpdate={applyRound}
+          playerNames={Object.fromEntries(game.playerStates.map(ps => [ps.leaguePlayerId, ps.leaguePlayer.fakeNickname || ps.leaguePlayer.user.nickname]))}
+          atBatPlayerName={activeRound ? getPlayerName(activeRound.atBatPlayerId) : undefined}
+          roundNumber={guideRoundData?.number}
+          gameNumber={game.number}
+          autoSkipEnabled={league.autoSkipEnabled}
+          roundUpdatedAt={guideRoundData?.updatedAt}
+          quietHours={game.quietHours ?? null}
+        />}
+
         {/* The previous round, with its fact, under the current turn. */}
         {lastRecap && (
           <div className="mb-6">
@@ -701,7 +707,7 @@ export default function GamePage() {
             <RoundControl
               key={lastRecap.id}
               round={lastRecap}
-              showResult={needsMe}
+              showResult={!showGameScore}
               myPlayerId={myPlayerId}
               flagUsed={lastRecap.flagUsed}
               flagWindowOpen={lastRecap.flagWindowOpen}

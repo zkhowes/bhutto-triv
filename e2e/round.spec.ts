@@ -24,6 +24,8 @@ test("reveal, wager, answer, wait, then see the result @desktop", async ({ brows
   await page.getByRole("button", { name: "Wager 10" }).click();
 
   await expect(trail.locator('[aria-current="step"]')).toHaveText("Answer");
+  // The answer clock counts up from when this player saw the question.
+  await expect(page.locator("[data-stopwatch]")).toContainText(/0:0\d/);
   await expect(page.getByText(/Jomolhari/)).toBeVisible();
   const lock = page.getByRole("button", { name: "Lock in answer" });
   await expect(lock).toBeDisabled();
@@ -40,11 +42,17 @@ test("reveal, wager, answer, wait, then see the result @desktop", async ({ brows
 
   await betAndAnswer(s, other, 3, "A");
   await page.reload();
-  // The round closed and the game moved on; the result leads while it's someone else's turn.
-  await expect(page.getByText("You got it")).toBeVisible();
+  // The round closed and the game moved on.
   const next = await authorOf(s, 2);
-  if (next.leaguePlayerId !== me.leaguePlayerId) await expect(page.getByText(`${next.nickname} is asking`)).toBeVisible();
-  await expect(page.locator("[data-result]").getByText("+10", { exact: true })).toBeVisible();
+  if (next.leaguePlayerId === me.leaguePlayerId) {
+    // My turn to ask leads; my result sits with last round below it.
+    await expect(page.locator("[data-result]").getByText("+10", { exact: true })).toBeVisible();
+  } else {
+    // Someone else is asking: the game score leads, with my +10 on my row.
+    await expect(page.getByText(`${next.nickname} is asking`)).toBeVisible();
+    const mine = page.getByRole("region", { name: "Game score" }).getByRole("listitem").filter({ hasText: "(you)" });
+    await expect(mine).toContainText("+10");
+  }
   await page.screenshot({ path: shot("round-5-result"), fullPage: true });
 
   // Copy the players asked us to drop never appears.
@@ -102,38 +110,33 @@ test("closest guess and ordering answers by touch", async ({ browser }) => {
   await expect(page2.getByText("Locked in")).toBeVisible();
 });
 
-test("between rounds: the score and last round's fact until the next question", async ({ browser }) => {
+test("between rounds: the game score leads, and last round's fact arrives on its own", async ({ browser }) => {
   const s = await seedLeague(3);
   await authorSubmits(s);
-  // Play as whoever is not asking next, so the round ends between turns.
+  // Play as whoever is not asking next, so the page is between turns.
   const next = await authorOf(s, 2);
   const me = s.others.find((p) => p.leaguePlayerId !== next.leaguePlayerId)!;
   const other = s.others.find((p) => p !== me)!;
+  // Both answers land outside a web request, as a script or the cron would:
+  // no fact job runs at grading, so the first view has to backfill it.
+  await betAndAnswer(s, me, 5, "B");
   await betAndAnswer(s, other, 3, "A");
+
   const page = await playerPage(browser, me);
   await page.goto(`/games/${s.gameId}`);
-  await page.getByRole("button", { name: "Reveal category" }).click();
-  await page.getByRole("button", { name: /^Wager/ }).click();
-  await page.getByRole("radio", { name: /Bhutan/ }).click();
-  await page.getByRole("button", { name: "Rate 5 of 5 stars" }).click();
-  const answered = page.waitForResponse((r) => r.url().includes("/answer") && r.ok());
-  await page.getByRole("button", { name: "Lock in answer" }).click();
-  await answered;
-  await page.reload();
-  await expect(page.getByText("You got it")).toBeVisible();
-
-  await expect(page.getByRole("region", { name: "Game score" })).toBeVisible();
   const score = page.getByRole("region", { name: "Game score" });
+  await expect(score).toBeVisible();
   await expect(score.getByRole("listitem")).toHaveCount(3);
   await expect(score.getByRole("listitem").first()).toContainText(me.nickname);
+  await expect(score.getByRole("listitem").first()).toContainText("+5");
+  // No separate result card between turns; the score card is first.
+  await expect(page.locator("[data-result]")).toHaveCount(0);
+  const asking = page.getByText(`${next.nickname} is asking`);
+  await expect(asking).toBeVisible();
+  expect((await score.boundingBox())!.y).toBeLessThan((await asking.boundingBox())!.y);
 
-  // The fact arrives after the response; it shows on the next load.
-  await expect.poll(async () => {
-    await page.reload();
-    await page.locator('[data-stage="recap"]').waitFor();
-    return page.getByRole("complementary", { name: "Did you know?" }).count();
-  }, { timeout: 15000 }).toBe(1);
-  const recap = page.locator('[data-stage="recap"]');
-  await expect(recap.locator("[data-answer-key]")).toContainText("Bhutan");
-  await page.screenshot({ path: shot("between-rounds"), fullPage: true });
+  // The fact shows up without a reload.
+  await expect(page.getByRole("complementary", { name: "Did you know?" })).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('[data-stage="recap"] [data-answer-key]')).toContainText("Bhutan");
+  await page.screenshot({ path: shot("between-rounds"), fullPage: true, animations: "disabled" });
 });

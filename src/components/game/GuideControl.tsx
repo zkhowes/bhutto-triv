@@ -11,7 +11,6 @@ import FixAndRegradeModal from "@/components/game/FixAndRegradeModal";
 import AutoSkipCountdown from "@/components/game/AutoSkipCountdown";
 import ReviewProposalBanner from "@/components/game/ReviewProposalBanner";
 import WaitingCard from "@/components/game/WaitingCard";
-import { quietExtendedDeadline, DEFAULT_QUIET_HOURS_TZ, type QuietHoursConfig } from "@/lib/quiet-hours";
 
 interface RoundData {
   id: string;
@@ -183,7 +182,6 @@ export default function GuideControl(props: GuideControlProps) {
     isCommissioner,
     leagueId,
     leagueType,
-    answerTimerSeconds,
     actAsPlayerId,
     onRefresh,
     onRoundUpdate,
@@ -210,21 +208,6 @@ export default function GuideControl(props: GuideControlProps) {
   const nameOf = (id: string) => playerNames[id] ?? "A player";
   const finishedNames = answerers.filter(ps => answeredIds.has(ps.leaguePlayerId) && ps.leaguePlayerId !== myPlayerId).map(ps => nameOf(ps.leaguePlayerId));
   const waitingNames = answerers.filter(ps => !answeredIds.has(ps.leaguePlayerId) && ps.leaguePlayerId !== myPlayerId).map(ps => nameOf(ps.leaguePlayerId));
-
-  const { answerDeadline, answerDeadlineExtended } = (() => {
-    if (!round.categoryRevealAt || !answerTimerSeconds) {
-      return { answerDeadline: null as string | null, answerDeadlineExtended: false };
-    }
-    const natural = new Date(new Date(round.categoryRevealAt).getTime() + answerTimerSeconds * 1000);
-    const cfg: QuietHoursConfig = {
-      quietHoursEnabled: quietHours?.enabled ?? false,
-      quietHoursStart: quietHours?.start ?? 20,
-      quietHoursEnd: quietHours?.end ?? 7,
-    };
-    const tz = quietHours?.timezone ?? DEFAULT_QUIET_HOURS_TZ;
-    const { deadline, extended } = quietExtendedDeadline(natural, cfg, tz);
-    return { answerDeadline: deadline.toISOString(), answerDeadlineExtended: extended };
-  })();
 
   const showAutoSkipTimer = autoSkipEnabled && roundUpdatedAt && !isGraded && round.status !== "cancelled";
 
@@ -532,8 +515,6 @@ export default function GuideControl(props: GuideControlProps) {
             betAmount={0}
             playerPoints={0}
             allActivePoints={[]}
-            answerDeadline={answerDeadline}
-            answerDeadlineExtended={answerDeadlineExtended}
             roundStatus={round.status}
             powerUpType={null}
             actAsPlayerId={actAsPlayerId}
@@ -576,7 +557,6 @@ export default function GuideControl(props: GuideControlProps) {
           maxPoints={myPlayerState.points}
           category={round.question.category}
           answerFormat={round.question.answerFormat}
-          answerDeadline={answerDeadline}
           atBatAvgRating={round.atBatAvgRating}
           atBatSuccessRate={round.atBatSuccessRate}
           askerName={atBatPlayerName}
@@ -603,8 +583,7 @@ export default function GuideControl(props: GuideControlProps) {
           allActivePoints={allPlayerStates
             .filter((ps) => ps.points > 0)
             .map((ps) => ps.points)}
-          answerDeadline={answerDeadline}
-          answerDeadlineExtended={answerDeadlineExtended}
+          answerStartedAt={myAnswer?.betPlacedAt ?? null}
           roundStatus={round.status}
           powerUpType={myAnswer?.powerUpType ?? null}
           isBlindBet={!!myAnswer?.isBlindBet}
