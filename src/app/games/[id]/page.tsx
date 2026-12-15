@@ -11,6 +11,7 @@ import ShareButton from "@/components/ui/ShareButton";
 import ScoreBalance from "@/components/game/ScoreBalance";
 import { FormatTag } from "@/components/brand/FormatGlyph";
 import styles from "./scorecard.module.css";
+import StandingsCard, { type StandingRow } from "./StandingsCard";
 import GuideControl from "@/components/game/GuideControl";
 import RoundControl from "@/components/game/RoundControl";
 import { nextFactCheck } from "@/lib/recap-fact-refresh";
@@ -45,6 +46,19 @@ interface GameData {
     };
   };
   quietHours?: { enabled: boolean; start: number; end: number; timezone: string };
+  seasonSummary?: {
+    number: number;
+    status: string;
+    gamesPerSeason: number;
+    gamesCompleted: number;
+    standings: Array<{ leaguePlayerId: string; name: string; avatar: string | null; seasonPoints: number }>;
+  };
+  previousGame?: {
+    id: string;
+    number: number;
+    playerStates: Array<{ leaguePlayerId: string; points: number; bonusEarned: number; totalF1Points: number; isEliminated: boolean }>;
+  } | null;
+  nextGame?: { id: string; number: number; seasonNumber: number } | null;
   rounds: Array<{
     id: string;
     number: number;
@@ -73,6 +87,7 @@ interface GameData {
     blindBetUsed: boolean;
     leaguePlayer: {
       id: string;
+      isFake?: boolean;
       fakeNickname: string | null;
       user: { id: string; nickname: string; avatarUrl: string | null; image: string | null };
     };
@@ -207,6 +222,8 @@ export default function GamePage() {
   const [loading, setLoading] = useState(true);
   const [selectedRoundId, setSelectedRoundId] = useState<string | null>(initialRoundId);
   const [sheet, setSheet] = useState<null | "scores" | "rounds">(null);
+  const [startingNext, setStartingNext] = useState(false);
+  const [nextError, setNextError] = useState("");
   const [roundDataCache, setRoundDataCache] = useState<Map<string, RoundData>>(new Map());
   const prevActiveRoundIdRef = useRef<string | null>(null);
 
@@ -558,7 +575,112 @@ export default function GamePage() {
       : (activeRoundData.status === "question_submitted" || activeRoundData.status === "category_revealed") && !myActiveAnswer?.answeredAt
   );
   const lastRecap = previousGradedRound?.question ? previousGradedRound : null;
-  const showGameScore = game.status === "active" && !needsMe && activeRoundData?.status === "awaiting_question";
+  // Which in-between moment this is decides the order of the cards.
+  const phase: "history" | "game-over" | "my-move" | "between-rounds" | "in-round" =
+    viewingHistory ? "history"
+    : game.status === "completed" ? "game-over"
+    : needsMe ? "my-move"
+    : activeRoundData?.status === "awaiting_question" ? "between-rounds"
+    : "in-round";
+  // A new game with nothing graded yet: the story so far is the last game.
+  const freshGame = !game.rounds.some((r) => !r.isCancelled && r.status === "graded");
+  const showGameScore = phase === "between-rounds" && !freshGame;
+
+  // In a test league every fake player shares the commissioner's account;
+  // commissioner tools belong to the commissioner, not whoever they act as.
+  const actedAs = actAsPlayerId ? game.playerStates.find((ps) => ps.leaguePlayerId === actAsPlayerId)?.leaguePlayer : undefined;
+  const actingAsFake = !!actedAs && (!!actedAs.isFake || !!actedAs.fakeNickname);
+  const actsAsCommissioner = isCommissioner && !actingAsFake;
+
+  const names = new Map<string, { name: string; avatar: string | null }>();
+  for (const st of game.seasonSummary?.standings ?? []) names.set(st.leaguePlayerId, { name: st.name, avatar: st.avatar });
+  for (const ps of game.playerStates) {
+    names.set(ps.leaguePlayerId, { name: ps.leaguePlayer.fakeNickname || ps.leaguePlayer.user.nickname, avatar: ps.leaguePlayer.user.avatarUrl || ps.leaguePlayer.user.image });
+  }
+  const who = (id: string) => names.get(id) ?? { name: "Player", avatar: null };
+
+  const gameScoreRows: StandingRow[] = sortedStandings.map((ps) => {
+    const last = lastRecap && !previousGradedRoundInfo?.fromPreviousGame
+      ? lastRecap.answers.find((a) => a.leaguePlayerId === ps.leaguePlayerId) : undefined;
+    const delta = last ? last.pointsWon - (last.powerUpCost || 0) : 0;
+    return {
+      id: ps.leaguePlayerId, ...who(ps.leaguePlayerId), value: ps.points, busted: ps.isEliminated,
+      note: delta ? { text: `${delta > 0 ? "+" : "−"}${Math.abs(delta)}`, tone: delta > 0 ? "up" : "down" } : null,
+    };
+  });
+  const finalRows = (states: Array<{ leaguePlayerId: string; points: number; bonusEarned: number; totalF1Points: number; isEliminated: boolean }>): StandingRow[] =>
+    [...states].sort((a, b) => b.points - a.points || b.bonusEarned - a.bonusEarned).map((ps) => ({
+      id: ps.leaguePlayerId, ...who(ps.leaguePlayerId), value: ps.points, busted: ps.isEliminated,
+      note: { text: `+${ps.totalF1Points} season`, tone: "earned" },
+    }));
+  const season = game.seasonSummary;
+  const seasonDone = season?.status === "completed";
+  const seasonRows: StandingRow[] = (season?.standings ?? []).map((st) => ({ id: st.leaguePlayerId, name: st.name, avatar: st.avatar, value: st.seasonPoints }));
+
+  const gameScoreCard = (
+    <StandingsCard label="Game score" title="Game score" rows={gameScoreRows} myId={myPlayerId} />
+  );
+  const thisGameFinalCard = (
+    <StandingsCard label="Game final" title={`Game ${game.number} final`} rows={finalRows(game.playerStates)} myId={myPlayerId} crown />
+  );
+  const previousGameFinalCard = game.previousGame ? (
+    <StandingsCard label="Game final" title={`Game ${game.previousGame.number} final`} rows={finalRows(game.previousGame.playerStates)} myId={myPlayerId} crown />
+  ) : null;
+  const seasonCard = season && seasonRows.length > 0 ? (
+    <StandingsCard label="Season standings" crown={seasonDone} myId={myPlayerId} rows={seasonRows}
+      title={seasonDone ? `Season ${season.number} champion` : `Season ${season.number}`}
+      subtitle={seasonDone ? undefined : `Season points after ${season.gamesCompleted} of ${season.gamesPerSeason} games`}>
+      {seasonDone && (
+        <Link href={`/leagues/${league.id}/hall-of-fame`} className="btn-secondary w-full mt-2 text-center">Hall of Fame</Link>
+      )}
+    </StandingsCard>
+  ) : null;
+  // What happens next once a game is over.
+  const nextStep = phase !== "game-over" ? null
+    : game.nextGame ? (
+      <Link href={`/games/${game.nextGame.id}`} className="btn-primary w-full mb-6 text-center">
+        {game.nextGame.seasonNumber === game.season.number ? `Go to game ${game.nextGame.number}` : `Go to season ${game.nextGame.seasonNumber}`}
+      </Link>
+    ) : seasonDone ? (
+      actsAsCommissioner ? <Link href={`/leagues/${league.id}`} className="btn-primary w-full mb-6 text-center">Start season {game.season.number + 1}</Link> : null
+    ) : actsAsCommissioner ? (
+      <button type="button" className="btn-primary w-full mb-6" disabled={startingNext} onClick={async () => {
+        setStartingNext(true);
+        const res = await fetch(`/api/leagues/${league.id}/next-game`, { method: "POST" });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.gameId) router.push(`/games/${data.gameId}`);
+        else { setStartingNext(false); setNextError(data.error || "The next game didn't start. Try again."); }
+      }}>
+        {startingNext ? "Starting" : `Start game ${game.number + 1}`}
+      </button>
+    ) : (
+      <p className="text-center text-[var(--mist)] mb-6">Game {game.number + 1} starts when the commissioner starts it.</p>
+    );
+
+  const guide = (
+    <GuideControl
+          key={guideRoundData?.id}
+          mode="game"
+          round={guideRoundData || null}
+          myPlayerId={myPlayerId}
+          myPlayerState={myPlayerState ? { leaguePlayerId: myPlayerState.leaguePlayerId, points: myPlayerState.points, isEliminated: myPlayerState.isEliminated, blindBetUsed: myPlayerState.blindBetUsed, bonusEarned: myPlayerState.bonusEarned } : null}
+          allPlayerStates={game.playerStates.map((ps) => ({ leaguePlayerId: ps.leaguePlayerId, points: ps.points, isEliminated: ps.isEliminated }))}
+          isCommissioner={actsAsCommissioner}
+          leagueId={league.id}
+          leagueType={league.type}
+          answerTimerSeconds={league.answerTimerSeconds}
+          actAsPlayerId={actAsPlayerId}
+          onRefresh={fetchGame}
+          onRoundUpdate={applyRound}
+          playerNames={Object.fromEntries(game.playerStates.map(ps => [ps.leaguePlayerId, ps.leaguePlayer.fakeNickname || ps.leaguePlayer.user.nickname]))}
+          atBatPlayerName={activeRound ? getPlayerName(activeRound.atBatPlayerId) : undefined}
+          roundNumber={guideRoundData?.number}
+          gameNumber={game.number}
+          autoSkipEnabled={league.autoSkipEnabled}
+          roundUpdatedAt={guideRoundData?.updatedAt}
+          quietHours={game.quietHours ?? null}
+        />
+  );
 
   return (
     <div className="min-h-screen">
@@ -647,59 +769,24 @@ export default function GamePage() {
             Return to current round
           </button>
         )}
-        {/* Between turns, until the next question is posted, the game score leads. */}
-        {showGameScore && (
-          <section className="card p-5 mb-6" aria-label="Game score">
-            <h2 className="font-display text-2xl text-[var(--snow)] mb-2">Game score</h2>
-            <ol className={styles.standings}>
-              {sortedStandings.map((ps, i) => {
-                const last = lastRecap && !previousGradedRoundInfo?.fromPreviousGame
-                  ? lastRecap.answers.find((a) => a.leaguePlayerId === ps.leaguePlayerId) : undefined;
-                const delta = last ? last.pointsWon - (last.powerUpCost || 0) : 0;
-                return (
-                  <li key={ps.leaguePlayerId} data-me={ps.leaguePlayerId === myPlayerId || undefined}>
-                    <span className={styles.rank}>{i + 1}</span>
-                    <Avatar src={ps.leaguePlayer.user.avatarUrl || ps.leaguePlayer.user.image} name={ps.leaguePlayer.fakeNickname || ps.leaguePlayer.user.nickname} size="sm" />
-                    <span className={styles.who}>
-                      <span>{ps.leaguePlayer.fakeNickname || ps.leaguePlayer.user.nickname}{ps.leaguePlayerId === myPlayerId && " (you)"}</span>
-                      {ps.isEliminated && <small>Busted</small>}
-                    </span>
-                    <span className={styles.pts}>
-                      {ps.points}
-                      {delta !== 0 && <small className={delta > 0 ? "!text-emerald-300" : "!text-red-300"}>{delta > 0 ? "+" : "−"}{Math.abs(delta)}</small>}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-        )}
+        {/* Each in-between moment shows, in order: what just happened, where
+            everyone stands, and what's next. See docs in PRD-DEC26.md. */}
+        {phase === "game-over" && <>
+          {thisGameFinalCard}
+          {seasonCard}
+          {nextStep}
+          {nextError && <p role="alert" className="text-red-300 text-sm bg-red-500/10 rounded-xl p-3 mb-4">{nextError}</p>}
+        </>}
 
-        {(!viewingHistory || currentRoundData?.status === "graded" || currentRoundData?.status === "under_review") && <GuideControl
-          key={guideRoundData?.id}
-          mode="game"
-          round={guideRoundData || null}
-          myPlayerId={myPlayerId}
-          myPlayerState={myPlayerState ? { leaguePlayerId: myPlayerState.leaguePlayerId, points: myPlayerState.points, isEliminated: myPlayerState.isEliminated, blindBetUsed: myPlayerState.blindBetUsed, bonusEarned: myPlayerState.bonusEarned } : null}
-          allPlayerStates={game.playerStates.map((ps) => ({ leaguePlayerId: ps.leaguePlayerId, points: ps.points, isEliminated: ps.isEliminated }))}
-          isCommissioner={isCommissioner}
-          leagueId={league.id}
-          leagueType={league.type}
-          answerTimerSeconds={league.answerTimerSeconds}
-          actAsPlayerId={actAsPlayerId}
-          onRefresh={fetchGame}
-          onRoundUpdate={applyRound}
-          playerNames={Object.fromEntries(game.playerStates.map(ps => [ps.leaguePlayerId, ps.leaguePlayer.fakeNickname || ps.leaguePlayer.user.nickname]))}
-          atBatPlayerName={activeRound ? getPlayerName(activeRound.atBatPlayerId) : undefined}
-          roundNumber={guideRoundData?.number}
-          gameNumber={game.number}
-          autoSkipEnabled={league.autoSkipEnabled}
-          roundUpdatedAt={guideRoundData?.updatedAt}
-          quietHours={game.quietHours ?? null}
-        />}
+        {phase === "between-rounds" && (freshGame ? <>{previousGameFinalCard}{seasonCard}</> : gameScoreCard)}
+        {phase === "my-move" && freshGame && previousGameFinalCard}
 
-        {/* The previous round, with its fact, under the current turn. */}
-        {lastRecap && (
+        {/* The current step: a move to make, who's asking, or a flag vote. A
+            graded round's commissioner tools sit at the bottom instead. */}
+        {guideRoundData?.status !== "graded" && (!viewingHistory || currentRoundData?.status === "under_review") && guide}
+
+        {/* The previous round, with its answer, flag and fact, under the current step. */}
+        {lastRecap && (phase === "my-move" || phase === "between-rounds" || phase === "in-round") && (
           <div className="mb-6">
             <p className="text-[var(--mist)] mb-2 text-center">
               Last round{previousGradedRoundInfo?.fromPreviousGame ? ` of game ${game.number - 1}` : ""}
@@ -707,14 +794,14 @@ export default function GamePage() {
             <RoundControl
               key={lastRecap.id}
               round={lastRecap}
-              showResult={!showGameScore}
+              showResult={phase === "my-move"}
               myPlayerId={myPlayerId}
               flagUsed={lastRecap.flagUsed}
               flagWindowOpen={lastRecap.flagWindowOpen}
               activePlayerCount={lastRecap.activePlayerCount}
               actAsPlayerId={actAsPlayerId}
               onRefresh={fetchGame}
-              isCommissioner={isCommissioner}
+              isCommissioner={actsAsCommissioner}
             />
             <div className="mt-4">
               <BoxScoreControl
@@ -727,35 +814,41 @@ export default function GamePage() {
           </div>
         )}
 
-        {/* Round Control (graded round content) */}
-        {showRoundResults && currentRoundData && (
+        {/* Standings for a move in progress come after the last round. */}
+        {phase === "my-move" && (freshGame ? seasonCard : gameScoreCard)}
+
+        {/* A graded round on its own: the game's last round, or one picked from history. */}
+        {showRoundResults && currentRoundData && (phase === "game-over" || phase === "history" || currentRoundData.status === "under_review") && (
           <div className="mb-6">
+            {phase === "game-over" && <p className="text-[var(--mist)] mb-2 text-center">Last round</p>}
             <RoundControl
               key={currentRoundData.id}
               round={currentRoundData}
+              showResult={phase === "history"}
               myPlayerId={myPlayerId}
               flagUsed={currentRoundData.flagUsed}
               flagWindowOpen={currentRoundData.flagWindowOpen}
               activePlayerCount={currentRoundData.activePlayerCount}
               actAsPlayerId={actAsPlayerId}
               onRefresh={fetchGame}
-              isCommissioner={isCommissioner}
+              isCommissioner={actsAsCommissioner}
             />
+            {currentRoundData.question && (
+              <div className="mt-4">
+                <BoxScoreControl
+                  answers={currentRoundData.answers}
+                  eliminatedPlayerIds={new Set(game.playerStates.filter((ps) => ps.isEliminated).map((ps) => ps.leaguePlayerId))}
+                  question={currentRoundData.question}
+                  myPlayerId={myPlayerId}
+                  categoryRevealAt={currentRoundData.categoryRevealAt}
+                />
+              </div>
+            )}
           </div>
         )}
 
-        {/* Box Score Control (collapsible) */}
-        {showRoundResults && currentRoundData && currentRoundData.question && (
-          <div className="mb-6">
-            <BoxScoreControl
-              answers={currentRoundData.answers}
-              eliminatedPlayerIds={new Set(game.playerStates.filter((ps) => ps.isEliminated).map((ps) => ps.leaguePlayerId))}
-              question={currentRoundData.question}
-              myPlayerId={myPlayerId}
-              categoryRevealAt={currentRoundData.categoryRevealAt}
-            />
-          </div>
-        )}
+        {/* Fixing a graded round is the commissioner's job, and rarely needed. */}
+        {guideRoundData?.status === "graded" && actsAsCommissioner && guide}
 
         <nav className={styles.dock} aria-label="Game">
           <button type="button" data-active={sheet === null} onClick={() => { setSheet(null); if (activeRound) handleRoundSelect(activeRound.id); window.scrollTo({ top: 0, behavior: "smooth" }); }}>

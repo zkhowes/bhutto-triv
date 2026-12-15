@@ -57,6 +57,18 @@ export async function POST(_req: NextRequest, props: { params: Promise<{ id: str
     );
   }
 
+  // A challenge on the last season's final round can still change its results.
+  const pendingFlag = await prisma.flagReview.findFirst({
+    where: { status: "pending", round: { game: { season: { leagueId } } } },
+    select: { id: true },
+  });
+  if (pendingFlag) {
+    return NextResponse.json(
+      { error: "A flag on the last round is still being voted on. Start the season once it's settled." },
+      { status: 400 }
+    );
+  }
+
   const seasonId = await initializeSeason(leagueId);
 
   return NextResponse.json({ seasonId }, { status: 201 });

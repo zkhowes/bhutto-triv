@@ -182,3 +182,50 @@ Player feedback on the December refresh: the round screens still read as a stack
 **Results (December 13).** All seven packages are merged to local `main`. The gate is 278 unit tests and 23 browser runs across 12 specs (phone, plus desktop where tagged), with zero AI spend. At 70 ms per query, the wager screen is ready in about 970 ms (was 1,940), bet to question takes about 820 ms (was 1,870), and API calls to ready dropped from 12 to 7. One live brainstorm run on Haiku built a correct closest-guess question (Hillary and Tenzing, 1953) for under a cent. That run also caught a model-chosen unit of "year", which the server now drops. The browser suite also caught a real bug: an unrated answer was rejected with "Rating must be integer 1-5". The old submit form, assist button, workshop editor and preview card (1,409 lines) were removed; across these packages `src` is about 1,400 lines smaller.
 
 **Operational notes.** The index changes need `prisma db push` against production during release. The region change takes effect on the next deploy.
+
+## December 14: play-test feedback and in-between moments
+
+Play-test feedback: the wager card still read as text; ratings were optional, so many questions went unrated; the countdown looked like a deadline but enforced nothing; the past-round card buried the answer; "Did you know?" had stopped appearing; and the screens between rounds, games and seasons showed a result card with no standings.
+
+| Change | Behavior |
+|---|---|
+| Wager | The category is a pixelated block until the player reveals it or wagers blind; the wager control appears after that choice. No stakes line. |
+| Rating | A star rating is required to lock in an answer, enforced in the client and the answer API. |
+| Answer time | A count-up from when the player saw the question (their wager). Ties on wager break on each player's own elapsed time, so an async player isn't penalized for opening a round later. Box score and Hall of Fame use the same measure. The league's Answer Timer setting no longer drives anything. |
+| Past-round card | Question and answer centered, the answer large with the flag beside it, then the fact, then the rating summary. |
+| Facts | Sourced cards first; otherwise a cautious unsourced card. One job per grade (claimed with `funFactAttemptedAt`). A recent graded round with no attempt backfills on first view, and the page re-reads the recap until the fact arrives. |
+
+**In-between moments.** Every transition shows, in order, what just happened, where everyone stands in the current context, and what's next. The flag on the last question stays available until play moves on.
+
+| Moment | Cards, top to bottom |
+|---|---|
+| Your move (wager, answer or ask) | The move; last round (your result, answer, flag, fact); game score. At the start of a new game: the last game's final, then the move, then last round of that game, then the season. |
+| Between rounds, someone else asking | Game score with each player's change; who is asking; last round. At the start of a new game: last game's final and the season instead of the game score. |
+| Answered, waiting on others | Locked in and who's left; last round. |
+| End of game | Game final (winner, final balances, season points earned); season standings after N of M games; next step (commissioner: Start game N+1; players: when it starts; once started: Go to game N+1); last round with its flag and fact. |
+| End of season | Game final; season champion and standings with the Hall of Fame; commissioner: Start season N+1; last round with its flag and fact. |
+| Viewing an earlier round | That round's result, answer, flag (if still open), fact and box score. |
+
+Commissioner tools on a graded round (Edit Grades, Edit Answer Key) sit at the bottom of the page and only show to the commissioner acting as themselves; in a test league, acting as a fake player hides them.
+
+**Edge cases handled.**
+
+- A flag on a game's last round reopens the game. The next game can't start while the vote is open, and the flag window closes once the next game has started, so a flag can never reopen a game underneath a newer one.
+- A flag on the season's last round: the season can't be restarted while the vote is open. When it resolves, the game is finished again and season awards are regenerated, not stacked on the old ones.
+- Every path that ends a game (last round graded, all players busted, a skipped final turn, a flag resolved either way) goes through one `finalizeGame`. It applies the same busted-bonus tiebreak, the question-quality bonus once, and season completion. Before, the flag and skip paths ranked busted players without the tiebreak, and a skipped final turn never completed the season.
+- A game ended early because everyone busted still shows the game final; unplayed rounds stay as to come.
+- Season standings include players who sat out the current game (names come from the league roster).
+- A round closed outside a web request (auto-close cron, test-mode advance, a script) has no fact job at grading; its first view starts one.
+- Not yet handled: the first game of a new season doesn't show the previous season's champion.
+
+**Test plan additions.** All as a player on a phone, desktop where tagged.
+
+| Spec | Proves |
+|---|---|
+| `round.spec`: reveal, wager, answer | Category hidden until revealed; no wager control before the choice; lock-in needs a rating; the answer clock counts up; after the round, your +N shows on your game-score row, or in your result when you ask next. |
+| `round.spec`: between rounds | Game score leads with each change, above who is asking; no separate result card; the fact appears without a reload for a round closed outside a request. |
+| `transitions.spec`: end of game `@desktop` | Game final with winner and season points earned, season standings, "starts when the commissioner starts it", last round with a flag button, no commissioner tools for a player. The commissioner sees Edit Answer Key and Start game 2, lands in game 2 showing game 1's final, the season and the last round of game 1. The old game then offers Go to game 2 and no flag. |
+| `transitions.spec`: end of season | Season champion with the Hall of Fame and a flag still available; a pending flag blocks starting the next season. |
+| `transitions.spec`: test league | Acting as a fake player hides commissioner tools; the commissioner as themselves sees them. |
+| `scoring.test` | A wager tie goes to the faster per-player answer time, not the earlier opener. |
+| `round-fact.test` | Claim prevents a second job; backfill only for recent, graded, never-attempted rounds; unsourced fallback when sourced and editorial cards fail. |

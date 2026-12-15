@@ -349,16 +349,18 @@ export async function generateSeasonAwards(seasonId: string): Promise<void> {
     });
   }
 
-  // Save awards to database
-  for (const award of awards) {
-    await prisma.seasonAward.create({
-      data: {
+  // Save awards, replacing any from an earlier finish of this season (a flag
+  // on the last round can change the final results).
+  await prisma.$transaction([
+    prisma.seasonAward.deleteMany({ where: { seasonId } }),
+    prisma.seasonAward.createMany({
+      data: awards.map((award) => ({
         seasonId,
         awardType: award.awardType,
         playerId: award.playerId,
         stat: award.stat,
         value: award.value,
-      },
-    });
-  }
+      })),
+    }),
+  ]);
 }
