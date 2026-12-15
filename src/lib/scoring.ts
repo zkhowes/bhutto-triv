@@ -5,9 +5,29 @@ interface PlayerRoundResult {
   isCorrect: boolean;
   betAmount: number;
   answeredAt: Date | null;
+  /** When the question was shown to this player (their wager). Speed is measured from here. */
+  answerStartedAt?: Date | null;
   isAbsent: boolean;
   isEliminated?: boolean; // Busted players are excluded from placement and F1 scoring
   nickname: string;
+}
+
+/**
+ * Compare answer speed for tiebreaks. Each player's clock starts when they saw
+ * the question, so an async player isn't penalized for opening the round later.
+ * Falls back to absolute answer time for rows without a start (legacy data).
+ */
+export function compareAnswerSpeed(
+  a: { answeredAt: Date | null; answerStartedAt?: Date | null },
+  b: { answeredAt: Date | null; answerStartedAt?: Date | null },
+): number {
+  if (a.answeredAt && !b.answeredAt) return -1;
+  if (!a.answeredAt && b.answeredAt) return 1;
+  if (!a.answeredAt || !b.answeredAt) return 0;
+  if (a.answerStartedAt && b.answerStartedAt) {
+    return (a.answeredAt.getTime() - a.answerStartedAt.getTime()) - (b.answeredAt.getTime() - b.answerStartedAt.getTime());
+  }
+  return a.answeredAt.getTime() - b.answeredAt.getTime();
 }
 
 interface ScoredResult {
@@ -95,12 +115,7 @@ export function scoreRound(results: PlayerRoundResult[]): ScoredResult[] {
       // Both correct: higher bet wins more, so rank higher
       if (a.betAmount !== b.betAmount) return b.betAmount - a.betAmount;
       // Same bet: faster answer ranks higher
-      if (a.answeredAt && b.answeredAt) {
-        return a.answeredAt.getTime() - b.answeredAt.getTime();
-      }
-      if (a.answeredAt && !b.answeredAt) return -1;
-      if (!a.answeredAt && b.answeredAt) return 1;
-      return a.nickname.localeCompare(b.nickname);
+      return compareAnswerSpeed(a, b) || a.nickname.localeCompare(b.nickname);
     }
 
     // Both incorrect: smaller bet = less loss = better placement
@@ -126,9 +141,7 @@ export function scoreRound(results: PlayerRoundResult[]): ScoredResult[] {
       // Tie on wager: fastest timestamp wins
       const withTimestamps = maxBetPlayers.filter((r) => r.answeredAt);
       if (withTimestamps.length > 0) {
-        withTimestamps.sort(
-          (a, b) => a.answeredAt!.getTime() - b.answeredAt!.getTime()
-        );
+        withTimestamps.sort(compareAnswerSpeed);
         fastestLapPlayerId = withTimestamps[0].leaguePlayerId;
       } else {
         fastestLapPlayerId = maxBetPlayers[0].leaguePlayerId;
@@ -439,6 +452,7 @@ export interface ProjectionAnswerInput {
   freeTextAnswer: string | null;
   betAmount: number;
   answeredAt: Date | null;
+  betPlacedAt?: Date | null;
   isAbsent: boolean;
   isBlindBet: boolean;
   // Current (pre-regrade) values, surfaced in the projection's `before` half.
@@ -535,6 +549,7 @@ export function projectRegrade(input: {
       isCorrect: a.newIsCorrect,
       betAmount: a.betAmount,
       answeredAt: a.answeredAt,
+      answerStartedAt: a.betPlacedAt ?? null,
       isAbsent: a.isAbsent,
       isEliminated: wasElim,
       nickname: a.nickname,

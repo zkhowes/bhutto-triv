@@ -22,6 +22,7 @@ interface BoxScoreControlProps {
     cheatSeekerData: string | null;
     isBlindBet?: boolean;
     answeredAt?: string | null;
+    betPlacedAt?: string | null;
     leaguePlayer: {
       id: string;
       fakeNickname: string | null;
@@ -102,8 +103,9 @@ export default function BoxScoreControl({
   };
 
   const getAnswerTimeSeconds = (answer: typeof answers[0]): number | null => {
-    if (!categoryRevealAt || !answer.answeredAt) return null;
-    const start = new Date(categoryRevealAt).getTime();
+    const startAt = answer.betPlacedAt ?? categoryRevealAt;
+    if (!startAt || !answer.answeredAt) return null;
+    const start = new Date(startAt).getTime();
     const end = new Date(answer.answeredAt).getTime();
     return Math.round((end - start) / 1000);
   };

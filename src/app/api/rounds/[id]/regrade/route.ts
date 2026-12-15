@@ -202,6 +202,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     freeTextAnswer: a.freeTextAnswer,
     betAmount: a.betAmount || 0,
     answeredAt: a.answeredAt,
+    betPlacedAt: a.betPlacedAt,
     isAbsent: a.isAbsent,
     isBlindBet: a.isBlindBet,
     isCorrect: a.isCorrect,

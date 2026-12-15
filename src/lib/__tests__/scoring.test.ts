@@ -163,6 +163,20 @@ describe("determinePirWinners (closest guess)", () => {
 });
 
 describe("scoreRound", () => {
+  it("breaks a wager tie by each player's own answer time, not who opened the round first", () => {
+    const t = (min: number) => new Date(Date.UTC(2026, 11, 14, 12, min));
+    const scored = scoreRound([
+      // Early bird: saw it at 12:00, answered at 12:10 (10 min).
+      { leaguePlayerId: "early", nickname: "A", isCorrect: true, betAmount: 5, answerStartedAt: t(0), answeredAt: t(10), isAbsent: false },
+      // Night owl: saw it at 12:50, answered at 12:51 (1 min).
+      { leaguePlayerId: "owl", nickname: "B", isCorrect: true, betAmount: 5, answerStartedAt: t(50), answeredAt: t(51), isAbsent: false },
+    ]);
+    const by = Object.fromEntries(scored.map((r) => [r.leaguePlayerId, r]));
+    expect(by.owl.placement).toBe(1);
+    expect(by.owl.fastestLap).toBe(true);
+    expect(by.early.fastestLap).toBe(false);
+  });
+
   const now = new Date();
   const later = new Date(now.getTime() + 5000);
 

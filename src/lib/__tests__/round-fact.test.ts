@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, it, expect, vi } from "vitest";
-import { factAnswer, scheduleRoundFact } from "../round-fact";
+import { backfillRoundFact, factAnswer, scheduleRoundFact } from "../round-fact";
 
 const jobs = vi.hoisted(() => ({
   after: vi.fn<(work: () => Promise<void>) => void>(),
@@ -19,7 +19,9 @@ const question = {
   orderingItems: null, orderingItemValues: null, orderingCorrectOrder: null, orderingDirection: null,
 };
 
-beforeEach(() => { vi.clearAllMocks(); vi.stubEnv("ANTHROPIC_API_KEY", "fixture"); });
+beforeEach(() => { vi.clearAllMocks(); jobs.persist.mockResolvedValue({ count: 1 }); vi.stubEnv("ANTHROPIC_API_KEY", "fixture"); });
+// The first write claims the round; the fact itself is the last write.
+const factWrites = () => jobs.persist.mock.calls.filter(([arg]) => "funFact" in arg.data);
 afterEach(() => vi.unstubAllEnvs());
 
 it("prepares the settled answer in each playable format", () => {
@@ -51,7 +53,7 @@ it("leaves the recap available when the provider declines or fails", async () =>
     await jobs.after.mock.calls[0][0]();
     scheduleRoundFact("r2", question);
     await jobs.after.mock.calls[1][0]();
-    expect(jobs.persist).not.toHaveBeenCalled();
+    expect(factWrites()).toHaveLength(0);
   } finally { log.mockRestore(); }
 });
 
@@ -75,7 +77,7 @@ it("keeps the generated card when a topic also has an editorial match", async ()
   jobs.generate.mockResolvedValueOnce({ text: "Specific verified detail", source: "https://museum.org/source", corroboratingSource: "https://library.org/check" });
   scheduleRoundFact("r1", { ...question, questionText: "Which baseball teams made the finals?" });
   await jobs.after.mock.calls[0][0]();
-  expect(jobs.persist.mock.calls[0][0].data.funFact).toBe("Specific verified detail");
+  expect(factWrites()[0][0].data.funFact).toBe("Specific verified detail");
 });
 
 it("falls back to an unsourced card when no sourced card is available", async () => {
@@ -83,7 +85,7 @@ it("falls back to an unsourced card when no sourced card is available", async ()
   jobs.recall.mockResolvedValueOnce({ text: "Octaves share a pitch class.", source: null, corroboratingSource: null });
   scheduleRoundFact("r1", question);
   await jobs.after.mock.calls[0][0]();
-  expect(jobs.persist.mock.calls[0][0].data).toEqual({ funFact: "Octaves share a pitch class.", funFactSourceUrl: null, funFactCorroborationUrl: null });
+  expect(factWrites()[0][0].data).toEqual({ funFact: "Octaves share a pitch class.", funFactSourceUrl: null, funFactCorroborationUrl: null });
 });
 
 it("leaves scoring intact when called outside a Next request", () => {
@@ -91,6 +93,25 @@ it("leaves scoring intact when called outside a Next request", () => {
   try {
     jobs.after.mockImplementationOnce(() => { throw new Error("No request context"); });
     expect(() => scheduleRoundFact("r1", question)).not.toThrow();
-    expect(jobs.persist).not.toHaveBeenCalled();
+    expect(factWrites()).toHaveLength(0);
   } finally { log.mockRestore(); }
+});
+
+it("claims the round so only one job generates its fact", async () => {
+  jobs.persist.mockResolvedValueOnce({ count: 0 });
+  scheduleRoundFact("r1", question);
+  await jobs.after.mock.calls[0][0]();
+  expect(jobs.persist.mock.calls[0][0]).toMatchObject({ where: { id: "r1", funFact: null, funFactAttemptedAt: null } });
+  expect(jobs.generate).not.toHaveBeenCalled();
+  expect(factWrites()).toHaveLength(0);
+});
+
+it("backfills only recent graded rounds that were never attempted", () => {
+  const now = Date.now();
+  const base = { id: "r1", status: "graded", isCancelled: false, funFact: null, funFactAttemptedAt: null, updatedAt: new Date(now - 3600e3), question };
+  expect(backfillRoundFact(base, now)).toBe(true);
+  expect(backfillRoundFact({ ...base, funFactAttemptedAt: new Date() }, now)).toBe(false);
+  expect(backfillRoundFact({ ...base, funFact: "Already here." }, now)).toBe(false);
+  expect(backfillRoundFact({ ...base, status: "question_submitted" }, now)).toBe(false);
+  expect(backfillRoundFact({ ...base, updatedAt: new Date(now - 8 * 86400e3) }, now)).toBe(false);
 });

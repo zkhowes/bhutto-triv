@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import CountdownTimer from "./CountdownTimer";
 import Spinner from "@/components/ui/Spinner";
 import BetSlider from "./BetSlider";
 import FlagTrail from "@/components/brand/FlagTrail";
@@ -13,8 +12,6 @@ interface BettingInterfaceProps {
   maxPoints: number;
   category: string;
   answerFormat?: string | null;
-  answerDeadline?: string | null;
-  answerDeadlineExtended?: boolean;
   atBatAvgRating?: number | null;
   atBatSuccessRate?: number | null;
   askerName?: string;
@@ -41,7 +38,6 @@ export default function BettingInterface({
   maxPoints,
   category,
   answerFormat,
-  answerDeadline,
   atBatAvgRating,
   atBatSuccessRate,
   askerName,
@@ -130,7 +126,6 @@ export default function BettingInterface({
             )}
           </div>
         )}
-        {answerDeadline && <div className="mt-2 flex justify-center"><CountdownTimer deadlineTime={answerDeadline} /></div>}
       </div>
 
       {error && <p role="alert" className="text-red-300 text-sm bg-red-500/10 rounded-xl p-3 mb-4">{error}</p>}

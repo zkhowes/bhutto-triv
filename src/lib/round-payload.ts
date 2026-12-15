@@ -1,3 +1,4 @@
+import { backfillRoundFact } from "./round-fact";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_QUIET_HOURS_TZ } from "@/lib/quiet-hours";
 
@@ -148,6 +149,8 @@ export async function buildRoundPayload(roundId: string, viewer: RoundViewer): P
   if (!membership && !viewer.isSuperAdmin) {
     return { status: 403, body: { error: "Not a member of this league" } };
   }
+  backfillRoundFact(round);
+
 
   // If round is not yet graded, hide some answer details for non-graded rounds
   const isGraded = round.status === "graded" || round.status === "under_review";

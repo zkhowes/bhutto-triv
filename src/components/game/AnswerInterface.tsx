@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import CountdownTimer from "./CountdownTimer";
+import AnswerStopwatch from "./AnswerStopwatch";
 import StarRating from "@/components/ui/StarRating";
 import FlagTrail from "@/components/brand/FlagTrail";
 import { FormatTag } from "@/components/brand/FormatGlyph";
@@ -28,8 +28,8 @@ interface AnswerInterfaceProps {
   betAmount: number;
   playerPoints: number; // current points before the bet
   allActivePoints: number[]; // points of all active (non-eliminated) players
-  answerDeadline?: string | null;
-  answerDeadlineExtended?: boolean;
+  /** When this player saw the question; their answer time counts from here. */
+  answerStartedAt?: string | null;
   roundStatus: string;
   powerUpType?: string | null; // already-purchased power-up this round
   actAsPlayerId?: string | null;
@@ -45,8 +45,7 @@ export default function AnswerInterface({
   betAmount,
   playerPoints,
   allActivePoints,
-  answerDeadline,
-  answerDeadlineExtended = false,
+  answerStartedAt,
   roundStatus,
   powerUpType,
   actAsPlayerId,
@@ -303,7 +302,7 @@ export default function AnswerInterface({
           <p className="font-display text-2xl leading-tight text-[var(--saffron)]">{question.category}</p>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
             <FormatTag format={question.answerFormat} />
-            {answerDeadline && <CountdownTimer deadlineTime={answerDeadline} />}
+            {answerStartedAt && <AnswerStopwatch startedAt={answerStartedAt} />}
           </div>
         </div>
         <div className="pop-in shrink-0 rounded-2xl border border-[#f2a33a55] bg-[#f2a33a14] px-3 py-1.5 text-center">

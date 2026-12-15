@@ -1129,6 +1129,7 @@ export async function closeRound(
       isCorrect: a.isCorrect || false,
       betAmount: a.betAmount || 0,
       answeredAt: a.answeredAt,
+      answerStartedAt: a.betPlacedAt,
       isAbsent: a.isAbsent,
       isEliminated: ps?.isEliminated ?? false,
       nickname:
@@ -1241,7 +1242,7 @@ export async function closeRound(
   // Update round status
   await prisma.round.update({
     where: { id: roundId },
-    data: { status: ROUND_STATUS.GRADED, funFact: null, funFactSourceUrl: null, funFactCorroborationUrl: null, questionComposite },
+    data: { status: ROUND_STATUS.GRADED, funFact: null, funFactSourceUrl: null, funFactCorroborationUrl: null, funFactAttemptedAt: null, questionComposite },
   });
   if (round.question) scheduleRoundFact(roundId, round.question);
 
