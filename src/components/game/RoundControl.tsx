@@ -1,6 +1,5 @@
 "use client";
 
-import FlagTrail from "@/components/brand/FlagTrail";
 
 import { useState } from "react";
 import StarRating from "@/components/ui/StarRating";
@@ -69,8 +68,6 @@ interface RoundControlProps {
     };
   };
   myPlayerId: string | null;
-  /** Show the player's own outcome banner (off for the previous-round recap). */
-  showResult?: boolean;
   flagUsed?: boolean;
   flagWindowOpen?: boolean;
   activePlayerCount?: number;
@@ -79,28 +76,8 @@ interface RoundControlProps {
   isCommissioner?: boolean;
 }
 
-const EMBER_COLORS = ["var(--flag-blue)", "var(--flag-white)", "var(--flag-red)", "var(--flag-green)", "var(--flag-yellow)"];
-
-/** The player's own outcome, first: a burst of prayer-flag embers on a win. */
-export function ResultHero({ won, points, blind, fastest }: { won: boolean; points: number; blind: boolean; fastest: boolean }) {
-  return (
-    <div className={`card relative overflow-hidden text-center py-6 ${won ? "pop-in" : "result-miss"}`} data-result={won ? "won" : "lost"}>
-      <FlagTrail step="result" done />
-      {won && <div className="embers" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => (
-        <i key={i} style={{ background: EMBER_COLORS[i % 5], "--dx": `${Math.cos(i / 14 * 6.28) * 120}px`, "--dy": `${Math.sin(i / 14 * 6.28) * 70 - 20}px`, "--rot": `${i * 40}deg`, animationDelay: `${(i % 3) * 40}ms` } as React.CSSProperties} />
-      ))}</div>}
-      <p className={`font-display text-6xl tabular-nums ${won ? "text-emerald-300" : "text-red-300"}`}>{points > 0 ? "+" : points < 0 ? "−" : ""}{Math.abs(points)}</p>
-      <p className="mt-1 text-lg font-bold text-[var(--snow)]">{won ? "You got it" : "Not this time"}</p>
-      <p className="text-sm text-[var(--mist)]">
-        Round points{blind ? " on a blind wager" : ""}{fastest ? ". Top winning wager." : ""}
-      </p>
-    </div>
-  );
-}
-
 export default function RoundControl({
   round,
-  showResult = true,
   myPlayerId,
   flagUsed = false,
   flagWindowOpen = false,
@@ -214,7 +191,6 @@ export default function RoundControl({
 
   return (
     <div className="space-y-4">
-      {showResult && myAnswer && <ResultHero won={!!myAnswer.isCorrect} points={myAnswer.pointsWon} blind={!!myAnswer.isBlindBet} fastest={myAnswer.fastestLap} />}
       <div className="card p-5 text-center" data-stage="recap">
         <p className="text-[var(--saffron)] font-display text-lg">
           Round {round.number}, {round.question.category}
@@ -257,7 +233,7 @@ export default function RoundControl({
         {round.funFact && (
           <aside data-fact aria-label="Did you know?">
             <h3>Did you know?</h3>
-            <p>{round.funFact}</p>
+            <p>{round.funFact.replace(/^did you know[?,:!.\s-]*/i, "")}</p>
             {round.funFactSourceUrl?.startsWith("https://en.wikipedia.org/w/index.php?oldid=") ? (
               <small className="flex flex-wrap items-center justify-center gap-x-2">
                 Adapted from

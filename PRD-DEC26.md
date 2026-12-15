@@ -199,12 +199,14 @@ Play-test feedback: the wager card still read as text; ratings were optional, so
 
 | Moment | Cards, top to bottom |
 |---|---|
-| Your move (wager, answer or ask) | The move; last round (your result, answer, flag, fact); game score. At the start of a new game: the last game's final, then the move, then last round of that game, then the season. |
-| Between rounds, someone else asking | Game score with each player's change; who is asking; last round. At the start of a new game: last game's final and the season instead of the game score. |
-| Answered, waiting on others | Locked in and who's left; last round. |
-| End of game | Game final (winner, final balances, season points earned); season standings after N of M games; next step (commissioner: Start game N+1; players: when it starts; once started: Go to game N+1); last round with its flag and fact. |
+| Your move (wager, answer or ask) | The move; game score; last round (answer, flag, fact). At the start of a new game: the last game's final, then the move, then the season, then last round of that game. |
+| Between rounds, someone else up | Game score with each player's change; "[Player] is up, awaiting their question"; last round. At the start of a new game: last game's final and the season instead of the game score. |
+| Answered, waiting on others | Locked in and who's left; game score; last round. |
+| End of game | Game final (winner, final balances, last round's change, season points earned); season standings after N of M games; next step (commissioner: Start game N+1; players: when it starts; once started: Go to game N+1); last round with its flag and fact. |
 | End of season | Game final; season champion and standings with the Hall of Fame; commissioner: Start season N+1; last round with its flag and fact. |
 | Viewing an earlier round | That round's result, answer, flag (if still open), fact and box score. |
+
+There is no separate result card: a player's win or loss on the last round is the change on their row of the game score or game final.
 
 Commissioner tools on a graded round (Edit Grades, Edit Answer Key) sit at the bottom of the page and only show to the commissioner acting as themselves; in a test league, acting as a fake player hides them.
 
@@ -216,6 +218,7 @@ Commissioner tools on a graded round (Edit Grades, Edit Answer Key) sit at the b
 - A game ended early because everyone busted still shows the game final; unplayed rounds stay as to come.
 - Season standings include players who sat out the current game (names come from the league roster).
 - A round closed outside a web request (auto-close cron, test-mode advance, a script) has no fact job at grading; its first view starts one.
+- A fact job that dies (a deploy mid-job, a timeout) leaves a claim with no fact; after 10 minutes a view retries it with the cheap card only.
 - Not yet handled: the first game of a new season doesn't show the previous season's champion.
 
 **Test plan additions.** All as a player on a phone, desktop where tagged.

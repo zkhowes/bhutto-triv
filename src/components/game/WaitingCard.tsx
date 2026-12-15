@@ -10,6 +10,8 @@ interface Props {
   finished?: string[];
   /** Omit when the player has no step in play yet. */
   step?: "wager" | "answer" | "result";
+  /** Hide the "Waiting on" line when the title already names who. */
+  showWaiting?: boolean;
   children?: ReactNode;
 }
 
@@ -19,13 +21,13 @@ function list(names: string[]) {
 }
 
 /** What happens next, while it is someone else's move. */
-export default function WaitingCard({ title, detail, waitingOn, finished = [], step, children }: Props) {
+export default function WaitingCard({ title, detail, waitingOn, finished = [], step, showWaiting = true, children }: Props) {
   return (
     <div className="card rise-in" data-stage="waiting">
       {step && <FlagTrail step={step} done />}
       <p className="font-display text-3xl text-[var(--snow)]">{title}</p>
       {detail && <div className="mt-1 text-[var(--mist)]">{detail}</div>}
-      {waitingOn.length > 0 ? (
+      {!showWaiting ? null : waitingOn.length > 0 ? (
         <p className="mt-4 text-[var(--snow)]">
           <span className="text-[var(--mist)]">Waiting on </span>{list(waitingOn)}
         </p>

@@ -584,7 +584,6 @@ export default function GamePage() {
     : "in-round";
   // A new game with nothing graded yet: the story so far is the last game.
   const freshGame = !game.rounds.some((r) => !r.isCancelled && r.status === "graded");
-  const showGameScore = phase === "between-rounds" && !freshGame;
 
   // In a test league every fake player shares the commissioner's account;
   // commissioner tools belong to the commissioner, not whoever they act as.
@@ -599,19 +598,22 @@ export default function GamePage() {
   }
   const who = (id: string) => names.get(id) ?? { name: "Player", avatar: null };
 
-  const gameScoreRows: StandingRow[] = sortedStandings.map((ps) => {
-    const last = lastRecap && !previousGradedRoundInfo?.fromPreviousGame
-      ? lastRecap.answers.find((a) => a.leaguePlayerId === ps.leaguePlayerId) : undefined;
-    const delta = last ? last.pointsWon - (last.powerUpCost || 0) : 0;
-    return {
-      id: ps.leaguePlayerId, ...who(ps.leaguePlayerId), value: ps.points, busted: ps.isEliminated,
-      note: delta ? { text: `${delta > 0 ? "+" : "−"}${Math.abs(delta)}`, tone: delta > 0 ? "up" : "down" } : null,
-    };
-  });
-  const finalRows = (states: Array<{ leaguePlayerId: string; points: number; bonusEarned: number; totalF1Points: number; isEliminated: boolean }>): StandingRow[] =>
+  // Your win or loss on the last round shows as the change on your row.
+  const lastRoundOfThisGame = phase === "game-over"
+    ? (currentRoundData?.status === "graded" ? currentRoundData : null)
+    : (lastRecap && !previousGradedRoundInfo?.fromPreviousGame ? lastRecap : null);
+  const changeNote = (id: string) => {
+    const a = lastRoundOfThisGame?.answers.find((x) => x.leaguePlayerId === id);
+    const delta = a ? a.pointsWon - (a.powerUpCost || 0) : 0;
+    return delta ? [{ text: `${delta > 0 ? "+" : "−"}${Math.abs(delta)}`, tone: (delta > 0 ? "up" : "down") as "up" | "down" }] : [];
+  };
+  const gameScoreRows: StandingRow[] = sortedStandings.map((ps) => ({
+    id: ps.leaguePlayerId, ...who(ps.leaguePlayerId), value: ps.points, busted: ps.isEliminated, notes: changeNote(ps.leaguePlayerId),
+  }));
+  const finalRows = (states: Array<{ leaguePlayerId: string; points: number; bonusEarned: number; totalF1Points: number; isEliminated: boolean }>, withChange: boolean): StandingRow[] =>
     [...states].sort((a, b) => b.points - a.points || b.bonusEarned - a.bonusEarned).map((ps) => ({
       id: ps.leaguePlayerId, ...who(ps.leaguePlayerId), value: ps.points, busted: ps.isEliminated,
-      note: { text: `+${ps.totalF1Points} season`, tone: "earned" },
+      notes: [...(withChange ? changeNote(ps.leaguePlayerId) : []), { text: `+${ps.totalF1Points} season`, tone: "earned" as const }],
     }));
   const season = game.seasonSummary;
   const seasonDone = season?.status === "completed";
@@ -621,10 +623,10 @@ export default function GamePage() {
     <StandingsCard label="Game score" title="Game score" rows={gameScoreRows} myId={myPlayerId} />
   );
   const thisGameFinalCard = (
-    <StandingsCard label="Game final" title={`Game ${game.number} final`} rows={finalRows(game.playerStates)} myId={myPlayerId} crown />
+    <StandingsCard label="Game final" title={`Game ${game.number} final`} rows={finalRows(game.playerStates, true)} myId={myPlayerId} crown />
   );
   const previousGameFinalCard = game.previousGame ? (
-    <StandingsCard label="Game final" title={`Game ${game.previousGame.number} final`} rows={finalRows(game.previousGame.playerStates)} myId={myPlayerId} crown />
+    <StandingsCard label="Game final" title={`Game ${game.previousGame.number} final`} rows={finalRows(game.previousGame.playerStates, false)} myId={myPlayerId} crown />
   ) : null;
   const seasonCard = season && seasonRows.length > 0 ? (
     <StandingsCard label="Season standings" crown={seasonDone} myId={myPlayerId} rows={seasonRows}
@@ -778,12 +780,16 @@ export default function GamePage() {
           {nextError && <p role="alert" className="text-red-300 text-sm bg-red-500/10 rounded-xl p-3 mb-4">{nextError}</p>}
         </>}
 
+        {/* Someone else is up: where everyone stands leads. */}
         {phase === "between-rounds" && (freshGame ? <>{previousGameFinalCard}{seasonCard}</> : gameScoreCard)}
-        {phase === "my-move" && freshGame && previousGameFinalCard}
+        {(phase === "my-move" || phase === "in-round") && freshGame && previousGameFinalCard}
 
         {/* The current step: a move to make, who's asking, or a flag vote. A
             graded round's commissioner tools sit at the bottom instead. */}
         {guideRoundData?.status !== "graded" && (!viewingHistory || currentRoundData?.status === "under_review") && guide}
+
+        {/* After your move or your locked-in answer: the score, then last round. */}
+        {(phase === "my-move" || phase === "in-round") && (freshGame ? seasonCard : gameScoreCard)}
 
         {/* The previous round, with its answer, flag and fact, under the current step. */}
         {lastRecap && (phase === "my-move" || phase === "between-rounds" || phase === "in-round") && (
@@ -794,7 +800,6 @@ export default function GamePage() {
             <RoundControl
               key={lastRecap.id}
               round={lastRecap}
-              showResult={phase === "my-move"}
               myPlayerId={myPlayerId}
               flagUsed={lastRecap.flagUsed}
               flagWindowOpen={lastRecap.flagWindowOpen}
@@ -814,9 +819,6 @@ export default function GamePage() {
           </div>
         )}
 
-        {/* Standings for a move in progress come after the last round. */}
-        {phase === "my-move" && (freshGame ? seasonCard : gameScoreCard)}
-
         {/* A graded round on its own: the game's last round, or one picked from history. */}
         {showRoundResults && currentRoundData && (phase === "game-over" || phase === "history" || currentRoundData.status === "under_review") && (
           <div className="mb-6">
@@ -824,7 +826,6 @@ export default function GamePage() {
             <RoundControl
               key={currentRoundData.id}
               round={currentRoundData}
-              showResult={phase === "history"}
               myPlayerId={myPlayerId}
               flagUsed={currentRoundData.flagUsed}
               flagWindowOpen={currentRoundData.flagWindowOpen}

@@ -33,19 +33,26 @@ export function factAnswer(q: FactQuestion): string | null {
   return [q.correctAnswer, q.answerFormat === "price_is_right" && q.correctAnswerUnit].filter(Boolean).join(" ");
 }
 
+export const STALE_CLAIM_MS = 10 * 60 * 1000;
+
 // A fact is optional. Complete scoring and the HTTP response before calling the model.
 export function scheduleRoundFact(roundId: string, question: FactQuestion) {
   const populate = async () => {
     try {
       const answer = factAnswer(question);
       if (!answer) return;
-      // One job per grade: whoever claims the round generates its fact.
-      const claim = await prisma.round.updateMany({
-        where: { id: roundId, status: "graded", isCancelled: false, funFact: null, funFactAttemptedAt: null },
-        data: { funFactAttemptedAt: new Date() },
-      });
-      if (!claim.count) return;
-      const generated = process.env.ANTHROPIC_API_KEY
+      // One job per grade: whoever claims the round generates its fact. A
+      // claim with no fact after STALE_CLAIM_MS means the job died (a deploy
+      // or timeout); a later view may retry it, with the cheap card only.
+      const open = { id: roundId, status: "graded", isCancelled: false, funFact: null };
+      const now = new Date();
+      const fresh = await prisma.round.updateMany({ where: { ...open, funFactAttemptedAt: null }, data: { funFactAttemptedAt: now } });
+      const retry = !fresh.count && (await prisma.round.updateMany({
+        where: { ...open, funFactAttemptedAt: { lt: new Date(now.getTime() - STALE_CLAIM_MS) } },
+        data: { funFactAttemptedAt: now },
+      })).count > 0;
+      if (!fresh.count && !retry) return;
+      const generated = process.env.ANTHROPIC_API_KEY && !retry
         ? await generateFunFact(question.questionText, answer, question.category).catch(() => null)
         : null;
       // Sourced cards first; otherwise a cautious unsourced card so the recap is never bare.
@@ -74,14 +81,16 @@ export function scheduleRoundFact(roundId: string, question: FactQuestion) {
 const BACKFILL_WINDOW_MS = 7 * 24 * 3600 * 1000;
 
 /**
- * A recent graded round that never had a fact attempt (graded before facts
- * shipped, or closed outside a request) gets one the first time it's viewed.
+ * A recent graded round without a fact gets one when it's viewed: one never
+ * attempted (graded before facts shipped, or closed outside a request), or one
+ * whose job died.
  */
 export function backfillRoundFact(round: {
   id: string; status: string; isCancelled: boolean; funFact: string | null;
   funFactAttemptedAt: Date | null; updatedAt: Date; question: FactQuestion | null;
 }, now = Date.now()) {
-  if (round.status !== "graded" || round.isCancelled || round.funFact || round.funFactAttemptedAt || !round.question) return false;
+  if (round.status !== "graded" || round.isCancelled || round.funFact || !round.question) return false;
+  if (round.funFactAttemptedAt && now - round.funFactAttemptedAt.getTime() < STALE_CLAIM_MS) return false;
   if (now - round.updatedAt.getTime() > BACKFILL_WINDOW_MS) return false;
   scheduleRoundFact(round.id, round.question);
   return true;
