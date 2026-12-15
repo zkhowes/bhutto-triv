@@ -1,3 +1,4 @@
+import { flagWindowClosers } from "./flag-window";
 import { backfillRoundFact } from "./round-fact";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_QUIET_HOURS_TZ } from "@/lib/quiet-hours";
@@ -135,11 +136,8 @@ export async function buildRoundPayload(roundId: string, viewer: RoundViewer): P
       where: { roundId: round.id },
       select: { id: true, status: true, flaggedById: true, objection: true },
     }),
-    // A later graded round closes the flag window.
-    prisma.round.findFirst({
-      where: { gameId: round.gameId, number: { gt: round.number }, isCancelled: false, status: "graded" },
-      select: { id: true },
-    }),
+    // A later graded round, or a later game having started, closes the flag window.
+    prisma.round.findFirst({ where: flagWindowClosers(round, leagueId), select: { id: true } }),
     prisma.leaguePlayer.findFirst({
       where: { leagueId, role: "commissioner", isActive: true },
       select: { user: { select: { timezone: true } } },

@@ -1,5 +1,6 @@
 import { prisma } from "./prisma";
 import { scheduleRoundFact } from "./round-fact";
+import { flagWindowClosers } from "./flag-window";
 import {
   STARTING_POINTS,
   ROUND_STATUS,
@@ -1264,59 +1265,7 @@ export async function closeRound(
   const allEliminated = updatedStates.every((s) => s.isEliminated);
 
   if (isLastRound || allEliminated) {
-    // Calculate F1/season points based on final game standings
-    const finalStates = await prisma.gamePlayerState.findMany({
-      where: { gameId: game.id },
-    });
-    // Sort by remaining points (descending). Tiebreak by bonusEarned so busted
-    // players who hustled (answered correctly while busted) outrank busted quitters.
-    const sortedByPoints = [...finalStates].sort(
-      (a, b) => b.points - a.points || b.bonusEarned - a.bonusEarned
-    );
-    const totalPlayers = sortedByPoints.length;
-    for (let i = 0; i < sortedByPoints.length; i++) {
-      const placement = i + 1;
-      const f1Points = getF1PointsForPlacement(placement, totalPlayers);
-      await prisma.gamePlayerState.update({
-        where: { id: sortedByPoints[i].id },
-        data: { totalF1Points: f1Points },
-      });
-    }
-
-    // Award question quality bonus before finalizing
-    await awardQuestionQualityBonus(game.id);
-
-    await prisma.game.update({
-      where: { id: game.id },
-      data: { status: GAME_STATUS.COMPLETED, completedAt: new Date() },
-    });
-
-    // Delete all notifications for this completed game
-    await prisma.notification.deleteMany({
-      where: { gameId: game.id },
-    });
-
-    // Check if season should end
-    const allGames = await prisma.game.findMany({
-      where: { seasonId: game.seasonId },
-    });
-    if (allGames.length >= league.gamesPerSeason) {
-      await prisma.season.update({
-        where: { id: game.seasonId },
-        data: {
-          status: SEASON_STATUS.COMPLETED,
-          completedAt: new Date(),
-        },
-      });
-
-      // Generate season awards
-      try {
-        const { generateSeasonAwards } = await import("./awards");
-        await generateSeasonAwards(game.seasonId);
-      } catch (err) {
-        console.error("Failed to generate season awards:", err);
-      }
-    }
+    await finalizeGame(game.id);
   } else {
     // Activate next non-cancelled pending round
     const nextRound = game.rounds.find(
@@ -1501,25 +1450,7 @@ export async function skipPlayerTurn(
     );
 
     if (remainingRounds.length === 0) {
-      // No more rounds — complete the game with F1 scoring
-      const finalStates = await prisma.gamePlayerState.findMany({
-        where: { gameId: game.id },
-      });
-      const sortedByPoints = [...finalStates].sort((a, b) => b.points - a.points);
-      const totalPlayers = sortedByPoints.length;
-      for (let i = 0; i < sortedByPoints.length; i++) {
-        const placement = i + 1;
-        const f1Points = getF1PointsForPlacement(placement, totalPlayers);
-        await prisma.gamePlayerState.update({
-          where: { id: sortedByPoints[i].id },
-          data: { totalF1Points: f1Points },
-        });
-      }
-      await awardQuestionQualityBonus(game.id);
-      await prisma.game.update({
-        where: { id: game.id },
-        data: { status: GAME_STATUS.COMPLETED, completedAt: new Date() },
-      });
+      await finalizeGame(game.id);
     } else {
       // Activate next pending round
       const nextPending = game.rounds.find(
@@ -1669,6 +1600,46 @@ export async function revertSkip(roundId: string): Promise<void> {
 }
 
 /**
+ * Finish a game: season points by final balance (busted players who kept
+ * answering rank ahead of those who didn't), the question-quality bonus, and,
+ * when this was the season's last game, the season and its awards. Every path
+ * that ends a game comes through here, including a flag on the last round
+ * being resolved after the game had already finished once, so a re-finish
+ * recomputes everything instead of stacking on stale results.
+ */
+export async function finalizeGame(gameId: string): Promise<void> {
+  const game = await prisma.game.findUniqueOrThrow({
+    where: { id: gameId },
+    include: { playerStates: true, season: { include: { league: { select: { gamesPerSeason: true } } } } },
+  });
+  const sorted = [...game.playerStates].sort((a, b) => b.points - a.points || b.bonusEarned - a.bonusEarned);
+  for (let i = 0; i < sorted.length; i++) {
+    await prisma.gamePlayerState.update({
+      where: { id: sorted[i].id },
+      data: { totalF1Points: getF1PointsForPlacement(i + 1, sorted.length) },
+    });
+  }
+  await awardQuestionQualityBonus(gameId);
+  await prisma.game.update({ where: { id: gameId }, data: { status: GAME_STATUS.COMPLETED, completedAt: new Date() } });
+  await prisma.notification.deleteMany({ where: { gameId } });
+
+  const gamesInSeason = await prisma.game.count({ where: { seasonId: game.seasonId } });
+  if (gamesInSeason < game.season.league.gamesPerSeason) return;
+  if (game.season.status !== SEASON_STATUS.COMPLETED) {
+    await prisma.season.update({
+      where: { id: game.seasonId },
+      data: { status: SEASON_STATUS.COMPLETED, completedAt: new Date() },
+    });
+  }
+  try {
+    const { generateSeasonAwards } = await import("./awards");
+    await generateSeasonAwards(game.seasonId);
+  } catch (err) {
+    console.error("Failed to generate season awards:", err);
+  }
+}
+
+/**
  * Award bonus F1 points to the player with the highest average question rating in a game.
  * Called when a game completes.
  */
@@ -1753,11 +1724,12 @@ export async function throwFlag(
   if (round.flagReview) throw new Error("This round already has a flag review");
   if (round.atBatPlayerId === leaguePlayerId) throw new Error("Cannot flag your own question");
 
-  // Check flag window: no subsequent round should be graded
-  const hasLaterGraded = round.game.rounds.some(
-    (r) => r.number > round.number && !r.isCancelled && r.status === ROUND_STATUS.GRADED
-  );
-  if (hasLaterGraded) throw new Error("Flag window has closed — a later round is already graded");
+  // Check flag window: closed once a later round is graded or the next game has started
+  const closer = await prisma.round.findFirst({
+    where: flagWindowClosers(round, round.game.season.league.id),
+    select: { id: true },
+  });
+  if (closer) throw new Error("Flag window has closed — play has moved on");
 
   // Check player state
   const playerState = round.game.playerStates.find(
@@ -2044,23 +2016,7 @@ async function resolveFlagAgree(flagReviewId: string): Promise<void> {
   );
 
   if (remainingRounds.length === 0) {
-    // Complete the game
-    const finalStates = await prisma.gamePlayerState.findMany({
-      where: { gameId: game.id },
-    });
-    const sortedByPoints = [...finalStates].sort((a, b) => b.points - a.points);
-    for (let i = 0; i < sortedByPoints.length; i++) {
-      const f1Points = getF1PointsForPlacement(i + 1, sortedByPoints.length);
-      await prisma.gamePlayerState.update({
-        where: { id: sortedByPoints[i].id },
-        data: { totalF1Points: f1Points },
-      });
-    }
-    await awardQuestionQualityBonus(game.id);
-    await prisma.game.update({
-      where: { id: game.id },
-      data: { status: GAME_STATUS.COMPLETED, completedAt: new Date() },
-    });
+    await finalizeGame(game.id);
   } else {
     // Activate next pending round if needed
     const nextPending = remainingRounds.find(
@@ -2190,22 +2146,7 @@ async function resolveFlagDisagree(flagReviewId: string): Promise<void> {
     (r) => r.isCancelled || r.status === ROUND_STATUS.GRADED
   );
   if (allDone && game.status === GAME_STATUS.ACTIVE) {
-    const finalStates = await prisma.gamePlayerState.findMany({
-      where: { gameId: game.id },
-    });
-    const sortedByPoints = [...finalStates].sort((a, b) => b.points - a.points);
-    for (let i = 0; i < sortedByPoints.length; i++) {
-      const f1Points = getF1PointsForPlacement(i + 1, sortedByPoints.length);
-      await prisma.gamePlayerState.update({
-        where: { id: sortedByPoints[i].id },
-        data: { totalF1Points: f1Points },
-      });
-    }
-    await awardQuestionQualityBonus(game.id);
-    await prisma.game.update({
-      where: { id: game.id },
-      data: { status: GAME_STATUS.COMPLETED, completedAt: new Date() },
-    });
+    await finalizeGame(game.id);
   }
 
   // 6. Notify

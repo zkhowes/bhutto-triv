@@ -14,12 +14,13 @@ export interface Seeded {
   /** Batting order for round 1: author first. */
   author: Player;
   others: Player[];
+  commissioner: Player;
 }
 
 const NAMES = ["Tashi", "Pema", "Karma", "Dorji", "Sonam"];
 
 /** A fresh league with a started season. Round 1 is awaiting the author's question. */
-export async function seedLeague(players = 3, opts: { autoSkip?: boolean } = {}): Promise<Seeded> {
+export async function seedLeague(players = 3, opts: { autoSkip?: boolean; gamesPerSeason?: number } = {}): Promise<Seeded> {
   const tag = randomUUID().slice(0, 6);
   const users = await Promise.all(NAMES.slice(0, players).map((name, i) =>
     prisma.user.create({
@@ -33,6 +34,7 @@ export async function seedLeague(players = 3, opts: { autoSkip?: boolean } = {})
     data: {
       name: `Peak Testers ${tag}`, inviteCode: tag, quietHoursEnabled: false,
       autoSkipEnabled: opts.autoSkip ?? false,
+      gamesPerSeason: opts.gamesPerSeason ?? 10,
       players: { create: users.map((u, i) => ({ userId: u.id, role: i === 0 ? "commissioner" : "player" })) },
     },
     include: { players: true },
@@ -45,7 +47,8 @@ export async function seedLeague(players = 3, opts: { autoSkip?: boolean } = {})
   });
   const author = toPlayer(league.players.find(p => p.id === round.atBatPlayerId)!);
   const others = league.players.filter(p => p.id !== round.atBatPlayerId).map(toPlayer);
-  return { leagueId: league.id, gameId: round.gameId, roundId: round.id, author, others };
+  const commissioner = toPlayer(league.players.find(p => p.role === "commissioner")!);
+  return { leagueId: league.id, gameId: round.gameId, roundId: round.id, author, others, commissioner };
 }
 
 export const MC_QUESTION = {
@@ -105,4 +108,12 @@ export async function playRound(s: Seeded, n: number) {
 export async function authorOf(s: Seeded, n: number): Promise<Player> {
   const round = await prisma.round.findFirstOrThrow({ where: { gameId: s.gameId, number: n } });
   return [s.author, ...s.others].find(p => p.leaguePlayerId === round.atBatPlayerId)!;
+}
+
+/** Play every round of the current game to completion through the engine. */
+export async function playGame(s: Seeded) {
+  const rounds = await prisma.round.count({ where: { gameId: s.gameId } });
+  let last: Awaited<ReturnType<typeof playRound>> | null = null;
+  for (let n = 1; n <= rounds; n++) last = await playRound(s, n);
+  return last!;
 }
