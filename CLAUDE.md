@@ -288,7 +288,7 @@ Production deployed to Vercel (bwiz.zkhowes.fun):
 - Prisma generates on build via `postinstall` script
 
 **Required GitHub Secrets** (Settings → Secrets → Actions):
-- `VERCEL_TOKEN` — Vercel API token
+- `VERCEL_BWIZ` — Vercel API token (named VERCEL_BWIZ in Vercel, scoped to this project)
 - `VERCEL_ORG_ID` — `team_q19bRUQXcAoAVjfrhi1gxRr9`
 - `VERCEL_PROJECT_ID` — `prj_gKAasKGXZ0UEVzqhKqo5lWSV6nnr`
 
