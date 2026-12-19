@@ -13,7 +13,7 @@ export function fixtureSeeds(topic: string, avoid: string[]): { reply: string; s
   const tag = batch > 1 ? ` (take ${batch})` : "";
   const place = topic.replace(/^the\s+/i, "");
   return {
-    reply: `Three ways into ${topic}${tag}.`,
+    reply: `${topic}${tag}. A bold choice for someone of your altitude. Three paths up the mountain.`,
     seeds: [
       { format: "price_is_right", prompt: `How tall is the highest peak in the ${place}?${tag}`, angle: "Answer in meters" },
       { format: "multiple_choice", prompt: `Which country holds the most of the ${place}?${tag}`, angle: "Four neighbors to choose from" },

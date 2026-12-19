@@ -264,7 +264,7 @@ export default function FixAndRegradeModal({
                 placeholder="Acceptable variations (comma-separated)"
               />
               <p className="text-xs text-amber-400/80">
-                Free-text regrade re-runs the AI grader on every answer at commit time.
+                Free-text regrade has the Monk re-judge every answer at commit time.
                 Preview shows current grades only.
               </p>
             </div>

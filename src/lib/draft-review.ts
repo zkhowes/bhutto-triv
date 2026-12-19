@@ -4,6 +4,8 @@ export type DraftFinding = {
   kind: "clear" | "ambiguity" | "disagreement" | "uncertain";
   note: string;
   suggestedKey?: string;
+  /** The Monk's remark, from a separate cheap call that never sees the key or the review. */
+  quip?: string;
 };
 
 // Keep this representation identical across the editor, draft bank, and submit route.
@@ -49,7 +51,7 @@ export function remapOrderingCorrection(original: string[], suggested: string[],
 
 export function compareBlindAnswer(q: ReviewablePayload, attempt: BlindAnswer): DraftFinding {
   if (attempt.ambiguity) return { kind: "ambiguity", note: attempt.ambiguity };
-  if (!attempt.confident) return { kind: "uncertain", note: "The reviewer could not resolve this confidently. Check the wording or confirm the key with a reliable source." };
+  if (!attempt.confident) return { kind: "uncertain", note: "Even the Monk could not settle this one with certainty. Check the wording, or confirm the key with a reliable source." };
   let agrees = false;
   let suggestedKey: string | undefined;
   const answer = attempt.answer;
@@ -73,15 +75,15 @@ export function compareBlindAnswer(q: ReviewablePayload, attempt: BlindAnswer): 
       agrees = [q.correctAnswer, ...(q.acceptableAnswers ?? [])].some(v => v?.toLowerCase().trim() === answer.toLowerCase().trim());
     }
   }
-  if (agrees) return { kind: "clear", note: "The independent answer matched your key. No wording issue was flagged." };
+  if (agrees) return { kind: "clear", note: "The Monk solved it without seeing your key and landed on the same answer. No wording problems." };
   // The historic Step Brothers and Super Bowl disputes are cases where an AI
   // confidently misremembered a scene or play. Uncited recall in these domains
   // is a reason to double-check, never a one-tap replacement for the human's key.
   if (/\b(sports?|entertainment|pop.?culture|film|movies?|music|television)\b/i.test(q.category))
-    return { kind: "uncertain", note: "The reviewer reached a different answer. Check a reliable source for this detail before changing the key." };
+    return { kind: "uncertain", note: "The Monk reached a different answer, but this is the kind of detail even monks misremember. Check a reliable source before changing the key." };
   return {
     kind: "disagreement",
-    note: `The reviewer answered “${Array.isArray(answer) ? answer.join(" → ") : answer}”. ${attempt.explanation}`,
+    note: `The Monk answered “${Array.isArray(answer) ? answer.join(" → ") : answer}”. ${attempt.explanation}`,
     suggestedKey,
   };
 }

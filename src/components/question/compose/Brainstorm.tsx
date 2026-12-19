@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import FormatGlyph, { formatInfo } from "@/components/brand/FormatGlyph";
+import MonkMark, { MonkSays } from "@/components/brand/MonkMark";
+import { monkQuip } from "@/lib/monk";
 import type { ComposedQuestion } from "./types";
 
 interface Seed { format: "multiple_choice" | "price_is_right" | "ordering"; prompt: string; angle: string }
@@ -17,9 +19,9 @@ type Turn =
 const TOPICS = ["The Himalayas", "Food & drink", "90s movies", "Space", "Sports records", "Inventions"];
 const STEERS = ["More obscure", "Easier", "Funnier", "Different angle"];
 
-/** A guided chat: name a topic, pick a seed, and get a playable question in that format. */
+/** A guided chat with the Bhutto Monk: name a topic, pick a seed, and get a playable question in that format. */
 export default function Brainstorm({ onUse }: { onUse: (q: ComposedQuestion) => void }) {
-  const [turns, setTurns] = useState<Turn[]>([{ kind: "guide", text: "What should your question be about?" }]);
+  const [turns, setTurns] = useState<Turn[]>(() => [{ kind: "guide", text: monkQuip("brainstormOpen", Date.now()) }]);
   const [topic, setTopic] = useState("");
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -40,7 +42,7 @@ export default function Brainstorm({ onUse }: { onUse: (q: ComposedQuestion) => 
       seen.current.push(...data.seeds.map((s: Seed) => s.prompt));
       setTurns(t => [...t, { kind: "seeds", reply: data.reply, seeds: data.seeds }]);
     } catch (e) {
-      setTurns(t => [...t, { kind: "error", text: e instanceof Error && e.message ? e.message : "No ideas came back.", retry: () => fetchSeeds(forTopic, steer) }]);
+      setTurns(t => [...t, { kind: "error", text: `${monkQuip("brainstormError", turns.length)} ${e instanceof Error && e.message ? e.message : "No ideas came back."}`, retry: () => fetchSeeds(forTopic, steer) }]);
     } finally {
       setBusy(false);
     }
@@ -71,7 +73,7 @@ export default function Brainstorm({ onUse }: { onUse: (q: ComposedQuestion) => 
       setTurns(t => [...t.filter(x => x.kind !== "building"), { kind: "built", question: data.question }]);
       onUse(data.question);
     } catch (e) {
-      setTurns(t => [...t.filter(x => x.kind !== "building"), { kind: "error", text: e instanceof Error && e.message ? e.message : "That idea didn't build.", retry: () => pick(turnIndex, seedIndex) }]);
+      setTurns(t => [...t.filter(x => x.kind !== "building"), { kind: "error", text: `${monkQuip("brainstormError", turns.length + 1)} ${e instanceof Error && e.message ? e.message : "That idea didn't build."}`, retry: () => pick(turnIndex, seedIndex) }]);
     } finally {
       setBusy(false);
     }
@@ -89,7 +91,12 @@ export default function Brainstorm({ onUse }: { onUse: (q: ComposedQuestion) => 
   return (
     <div className="space-y-3" aria-live="polite">
       {turns.map((turn, i) => {
-        if (turn.kind === "guide") return <p key={i} className="rise-in font-display text-2xl text-[var(--snow)]">{turn.text}</p>;
+        if (turn.kind === "guide") return (
+          <div key={i} className="rise-in flex items-center gap-3">
+            <MonkMark className="w-12 h-12 shrink-0" title="The Bhutto Monk" />
+            <p className="font-display text-2xl text-[var(--snow)]">{turn.text}</p>
+          </div>
+        );
         if (turn.kind === "me") return (
           <p key={i} className="rise-in ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-[var(--maroon)] px-4 py-2 text-[var(--snow)]">{turn.text}</p>
         );
@@ -101,14 +108,14 @@ export default function Brainstorm({ onUse }: { onUse: (q: ComposedQuestion) => 
         if (turn.kind === "building") return (
           <div key={i} className="rise-in flex items-center gap-3 text-[var(--mist)]">
             <span className="thinking-flags" aria-hidden="true"><i /><i /><i /></span>
-            Shaping it into a {formatInfo(turn.seed.format).label.toLowerCase()} question
+            {monkQuip("building", turn.seed.prompt)} a {formatInfo(turn.seed.format).label.toLowerCase()} question
           </div>
         );
         if (turn.kind === "built") return null;
         const live = i === lastSeedTurn && turn.picked === undefined && !turn.dismissed;
         return (
           <div key={i} className="rise-in space-y-2">
-            {turn.reply && <p className="text-[var(--mist)]">{turn.reply}</p>}
+            {turn.reply && <MonkSays quip={turn.reply} />}
             <ul className="grid gap-2" aria-label="Ideas">
               {turn.seeds.map((seed, j) => {
                 const chosen = turn.picked === j;
@@ -142,7 +149,7 @@ export default function Brainstorm({ onUse }: { onUse: (q: ComposedQuestion) => 
       })}
 
       {busy && turns[turns.length - 1]?.kind === "me" && (
-        <div className="flex items-center gap-3 text-[var(--mist)]"><span className="thinking-flags" aria-hidden="true"><i /><i /><i /></span>Finding ideas</div>
+        <div className="flex items-center gap-3 text-[var(--mist)]"><span className="thinking-flags" aria-hidden="true"><i /><i /><i /></span>{monkQuip("thinking", turns.length)}</div>
       )}
 
       {!topic && (
@@ -162,7 +169,7 @@ export default function Brainstorm({ onUse }: { onUse: (q: ComposedQuestion) => 
       )}
       {topic && !busy && (
         <button type="button" className="text-sm text-[var(--mist)] underline" onClick={() => {
-          setTopic(""); seen.current = []; setTurns([{ kind: "guide", text: "What should your question be about?" }]);
+          setTopic(""); seen.current = []; setTurns([{ kind: "guide", text: monkQuip("brainstormOpen", Date.now()) }]);
         }}>Change topic</button>
       )}
       <div ref={end} />

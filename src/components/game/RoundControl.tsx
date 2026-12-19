@@ -4,6 +4,8 @@
 import { useState } from "react";
 import StarRating from "@/components/ui/StarRating";
 import ThrowFlagButton from "@/components/game/ThrowFlagButton";
+import { MonkSays } from "@/components/brand/MonkMark";
+import { monkQuip } from "@/lib/monk";
 
 interface RoundControlProps {
   round: {
@@ -229,6 +231,10 @@ export default function RoundControl({
           <div className="min-w-0">{answerKey}</div>
           {flagButton}
         </div>
+
+        {round.status === "graded" && myAnswer && !isAtBat && !myAnswer.isAbsent && myAnswer.isCorrect !== null && (
+          <MonkSays className="mt-4 justify-center text-left" quip={monkQuip(myAnswer.isCorrect ? "correct" : "wrong", round.id)} />
+        )}
 
         {round.funFact && (
           <aside data-fact aria-label="Did you know?">

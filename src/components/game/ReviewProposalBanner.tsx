@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import MonkMark from "@/components/brand/MonkMark";
 
 interface ReviewablePayload {
   category?: string;
@@ -126,12 +127,12 @@ export default function ReviewProposalBanner({ question, onDecided }: Props) {
         className="w-full mb-4 px-4 py-3 rounded-lg border border-amber-500/50 bg-amber-500/10 text-left hover:bg-amber-500/15 transition"
       >
         <div className="flex items-center gap-2">
-          <span className="text-amber-400 text-lg">⚠</span>
-          <span className="font-semibold text-amber-300">Reviewer suggests a change to your answer key</span>
+          <MonkMark className="w-8 h-8 shrink-0" />
+          <span className="font-semibold text-amber-300">The Monk questions your answer key</span>
         </div>
         <p className="text-sm text-[#b9b1d3] mt-1">
-          The fact-checker thinks your answer might be wrong
-          {confidencePct !== null && ` (${confidencePct}% confident)`}. Tap to review and decide.
+          The Monk suspects your answer is wrong
+          {confidencePct !== null && ` (${confidencePct}% sure, which for a monk is practically shouting)`}. Tap to hear the case.
           Until you decide, your original answer ships.
         </p>
       </button>
@@ -145,16 +146,21 @@ export default function ReviewProposalBanner({ question, onDecided }: Props) {
             className="card max-w-lg w-full p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-xl font-bold mb-1">Reviewer wants to change your answer key</h3>
+            <div className="flex items-center gap-3 mb-2">
+              <MonkMark className="w-12 h-12 shrink-0" title="The Bhutto Monk" />
+              <h3 className="text-xl font-bold">The Monk would change your answer key</h3>
+            </div>
+            <p className="font-display text-lg text-[var(--saffron)] mb-1">
+              &ldquo;Someone of lower intelligence would ignore this. Then again, I have been wrong once. It was 1612.&rdquo;
+            </p>
             <p className="text-sm text-[#b9b1d3] mb-4">
-              The at-submit fact-checker (Sonnet 4.6) flagged your question. It only proposes a change when
-              it&apos;s highly confident, but it can be wrong on pop-culture and sports questions in particular.
+              The Monk only speaks up when quite sure, but even infinite wisdom slips on pop culture and sports.
               You decide.
             </p>
 
             {question.pendingReviewNotes && (
               <div className="mb-4 p-3 rounded bg-[#1f1a3d] border border-[#2a2a4a]">
-                <div className="text-xs uppercase text-[#a299c2] mb-1">Reviewer&apos;s reasoning</div>
+                <div className="text-xs uppercase text-[#a299c2] mb-1">The Monk&apos;s reasoning</div>
                 <div className="text-sm text-white">{question.pendingReviewNotes}</div>
                 {confidencePct !== null && (
                   <div className="text-xs text-[#a299c2] mt-2">Confidence: {confidencePct}%</div>
@@ -170,7 +176,7 @@ export default function ReviewProposalBanner({ question, onDecided }: Props) {
                     <div className="p-2 rounded bg-[#1f1a3d] border border-[#2a2a4a] text-white">{row.current}</div>
                   </div>
                   <div>
-                    <div className="text-xs uppercase text-amber-400 mb-1">Reviewer proposes</div>
+                    <div className="text-xs uppercase text-amber-400 mb-1">The Monk proposes</div>
                     <div className="p-2 rounded bg-amber-500/10 border border-amber-500/40 text-white">{row.proposed}</div>
                   </div>
                 </div>
@@ -198,7 +204,7 @@ export default function ReviewProposalBanner({ question, onDecided }: Props) {
                 onClick={() => decide("accepted")}
                 className="btn-primary flex-1"
               >
-                {submitting === "accepted" ? "Applying..." : "Apply reviewer's change"}
+                {submitting === "accepted" ? "Applying..." : "Accept the Monk's wisdom"}
               </button>
             </div>
             <button

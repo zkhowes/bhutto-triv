@@ -69,7 +69,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     return NextResponse.json({ error: "Only the question submitter can decide" }, { status: 403 });
   }
   if (!question.pendingReviewProposal || question.reviewDecision) {
-    return NextResponse.json({ error: "No pending reviewer proposal to decide on" }, { status: 409 });
+    return NextResponse.json({ error: "The Monk has no pending proposal on this question" }, { status: 409 });
   }
   if (question.round?.isCancelled) {
     return NextResponse.json({ error: "Round is cancelled" }, { status: 409 });

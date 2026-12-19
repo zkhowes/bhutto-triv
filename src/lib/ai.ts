@@ -4,6 +4,7 @@ import { coversClaim, encyclopediaEvidence, FACT_SOURCES, publisherEvidence, qua
 import { answerProblem, validateOrderingPayload } from "./question-validation";
 export { validateOrderingPayload };
 import { aiFixturesEnabled, fixtureWorkshopReply } from "./ai-fixtures";
+import { monkHint } from "./monk-server";
 
 let client: Anthropic | null = null;
 
@@ -581,34 +582,8 @@ export async function generateHint(
   correctAnswer: string,
   acceptableAnswers: string[]
 ): Promise<string> {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return "No hint available (AI not configured).";
-  }
-
-  try {
-    const anthropic = getClient();
-    const response = await anthropic.messages.create({
-      model: "claude-haiku-4-5-20251001",
-      max_tokens: 150,
-      messages: [
-        {
-          role: "user",
-          content: `You are giving a helpful hint for a trivia question. Give a hint that narrows down the answer WITHOUT revealing it directly.
-
-Question: ${questionText}
-Correct answer: ${correctAnswer}
-${acceptableAnswers.length > 0 ? `Also acceptable: ${acceptableAnswers.join(", ")}` : ""}
-
-Respond with a single helpful hint sentence only, no preamble.`,
-        },
-      ],
-    });
-    return response.content[0].type === "text"
-      ? response.content[0].text.trim()
-      : "Think carefully about the category and context.";
-  } catch {
-    return "Think carefully about the category and context.";
-  }
+  // Cheap model, Monk voice, and a guard that swaps out any hint containing the answer.
+  return (await monkHint(questionText, correctAnswer, acceptableAnswers)).text;
 }
 
 /**

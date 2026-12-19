@@ -15,6 +15,7 @@
     "postinstall": "prisma generate",
     "e2e": "node e2e/run.mjs",
     "e2e:live": "node e2e/run.mjs --live",
+    "eval:monk": "tsx scripts/eval-monk.ts",
     "check": "eslint . && tsc --noEmit && TIMER_TEST_DATABASE_URL=${TIMER_TEST_DATABASE_URL:-postgresql://$USER@localhost:5432/timer_rehearsal} vitest run && node e2e/run.mjs"
   },
   "dependencies": {

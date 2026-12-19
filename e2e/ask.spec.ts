@@ -44,7 +44,7 @@ test("write your own closest guess, one step at a time @desktop", async ({ brows
 
 test("brainstorm: pick none, then build an ordering question from an idea @desktop", async ({ browser }) => {
   const { s, page } = await askerPage(browser);
-  await page.getByRole("button", { name: /Brainstorm with AI/ }).click();
+  await page.getByRole("button", { name: /Consult the Monk/ }).click();
   await page.getByRole("button", { name: "The Himalayas" }).click();
 
   const ideas = page.getByRole("list", { name: "Ideas" });
@@ -64,13 +64,13 @@ test("brainstorm: pick none, then build an ordering question from an idea @deskt
   await expect(ideas).toHaveCount(2);
   await expect(ideas.last().getByRole("button", { name: /Order the four highest peaks/ })).toBeDisabled();
   await page.getByRole("button", { name: "Back", exact: true }).click();
-  await page.getByRole("button", { name: /Brainstorm with AI/ }).click();
+  await page.getByRole("button", { name: /Consult the Monk/ }).click();
   await expect(ideas).toHaveCount(2);
 });
 
 test("brainstormed question can be asked as is", async ({ browser }) => {
   const { s, page } = await askerPage(browser);
-  await page.getByRole("button", { name: /Brainstorm with AI/ }).click();
+  await page.getByRole("button", { name: /Consult the Monk/ }).click();
   await page.getByLabel("Topic").fill("Bhutan");
   await page.getByRole("button", { name: "Go" }).click();
   await page.getByRole("list", { name: "Ideas" }).getByRole("button", { name: /Which country/ }).click();
@@ -103,7 +103,7 @@ test("pick a saved question from the library", async ({ browser }) => {
 
 test("brainstorm with the real model @live", async ({ browser }) => {
   const { s, page } = await askerPage(browser);
-  await page.getByRole("button", { name: /Brainstorm with AI/ }).click();
+  await page.getByRole("button", { name: /Consult the Monk/ }).click();
   await page.getByRole("button", { name: "The Himalayas" }).click();
   const ideas = page.getByRole("list", { name: "Ideas" });
   await expect(ideas.getByRole("button")).toHaveCount(3, { timeout: 20_000 });

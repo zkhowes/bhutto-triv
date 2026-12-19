@@ -230,7 +230,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       format,
       previewNote:
         format === "free_text"
-          ? "Free-text preview uses current isCorrect values. AI grading will re-run on commit and may change the result."
+          ? "Free-text preview uses current isCorrect values. The Monk will re-judge on commit and may change the result."
           : null,
       projection,
     });

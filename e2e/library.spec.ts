@@ -8,7 +8,7 @@ test("make a question between turns, save it, queue it for my next turn @desktop
   await expect(page.getByRole("heading", { name: "Questions" })).toBeVisible();
   await expect(page.getByText("Nothing saved yet")).toBeVisible();
 
-  await page.getByRole("button", { name: /Brainstorm with AI/ }).click();
+  await page.getByRole("button", { name: /Consult the Monk/ }).click();
   await page.getByRole("button", { name: "Space" }).click();
   await page.getByRole("list", { name: "Ideas" }).getByRole("button", { name: /How tall/ }).click();
   await expect(page.getByText("Keep this one?")).toBeVisible();

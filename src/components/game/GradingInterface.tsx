@@ -424,7 +424,7 @@ export default function GradingInterface({
                   </p>
                   {answer.gradedBy === "ai" && !isPriceIsRight && (
                     <p className="text-xs text-[#8a82a8] mt-1">
-                      AI says: {answer.isCorrect ? "Correct" : "Incorrect"}
+                      The Monk says: {answer.isCorrect ? "Correct" : "Incorrect"}
                     </p>
                   )}
                   {isOverridden && (

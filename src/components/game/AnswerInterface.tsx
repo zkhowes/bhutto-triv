@@ -8,6 +8,7 @@ import FlagTrail from "@/components/brand/FlagTrail";
 import { FormatTag } from "@/components/brand/FormatGlyph";
 import Spinner from "@/components/ui/Spinner";
 import { computePowerUpCost } from "@/lib/scoring";
+import { MonkSays } from "@/components/brand/MonkMark";
 
 interface AnswerInterfaceProps {
   roundId: string;
@@ -275,7 +276,7 @@ export default function AnswerInterface({
 
   const powerUpLabel: Record<string, string> = {
     multiple_choice: "Remove a wrong choice",
-    free_text: "Get a hint",
+    free_text: "Ask the Monk for a hint",
     price_is_right: "Check high or low",
     ordering: "Reveal first place",
   };
@@ -375,7 +376,7 @@ export default function AnswerInterface({
         </div>
       )}
 
-      {hint && <p className="pop-in mb-4 p-3 rounded-xl border border-amber-500/30 bg-amber-500/5 text-sm text-amber-200">Hint: {hint}</p>}
+      {hint && <MonkSays className="pop-in mb-4"><span className="text-amber-200">The Monk whispers: {hint}</span></MonkSays>}
 
       {!isBusted && !powerUpUsed && isAnswerPhase && canAffordPowerUp && (
         <button type="button" onClick={handleBuyPowerUp} disabled={buyingPowerUp || (isPriceIsRight && !priceAnswer.trim())}

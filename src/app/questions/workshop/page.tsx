@@ -9,10 +9,11 @@ import Avatar from "@/components/ui/Avatar";
 import Brainstorm from "@/components/question/compose/Brainstorm";
 import WriteSteps from "@/components/question/compose/WriteSteps";
 import Preview from "@/components/question/compose/Preview";
-import { StageHeader, StartTile, PenGlyph, SparkGlyph } from "@/components/question/compose/Tiles";
+import { StageHeader, StartTile, PenGlyph } from "@/components/question/compose/Tiles";
 import { fromSavedDraft, payloadOf, type ComposedQuestion, type SavedDraft } from "@/components/question/compose/types";
 import { matchingReviewReceipt } from "@/lib/draft-review-client";
 import { useRequireProfile } from "@/hooks/useRequireProfile";
+import MonkMark from "@/components/brand/MonkMark";
 
 interface PlayedQuestion {
   roundId: string;
@@ -143,7 +144,7 @@ export default function QuestionsPage() {
               {notice && <p role="status" className="pop-in text-emerald-300 font-semibold">{notice}</p>}
               <StartTile title="Write your own" detail="Choose a format, then fill it in one step at a time" glyph={<PenGlyph />}
                 onClick={() => { setNotice(""); setMade(null); setStage("write"); }} />
-              <StartTile title="Brainstorm with AI" detail="Name a topic and pick from three ideas" glyph={<SparkGlyph />}
+              <StartTile title="Consult the Monk" detail="Name a topic. Receive three ideas, and opinions" glyph={<MonkMark className="w-10 h-10" />}
                 onClick={() => { setNotice(""); setBrainstormOpened(true); setStage("brainstorm"); }} />
             </div>
           )}
@@ -155,7 +156,7 @@ export default function QuestionsPage() {
           )}
           {brainstormOpened && (
             <div hidden={stage !== "brainstorm"}>
-              <StageHeader title="Brainstorm" onBack={() => setStage("start")} />
+              <StageHeader title="The Monk is listening" onBack={() => setStage("start")} />
               <Brainstorm onUse={q => { setMade({ q, from: "brainstorm" }); setStage("review"); }} />
             </div>
           )}
@@ -190,7 +191,7 @@ export default function QuestionsPage() {
           {error && stage !== "review" && <p role="alert" className="mb-3 text-red-300 text-sm bg-red-500/10 rounded-xl p-3">{error}</p>}
 
           {tab === "saved" && (saved === null ? <Loading /> : savedRows.length === 0 ? (
-            <p className="text-[var(--mist)]">Nothing saved yet. Write or brainstorm one above.</p>
+            <p className="text-[var(--mist)]">Nothing saved yet. Write one above, or consult the Monk.</p>
           ) : (
             <ul className="grid gap-2">
               {savedRows.map(({ d, q }) => (

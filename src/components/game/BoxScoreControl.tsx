@@ -252,10 +252,10 @@ export default function BoxScoreControl({
                     </span>
                   )}
                   {answer.gradedBy === "ai" && (
-                    <span className="text-xs text-[#8a82a8]">AI graded</span>
+                    <span className="text-xs text-[#8a82a8]">Judged by the Monk</span>
                   )}
                   {answer.gradedBy === "override" && (
-                    <span className="text-xs text-amber-400">Grader overruled AI</span>
+                    <span className="text-xs text-amber-400">Grader overruled the Monk</span>
                   )}
                 </div>
               </div>

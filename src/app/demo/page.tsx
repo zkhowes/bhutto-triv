@@ -79,12 +79,12 @@ function StepWorkshop({ question, hasDraft, onDraft, onEdit, onNext }: {
 }) {
   return (
     <section>
-      <Heading eyebrow="ROUND 3 · YOUR TURN TO WRITE" title="AI Question Workshop">
+      <Heading eyebrow="ROUND 3 · YOUR TURN TO WRITE" title="Consult the Monk">
         Try a sample conversation about world flags.
       </Heading>
       <div className="card p-5 space-y-4">
         <p className="text-white"><strong>You</strong> · I want to ask about flags.</p>
-        <p className="text-[#cfc8e2]"><strong>Workshop</strong> · What should players notice first — a flag’s colors or its shape?</p>
+        <p className="text-[#cfc8e2]"><strong>The Monk</strong> · Flags. Bold. What should players notice first — a flag’s colors or its shape?</p>
         {hasDraft ? (
           <>
             <p className="text-white"><strong>You</strong> · Use the shape as the clue.</p>

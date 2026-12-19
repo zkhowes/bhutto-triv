@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(response);
   } catch {
     return NextResponse.json(
-      { error: "AI workshop temporarily unavailable" },
+      { error: "The Monk is in silent retreat. Try again shortly." },
       { status: 500 }
     );
   }
