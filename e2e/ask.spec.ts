@@ -135,3 +135,59 @@ test("manual ordering uses the listed order without values @desktop", async ({ b
   await expect(page.getByText("Your question is live")).toBeVisible();
   expect((await asked(s.roundId)).question).toMatchObject({ orderingCorrectOrder: "[1,2,3]", orderingItemValues: null });
 });
+
+test("Monk checks an inverted order before asking and applies it once @desktop", async ({ browser }) => {
+  const { s, page } = await askerPage(browser);
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  const right = ["Everest", "K2", "Kangchenjunga"];
+  let checks = 0;
+  await page.route("**/api/questions/draft-review", async route => {
+    checks++;
+    await pending;
+    await route.fulfill({ json: { receipt: null, finding: {
+      kind: "disagreement", suggestedOrder: right, note: "Everest → K2 → Kangchenjunga",
+      wording: "Elevation gives each peak a clear rank.", difficulty: "Medium", quip: "My monastery just moved up two places.",
+    } } });
+  });
+  await page.getByRole("button", { name: /Write your own/ }).click();
+  await page.getByRole("button", { name: /Put in order/ }).click();
+  const next = page.getByRole("button", { name: "Next" });
+  await page.getByLabel("Ask it").fill("Rank these mountains by elevation above sea level.");
+  await next.click();
+  await page.getByLabel("Order", { exact: true }).selectOption("tallest to shortest");
+  for (const [i, item] of [...right].reverse().entries()) await page.getByLabel(`Item ${i + 1}`).fill(item);
+  await next.click();
+  await page.getByRole("radio", { name: "Geography" }).click();
+  await page.getByRole("button", { name: "Preview" }).click();
+  const ask = page.getByRole("button", { name: "Ask this question" });
+  await expect(page.getByText(/Monk is checking/)).toBeVisible();
+  await expect(ask).toBeDisabled();
+  release();
+  await expect(page.getByText("My monastery just moved up two places.")).toBeVisible();
+  await expect(page.getByText(/Elevation gives/)).toBeVisible();
+  await expect(page.getByText(/Medium/)).toBeVisible();
+  await expect(ask).toBeDisabled();
+  await page.screenshot({ path: `test-results/shots/${test.info().project.name}-monk-review.png`, fullPage: true, animations: "disabled" });
+  await page.getByRole("button", { name: "Use the Monk’s order" }).click();
+  await ask.click();
+  await expect(page.getByText("Your question is live")).toBeVisible();
+  expect(checks).toBe(1);
+  expect(JSON.parse((await asked(s.roundId)).question!.orderingItems!)).toEqual(right);
+});
+
+test("an unavailable Monk requires an explicit choice and preserves the author's key", async ({ browser }) => {
+  const { s, page } = await askerPage(browser);
+  await page.route("**/api/questions/draft-review", route => route.fulfill({ status: 503, json: {} }));
+  await page.getByRole("button", { name: /Consult the Monk/ }).click();
+  await page.getByLabel("Topic").fill("Bhutan");
+  await page.getByRole("button", { name: "Go" }).click();
+  await page.getByRole("list", { name: "Ideas" }).getByRole("button", { name: /Which country/ }).click();
+  const ask = page.getByRole("button", { name: "Ask this question" });
+  await expect(page.getByText(/couldn’t check/)).toBeVisible();
+  await expect(ask).toBeDisabled();
+  await page.getByRole("button", { name: "Continue without review" }).click();
+  await ask.click();
+  await expect(page.getByText("Your question is live")).toBeVisible();
+  expect((await asked(s.roundId)).question?.correctOption).toBe("B");
+});

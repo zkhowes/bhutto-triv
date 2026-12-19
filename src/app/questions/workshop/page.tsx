@@ -11,7 +11,7 @@ import WriteSteps from "@/components/question/compose/WriteSteps";
 import Preview from "@/components/question/compose/Preview";
 import { StageHeader, StartTile, PenGlyph } from "@/components/question/compose/Tiles";
 import { fromSavedDraft, payloadOf, type ComposedQuestion, type SavedDraft } from "@/components/question/compose/types";
-import { matchingReviewReceipt } from "@/lib/draft-review-client";
+import DraftReview from "@/components/question/DraftReview";
 import { useRequireProfile } from "@/hooks/useRequireProfile";
 import MonkMark from "@/components/brand/MonkMark";
 
@@ -49,6 +49,7 @@ export default function QuestionsPage() {
   const [saved, setSaved] = useState<SavedDraft[] | null>(null);
   const [played, setPlayed] = useState<PlayedQuestion[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [revision, setRevision] = useState<{ id: string; q: ComposedQuestion; editing?: boolean } | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -69,13 +70,13 @@ export default function QuestionsPage() {
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Couldn't save it. Try again.");
   }
 
-  async function saveMade() {
+  async function saveMade(reviewReceipt: string | null) {
     if (!made) return;
     setBusy("made");
     setError("");
     try {
       const body = payloadOf(made.q);
-      await post({ ...body, ...imageOf(made.q), reviewReceipt: matchingReviewReceipt(body) });
+      await post({ ...body, ...imageOf(made.q), reviewReceipt });
       await loadSaved();
       setMade(null);
       setStage("start");
@@ -165,9 +166,13 @@ export default function QuestionsPage() {
               <StageHeader title="Keep this one?" onBack={() => setStage(made.from)} backLabel={made.from === "brainstorm" ? "Back to ideas" : "Back"} />
               <Preview q={made.q} />
               {error && <p role="alert" className="mt-3 text-red-300 text-sm bg-red-500/10 rounded-xl p-3">{error}</p>}
-              <button type="button" className="btn-primary w-full text-lg mt-4" disabled={busy === "made"} onClick={saveMade}>
-                {busy === "made" ? "Saving" : "Save to library"}
-              </button>
+              <DraftReview question={made.q} onApply={q => setMade({ ...made, q })}>
+                {(blocked, receipt) => (
+                  <button type="button" className="btn-primary w-full text-lg mt-4" disabled={busy === "made" || blocked} onClick={() => saveMade(receipt)}>
+                    {busy === "made" ? "Saving" : "Save to library"}
+                  </button>
+                )}
+              </DraftReview>
               <button type="button" className="min-h-11 text-sm text-[var(--mist)] underline mt-2" onClick={() => setStage("write")}>Edit it</button>
             </div>
           )}
@@ -202,24 +207,47 @@ export default function QuestionsPage() {
                     <div className="rise-in mt-2 mb-3 grid gap-3">
                       {editing === d.id && q ? (
                         <div className="card p-4">
-                          <WriteSteps initial={q} onExit={() => setEditing(null)} onDone={async next => {
-                            const body = payloadOf(next);
-                            if (await update(d, {
-                              ...body, ...imageOf(next), reviewReceipt: matchingReviewReceipt(body),
-                              orderingItemValues: body.orderingItemValues ?? null,
-                            })) setEditing(null);
-                          }} />
+                          {revision?.id === d.id && !revision.editing ? <>
+                            <Preview q={revision.q} />
+                            <DraftReview question={revision.q} onApply={next => setRevision({ id: d.id, q: next })}>
+                              {(blocked, receipt) => (
+                                <button type="button" className="btn-primary" disabled={busy === d.id || blocked} onClick={async () => {
+                                  const body = payloadOf(revision.q);
+                                  if (await update(d, {
+                                    ...body, ...imageOf(revision.q), reviewReceipt: receipt,
+                                    orderingItemValues: body.orderingItemValues ?? null,
+                                  })) {
+                                    setEditing(null);
+                                    setRevision(null);
+                                  }
+                                }}>Save changes</button>
+                              )}
+                            </DraftReview>
+                            <button type="button" className="btn-secondary" onClick={() => setRevision({ ...revision, editing: true })}>Edit again</button>
+                          </> : <WriteSteps initial={revision?.id === d.id ? revision.q : q} onExit={() => { setEditing(null); setRevision(null); }}
+                            onDone={next => setRevision({ id: d.id, q: next })} />}
                         </div>
                       ) : (
                         <>
                           {q ? <Preview q={q} /> : <p className="text-[var(--mist)] text-sm">This one is unfinished. Delete it or write it again.</p>}
+                          {q && !d.useOnNextRound && (
+                            <DraftReview question={q} onApply={next => {
+                              const body = payloadOf(next);
+                              void update(d, { ...body, orderingItemValues: body.orderingItemValues ?? null, reviewReceipt: null });
+                            }}>
+                              {(blocked, receipt) => (
+                                <button type="button" className="btn-secondary !py-2" disabled={busy === d.id || blocked}
+                                  onClick={() => update(d, { ...payloadOf(q), useOnNextRound: true, reviewReceipt: receipt })}>
+                                  Ask on my next turn
+                                </button>
+                              )}
+                            </DraftReview>
+                          )}
                           <div className="flex flex-wrap gap-2">
                             {q && <button type="button" className="btn-secondary !py-2" onClick={() => setEditing(d.id)}>Edit</button>}
-                            {q && (
-                              <button type="button" className="btn-secondary !py-2" disabled={busy === d.id} aria-pressed={!!d.useOnNextRound}
-                                onClick={() => update(d, { useOnNextRound: !d.useOnNextRound })}>
-                                {d.useOnNextRound ? "Don't ask automatically" : "Ask on my next turn"}
-                              </button>
+                            {d.useOnNextRound && (
+                              <button type="button" className="btn-secondary !py-2" disabled={busy === d.id}
+                                onClick={() => update(d, { useOnNextRound: false })}>Don&apos;t ask automatically</button>
                             )}
                             <button type="button" className="min-h-11 px-3 text-red-300 hover:text-red-200" disabled={busy === d.id} onClick={() => remove(d)}>Delete</button>
                           </div>

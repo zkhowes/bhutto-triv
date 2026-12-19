@@ -9,7 +9,6 @@ import Brainstorm from "./Brainstorm";
 import { StageHeader, StartTile, LibraryGlyph, PenGlyph } from "./Tiles";
 import WriteSteps from "./WriteSteps";
 import { fromSavedDraft, payloadOf, type ComposedQuestion, type SavedDraft } from "./types";
-import { matchingReviewReceipt } from "@/lib/draft-review-client";
 import MonkMark from "@/components/brand/MonkMark";
 
 type Stage = "start" | "library" | "write" | "brainstorm" | "review";
@@ -55,7 +54,7 @@ export default function QuestionComposer({ roundId, leaguePlayerId, leagueId, on
     setQuestion(q); setSource(from); setFromDraft(draft); setError(""); setSaved(false); setStage("review");
   }
 
-  async function ask() {
+  async function ask(reviewReceipt: string | null) {
     if (!question || submitting) return;
     setSubmitting(true);
     setError("");
@@ -69,7 +68,7 @@ export default function QuestionComposer({ roundId, leaguePlayerId, leagueId, on
           imageUrl: question.imageUrl || undefined,
           imageSource: question.imageUrl ? question.imageSource : undefined,
           imageAttribution: question.imageUrl ? question.imageAttribution : undefined,
-          reviewReceipt: matchingReviewReceipt(body) ?? fromDraft?.reviewReceipt ?? undefined,
+          reviewReceipt,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -149,11 +148,14 @@ export default function QuestionComposer({ roundId, leaguePlayerId, leagueId, on
           <StageHeader title={source === "queued" ? "Queued from your library" : "Ready to ask?"}
             onBack={() => setStage(source === "queued" ? "start" : source)} backLabel={source === "brainstorm" ? "Back to ideas" : "Back"} />
           <Preview q={question} />
-          <div className="mt-3"><DraftReview question={payloadOf(question)} onApply={k => setQuestion({ ...question, correctOption: k.correctOption, correctAnswer: k.correctAnswer })} /></div>
+          <DraftReview question={question} onApply={setQuestion}>
+            {(blocked, receipt) => (
+              <button type="button" className="btn-primary w-full text-lg mt-4" onClick={() => ask(receipt)} disabled={submitting || blocked}>
+                {submitting ? <span className="inline-flex items-center gap-2"><Spinner /> Asking</span> : "Ask this question"}
+              </button>
+            )}
+          </DraftReview>
           {error && <p role="alert" className="mt-3 text-red-300 text-sm bg-red-500/10 rounded-xl p-3">{error}</p>}
-          <button type="button" className="btn-primary w-full text-lg mt-4" onClick={ask} disabled={submitting}>
-            {submitting ? <span className="inline-flex items-center gap-2"><Spinner /> Asking</span> : "Ask this question"}
-          </button>
           <div className="flex justify-between mt-2">
             <button type="button" className="min-h-11 text-sm text-[var(--mist)] underline" onClick={() => setStage("write")}>Edit it</button>
             {source !== "library" && source !== "queued" && (

@@ -3,6 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { draftQuestionSchema, independentDraftReview, signDraftReview } from "@/lib/draft-review-server";
 import { rateLimit } from "@/lib/rate-limit";
 import { answerProblem } from "@/lib/question-validation";
+import { aiFixturesEnabled } from "@/lib/ai-fixtures";
 import { monkDraftRemark } from "@/lib/monk-server";
 
 export async function POST(req: Request) {
@@ -13,6 +14,9 @@ export async function POST(req: Request) {
   const q = parsed.data;
   const problem = answerProblem(q);
   if (problem) return Response.json({ error: problem }, { status: 400 });
+  if (aiFixturesEnabled()) {
+    return Response.json({ finding: { kind: "clear", note: "The Monk’s answer matches.", wording: "The question has a clear goal.", difficulty: "Medium" }, receipt: null });
+  }
   if (!rateLimit(`draft-review:${session.user.id}`, 6, 60).allowed)
     return Response.json({ error: "The Monk needs a minute of silence. Try again shortly." }, { status: 429 });
   try {

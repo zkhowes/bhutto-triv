@@ -1,9 +1,14 @@
+import { classifyOrderingDirection } from "./scoring";
+import { answerProblem } from "./question-validation";
 import type { ReviewablePayload } from "./ai";
 
 export type DraftFinding = {
   kind: "clear" | "ambiguity" | "disagreement" | "uncertain";
   note: string;
   suggestedKey?: string;
+  suggestedOrder?: string[];
+  wording?: string;
+  difficulty?: "Easy" | "Medium" | "Hard";
   /** The Monk's remark, from a separate cheap call that never sees the key or the review. */
   quip?: string;
 };
@@ -21,14 +26,11 @@ export function reviewFields(q: ReviewablePayload): ReviewablePayload {
   }
 }
 
-export function withSuggestedKey(q: ReviewablePayload, key: string): ReviewablePayload {
-  return q.answerFormat === "multiple_choice" ? { ...q, correctOption: key } : { ...q, correctAnswer: key };
-}
-
 export function playerView(q: ReviewablePayload) {
   const base = { category: q.category, questionText: q.questionText, answerFormat: q.answerFormat };
   if (q.answerFormat === "multiple_choice") return { ...base, options: { A: q.optionA, B: q.optionB, C: q.optionC, D: q.optionD } };
   if (q.answerFormat === "ordering") return { ...base, direction: q.orderingDirection, items: [...(q.orderingItems ?? [])].sort() };
+  if (q.answerFormat === "price_is_right") return { ...base, answerFormat: "closest numeric guess (over or under)", unit: q.correctAnswerUnit };
   return { ...base, unit: q.correctAnswerUnit };
 }
 
@@ -50,6 +52,12 @@ export function remapOrderingCorrection(original: string[], suggested: string[],
 }
 
 export function compareBlindAnswer(q: ReviewablePayload, attempt: BlindAnswer): DraftFinding {
+  if (q.answerFormat === "ordering") {
+    const prompt = classifyOrderingDirection(q.questionText);
+    const direction = classifyOrderingDirection(q.orderingDirection);
+    if (prompt && direction && prompt !== direction)
+      return { kind: "ambiguity", note: "The question and the selected direction point opposite ways. Make them agree before asking." };
+  }
   if (attempt.ambiguity) return { kind: "ambiguity", note: attempt.ambiguity };
   if (!attempt.confident) return { kind: "uncertain", note: "Even the Monk could not settle this one with certainty. Check the wording, or confirm the key with a reliable source." };
   let agrees = false;
@@ -58,9 +66,11 @@ export function compareBlindAnswer(q: ReviewablePayload, attempt: BlindAnswer): 
   if (q.answerFormat === "ordering" && Array.isArray(answer)) {
     const items = q.orderingItems ?? [];
     const distinct = new Set(answer);
+    if (answer.length !== items.length || distinct.size !== items.length || answer.some(item => !items.includes(item)))
+      return { kind: "uncertain", note: "The Monk couldn’t match every item. Double-check the order." };
     const values = q.orderingItemValues;
     const allowTies = values?.length === items.length && values.every(v => v != null && v !== "");
-    agrees = answer.length === items.length && distinct.size === items.length && answer.every((item, pos) => {
+    agrees = answer.every((item, pos) => {
       const idx = items.indexOf(item);
       return idx === pos || (idx >= 0 && allowTies && values[idx] === values[pos]);
     });
@@ -75,7 +85,7 @@ export function compareBlindAnswer(q: ReviewablePayload, attempt: BlindAnswer): 
       agrees = [q.correctAnswer, ...(q.acceptableAnswers ?? [])].some(v => v?.toLowerCase().trim() === answer.toLowerCase().trim());
     }
   }
-  if (agrees) return { kind: "clear", note: "The Monk solved it without seeing your key and landed on the same answer. No wording problems." };
+  if (agrees) return { kind: "clear", note: "The Monk solved it without seeing your key and landed on the same answer." };
   // The historic Step Brothers and Super Bowl disputes are cases where an AI
   // confidently misremembered a scene or play. Uncited recall in these domains
   // is a reason to double-check, never a one-tap replacement for the human's key.
@@ -85,5 +95,27 @@ export function compareBlindAnswer(q: ReviewablePayload, attempt: BlindAnswer): 
     kind: "disagreement",
     note: `The Monk answered “${Array.isArray(answer) ? answer.join(" → ") : answer}”. ${attempt.explanation}`,
     suggestedKey,
+    ...(q.answerFormat === "ordering" && Array.isArray(answer) ? { suggestedOrder: answer } : {}),
   };
+}
+
+// A proposed order may only move existing labels. If it would contradict
+// supplied values, leave the correction to the author in the editor.
+export function suggestedCorrection(q: ReviewablePayload, finding: DraftFinding) {
+  if (finding.kind !== "disagreement") return null;
+  if (q.answerFormat === "ordering") {
+    const order = finding.suggestedOrder;
+    const items = q.orderingItems ?? [];
+    if (!order || order.length !== items.length || new Set(order).size !== items.length ||
+        order.some(item => !items.includes(item))) return null;
+    const patch = {
+      orderingItems: order, orderingCorrectOrder: order.map((_, i) => i + 1),
+      orderingItemValues: q.orderingItemValues && order.map(item => q.orderingItemValues![items.indexOf(item)]),
+    };
+    return answerProblem({ ...q, ...patch }) ? null : patch;
+  }
+  if (!finding.suggestedKey) return null;
+  if (q.answerFormat === "multiple_choice") return { correctOption: finding.suggestedKey };
+  if (q.answerFormat === "price_is_right") return { correctAnswer: finding.suggestedKey };
+  return null;
 }

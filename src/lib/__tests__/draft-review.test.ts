@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { playerView, compareBlindAnswer, remapOrderingCorrection, withSuggestedKey } from "../draft-review";
+import { suggestedCorrection, playerView, compareBlindAnswer, remapOrderingCorrection } from "../draft-review";
 import { draftQuestionSchema, signDraftReview, readDraftReview, independentDraftReview } from "../draft-review-server";
 
 const mc = { category: "Math", questionText: "Which is prime?", answerFormat: "multiple_choice",
@@ -18,7 +18,7 @@ describe("independent draft reviewer", () => {
   it("catches a wrong key and accepts a sound key without rewriting the draft", () => {
     expect(compareBlindAnswer(mc, attempt)).toMatchObject({ kind: "disagreement", suggestedKey: "A" });
     expect(mc.correctOption).toBe("B");
-    expect(compareBlindAnswer(withSuggestedKey(mc, "A"), attempt).kind).toBe("clear");
+    expect(compareBlindAnswer({ ...mc, correctOption: "A" }, attempt).kind).toBe("clear");
   });
   it("prioritizes scope ambiguity and suppresses uncertain pop-culture corrections", () => {
     expect(compareBlindAnswer(mc, { ...attempt, ambiguity: "Both options fit unless you specify the Summer Games." }))
@@ -50,7 +50,7 @@ describe("independent draft reviewer", () => {
     vi.stubEnv("NEXTAUTH_SECRET", "test-only"); vi.useFakeTimers();
     const token = signDraftReview("author", mc, compareBlindAnswer(mc, attempt), 25)!;
     expect(readDraftReview(token, "author", mc)?.decision).toBe("rejected");
-    expect(readDraftReview(token, "author", withSuggestedKey(mc, "A"))?.decision).toBe("accepted");
+    expect(readDraftReview(token, "author", { ...mc, correctOption: "A" })?.decision).toBe("accepted");
     expect(readDraftReview(token, "author", { ...mc, optionA: "12" })).toBeNull();
     expect(readDraftReview(token, "author", { ...mc, questionText: "Which is even?" })).toBeNull();
     expect(readDraftReview(token, "other", mc)).toBeNull();
@@ -63,5 +63,29 @@ describe("independent draft reviewer", () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     await expect(independentDraftReview(mc)).rejects.toThrow();
     expect(signDraftReview("author", mc, { kind: "uncertain", note: "Check the key." }, 0)).toBeNull();
+  });
+});
+
+describe("automatic Monk assessment", () => {
+  const manual = { ...ordering, orderingItemValues: undefined };
+  const solution = { ...attempt, answer: ["A", "B", "Z"] };
+  it("signs the exact suggested order and rejects unrelated changes", () => {
+    vi.stubEnv("NEXTAUTH_SECRET", "test-only");
+    const finding = compareBlindAnswer(manual, solution);
+    const patch = suggestedCorrection(manual, finding);
+    expect(patch).toMatchObject({ orderingItems: solution.answer, orderingCorrectOrder: [1, 2, 3] });
+    const token = signDraftReview("author", manual, finding, 10);
+    expect(readDraftReview(token, "author", { ...manual, ...patch })?.decision).toBe("accepted");
+    expect(readDraftReview(token, "author", { ...manual, orderingItems: ["B", "Z", "A"] })).toBeNull();
+  });
+  it("never offers a malformed or value-conflicting permutation", () => {
+    const invalid = compareBlindAnswer(manual, { ...attempt, answer: ["A", "B", "C"] });
+    expect(invalid.kind).toBe("uncertain");
+    const valued = { ...ordering, orderingDirection: "lowest to highest" };
+    expect(suggestedCorrection(valued, compareBlindAnswer(valued, solution))).toBeNull();
+  });
+  it("flags opposite instructions even when the answer matches", () => {
+    const q = { ...manual, questionText: "Rank from smallest to largest.", orderingDirection: "largest to smallest" };
+    expect(compareBlindAnswer(q, { ...attempt, answer: q.orderingItems }).kind).toBe("ambiguity");
   });
 });
