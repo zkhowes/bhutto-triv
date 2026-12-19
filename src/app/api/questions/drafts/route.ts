@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { validateOrderingPayload } from "@/lib/ai";
+import { validateOrderingPayload } from "@/lib/question-validation";
 
 // Block enabling auto-submit on an ordering draft that wouldn't pass submit-time
 // validation — otherwise auto-submit fires at round start, silently fails (logged
@@ -28,8 +28,6 @@ function orderingProblemForAutoSubmit(d: {
     orderingCorrectOrder: order as number[] | undefined ?? undefined,
     orderingDirection: d.orderingDirection ?? undefined,
     orderingItemValues: values as Array<string | number | null> | undefined ?? undefined,
-    difficulty: "medium",
-    hook: "",
   });
 }
 

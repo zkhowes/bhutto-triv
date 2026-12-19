@@ -1,3 +1,4 @@
+import { answerProblem, validateOrderingPayload } from "./question-validation";
 import { prisma } from "./prisma";
 import { scheduleRoundFact } from "./round-fact";
 import { flagWindowClosers } from "./flag-window";
@@ -254,33 +255,9 @@ export async function submitQuestion(
     throw new Error("Category must be 1-50 characters");
   }
 
-  // Validate ordering format data
-  if (questionData.answerFormat === "ordering") {
-    if (!questionData.orderingItems || questionData.orderingItems.length < 3 || questionData.orderingItems.length > 4) {
-      throw new Error("Ordering questions require 3-4 items");
-    }
-    if (!questionData.orderingCorrectOrder || questionData.orderingCorrectOrder.length !== questionData.orderingItems.length) {
-      throw new Error("Ordering correct order must match number of items");
-    }
-    if (!questionData.orderingDirection || questionData.orderingDirection.trim().length === 0) {
-      throw new Error("Ordering direction is required");
-    }
-    // Run the same value-vs-direction sanity check used by the workshop, so
-    // hand-edited or legacy-bank questions can't ship inconsistent orderings.
-    const { validateOrderingPayload } = await import("./ai");
-    const problem = validateOrderingPayload({
-      category: questionData.category,
-      questionText: questionData.questionText,
-      answerFormat: "ordering",
-      orderingItems: questionData.orderingItems,
-      orderingCorrectOrder: questionData.orderingCorrectOrder,
-      orderingDirection: questionData.orderingDirection,
-      orderingItemValues: questionData.orderingItemValues,
-      difficulty: "medium",
-      hook: "",
-    });
-    if (problem) throw new Error(`Ordering validation: ${problem}`);
-  }
+  if (!questionData.questionText?.trim()) throw new Error("Enter a question.");
+  const problem = answerProblem(questionData);
+  if (problem) throw new Error(problem);
 
   // Replay tracking: if originalQuestionId is supplied, resolve to the root of the
   // chain (an original — not itself a replay) and per-league dedup against this league.
@@ -352,18 +329,7 @@ export async function submitQuestion(
   //   accepts or rejects via a banner on the round page.
   let stashAsPendingProposal = false;
   if (review?.changed && finalPayload.answerFormat === "ordering") {
-    const { validateOrderingPayload } = await import("./ai");
-    const problem = validateOrderingPayload({
-      category: finalPayload.category,
-      questionText: finalPayload.questionText,
-      answerFormat: "ordering",
-      orderingItems: finalPayload.orderingItems,
-      orderingCorrectOrder: finalPayload.orderingCorrectOrder,
-      orderingDirection: finalPayload.orderingDirection,
-      orderingItemValues: finalPayload.orderingItemValues,
-      difficulty: "medium",
-      hook: "",
-    });
+    const problem = validateOrderingPayload(finalPayload, true);
     if (problem) {
       console.warn(`[reviewer] dropped correction (validation failed): ${problem}`);
     } else {

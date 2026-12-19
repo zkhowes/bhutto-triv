@@ -220,9 +220,9 @@ export function determinePirWinners(
 
 /**
  * Compare two ordering values. Numeric strings sort numerically; everything
- * else falls back to localeCompare. Mirrors the helper in ai.ts.
+ * else falls back to localeCompare.
  */
-function compareOrderingValues(a: string | number, b: string | number): number {
+export function compareOrderingValues(a: string | number, b: string | number): number {
   const aNum = typeof a === "number" ? a : Number(a);
   const bNum = typeof b === "number" ? b : Number(b);
   if (!isNaN(aNum) && !isNaN(bNum)) return aNum - bNum;
@@ -244,6 +244,7 @@ export function classifyOrderingDirection(
     dir.includes("least to most") ||
     dir.includes("smallest to largest") ||
     dir.includes("lowest to highest") ||
+    dir.includes("shortest to tallest") ||
     dir.includes("shortest to longest")
   ) return "ascending";
   if (
@@ -252,6 +253,7 @@ export function classifyOrderingDirection(
     dir.includes("most to least") ||
     dir.includes("largest to smallest") ||
     dir.includes("highest to lowest") ||
+    dir.includes("tallest to shortest") ||
     dir.includes("longest to shortest")
   ) return "descending";
   return null;

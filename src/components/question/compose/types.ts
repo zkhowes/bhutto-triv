@@ -36,22 +36,6 @@ function parse<T>(text: string | null | undefined): T | undefined {
   try { return JSON.parse(text) as T; } catch { return undefined; }
 }
 
-export function isPlayable(q: Partial<ComposedQuestion>): boolean {
-  if (!q.category?.trim() || !q.questionText?.trim()) return false;
-  switch (q.answerFormat) {
-    case "multiple_choice":
-      return [q.optionA, q.optionB, q.optionC, q.optionD].every(o => o?.trim()) && /^[A-D]$/.test(q.correctOption ?? "");
-    case "price_is_right":
-      return !!q.correctAnswer?.trim() && Number.isFinite(Number(q.correctAnswer));
-    case "ordering":
-      return (q.orderingItems?.filter(i => i.trim()).length ?? 0) >= 3 && !!q.orderingDirection?.trim()
-        && q.orderingItemValues?.length === q.orderingItems?.length
-        && !!q.orderingItemValues?.every(v => v !== null && String(v).trim() !== "");
-    default:
-      return false;
-  }
-}
-
 /** Saved ordering drafts may store items in any order; show them in the key's order. */
 export function fromSavedDraft(d: SavedDraft): ComposedQuestion | null {
   if (!d.questionText || !d.answerFormat || d.answerFormat === "free_text") return null;
@@ -80,6 +64,11 @@ export function fromSavedDraft(d: SavedDraft): ComposedQuestion | null {
 
 /** The fields the submit and review endpoints expect. */
 export function payloadOf(q: ComposedQuestion) {
+  const values = q.orderingItemValues?.map(v => {
+    if (typeof v !== "string") return v;
+    if (!v.trim()) return null;
+    return Number.isFinite(Number(v)) ? Number(v) : v.trim();
+  });
   return {
     category: q.category.trim(), questionText: q.questionText.trim(), answerFormat: q.answerFormat,
     ...(q.answerFormat === "multiple_choice" && { optionA: q.optionA, optionB: q.optionB, optionC: q.optionC, optionD: q.optionD, correctOption: q.correctOption }),
@@ -87,7 +76,7 @@ export function payloadOf(q: ComposedQuestion) {
     ...(q.answerFormat === "ordering" && {
       orderingItems: q.orderingItems, orderingCorrectOrder: q.orderingItems?.map((_, i) => i + 1),
       orderingDirection: q.orderingDirection?.trim(),
-      orderingItemValues: q.orderingItemValues?.map(v => typeof v === "string" && v.trim() && Number.isFinite(Number(v)) ? Number(v) : v),
+      orderingItemValues: values?.some(v => v != null) ? values : undefined,
     }),
   };
 }

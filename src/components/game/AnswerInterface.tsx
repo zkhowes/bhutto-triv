@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import OrderingList from "./OrderingList";
 import AnswerStopwatch from "./AnswerStopwatch";
 import StarRating from "@/components/ui/StarRating";
 import FlagTrail from "@/components/brand/FlagTrail";
@@ -136,15 +137,6 @@ export default function AnswerInterface({
       document.removeEventListener("paste", onPaste);
     };
   }, [isAnswerPhase]);
-
-  const moveItem = (fromIdx: number, toIdx: number) => {
-    if (toIdx < 0 || toIdx >= playerOrder.length) return;
-    setPlayerOrder((prev) => {
-      const next = [...prev];
-      [next[fromIdx], next[toIdx]] = [next[toIdx], next[fromIdx]];
-      return next;
-    });
-  };
 
   const handleSubmit = async () => {
     if (isMultipleChoice && !selectedOption) {
@@ -373,20 +365,7 @@ export default function AnswerInterface({
           {firstPlaceItem && (
             <p className="mb-3 p-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-sm text-emerald-300">First place: {firstPlaceItem}</p>
           )}
-          <ol className="space-y-2">
-            {playerOrder.map((originalIdx, posIdx) => (
-              <li key={originalIdx} className="flex items-center gap-2 p-2.5 rounded-2xl border border-[#3a3163] bg-[var(--well)] transition-transform">
-                <span className="grid place-items-center w-8 h-8 shrink-0 rounded-full bg-[#3a3163] text-[var(--snow)] font-display text-lg">{posIdx + 1}</span>
-                <span className="flex-1 text-[var(--snow)]">{orderingItemsParsed[originalIdx]}</span>
-                <span className="flex gap-1 shrink-0">
-                  <button type="button" aria-label={`Move ${orderingItemsParsed[originalIdx]} up`} onClick={() => moveItem(posIdx, posIdx - 1)} disabled={posIdx === 0}
-                    className="w-11 h-11 grid place-items-center rounded-xl text-[var(--mist)] hover:bg-white/5 disabled:opacity-30">▲</button>
-                  <button type="button" aria-label={`Move ${orderingItemsParsed[originalIdx]} down`} onClick={() => moveItem(posIdx, posIdx + 1)} disabled={posIdx === playerOrder.length - 1}
-                    className="w-11 h-11 grid place-items-center rounded-xl text-[var(--mist)] hover:bg-white/5 disabled:opacity-30">▼</button>
-                </span>
-              </li>
-            ))}
-          </ol>
+          <OrderingList items={orderingItemsParsed} order={playerOrder} onChange={setPlayerOrder} />
         </div>
       ) : (
         <div className="mb-5">

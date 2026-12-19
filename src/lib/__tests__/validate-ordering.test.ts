@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { validateOrderingPayload, type WorkshopVariation } from "../ai";
+import type { WorkshopVariation } from "../ai";
+import { answerProblem, validateOrderingPayload } from "../question-validation";
 
 const base: Omit<WorkshopVariation, "answerFormat"> = {
   category: "Geography",
@@ -35,7 +36,7 @@ describe("validateOrderingPayload", () => {
     ).toBeNull();
   });
 
-  it("rejects when orderingItemValues is missing", () => {
+  it("accepts a manual key without values", () => {
     const result = validateOrderingPayload({
       ...base,
       answerFormat: "ordering",
@@ -43,19 +44,19 @@ describe("validateOrderingPayload", () => {
       orderingCorrectOrder: [1, 2, 3],
       orderingDirection: "largest to smallest",
     });
-    expect(result).toMatch(/orderingItemValues is required/);
+    expect(result).toBeNull();
   });
 
-  it("rejects when orderingItemValues has any null entry", () => {
+  it("checks supplied values across blanks", () => {
     const result = validateOrderingPayload({
       ...base,
       answerFormat: "ordering",
       orderingItems: ["A", "B", "C"],
       orderingCorrectOrder: [1, 2, 3],
       orderingDirection: "largest to smallest",
-      orderingItemValues: [3, null, 1],
+      orderingItemValues: [1, null, 3],
     });
-    expect(result).toMatch(/value for every item/);
+    expect(result).toMatch(/not in/);
   });
 
   it("rejects when orderingItemValues length mismatches", () => {
@@ -123,6 +124,15 @@ describe("validateOrderingPayload", () => {
     ).toBeNull();
   });
 
+  it("keeps generated questions strict and rejects ambiguous labels", () => {
+    const q: WorkshopVariation = { ...base, answerFormat: "ordering", orderingItems: ["A", "B", "C"],
+      orderingDirection: "tallest to shortest", orderingCorrectOrder: [1, 2, 3] };
+    expect(validateOrderingPayload(q, true)).toBeTruthy();
+    expect(validateOrderingPayload({ ...q, orderingItems: ["A", " a ", "C"] })).toMatch(/twice/);
+    expect(validateOrderingPayload({ ...q, orderingItemValues: [1, 2, 3] })).toMatch(/not in/);
+    expect(validateOrderingPayload({ ...q, orderingItemValues: [3, null, 1] })).toBeNull();
+  });
+
   it("requires 3-4 items", () => {
     expect(
       validateOrderingPayload({
@@ -156,5 +166,16 @@ describe("validateOrderingPayload", () => {
         answerFormat: "multiple_choice",
       } as WorkshopVariation)
     ).toBeNull();
+  });
+});
+
+describe("answerProblem", () => {
+  it("rejects duplicate choices, missing answers and invalid numbers", () => {
+    const mc = { ...base, answerFormat: "multiple_choice", optionA: "Red", optionB: "Blue", optionC: "Green", optionD: " RED ", correctOption: "A" };
+    expect(answerProblem(mc)).toMatch(/distinct/);
+    expect(answerProblem({ ...mc, optionD: "Black" })).toBeNull();
+    expect(answerProblem({ ...base, answerFormat: "free_text", correctAnswer: " " })).toBeTruthy();
+    expect(answerProblem({ ...base, answerFormat: "price_is_right", correctAnswer: "1.2.3" })).toBeTruthy();
+    expect(answerProblem({ ...base, answerFormat: "price_is_right", correctAnswer: "0" })).toBeNull();
   });
 });

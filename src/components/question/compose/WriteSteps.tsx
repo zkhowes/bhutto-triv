@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import FormatGlyph, { FORMATS } from "@/components/brand/FormatGlyph";
 import { CATEGORIES, isDefaultCategory } from "@/lib/constants";
 import ImageAttachment from "../ImageAttachment";
-import { isPlayable, type ComposedQuestion } from "./types";
+import { classifyOrderingDirection } from "@/lib/scoring";
+import { answerProblem } from "@/lib/question-validation";
+import type { ComposedQuestion } from "./types";
 
 type Format = "multiple_choice" | "price_is_right" | "ordering";
 const STEPS = ["Format", "Question", "Answer", "Category"] as const;
@@ -45,16 +47,23 @@ export default function WriteSteps({ initial, leagueId, onDone, onExit }: Props)
 
   const items = q.orderingItems ?? [];
   const values = q.orderingItemValues ?? [];
-  const answerReady =
-    q.answerFormat === "multiple_choice" ? [q.optionA, q.optionB, q.optionC, q.optionD].every(o => o?.trim()) && !!q.correctOption
-    : q.answerFormat === "price_is_right" ? !!q.correctAnswer?.trim() && Number.isFinite(Number(q.correctAnswer))
-    : items.filter(i => i.trim()).length >= 3 && !!q.orderingDirection?.trim() && items.every((it, i) => !it.trim() || String(values[i] ?? "").trim());
-  const canNext = [true, q.questionText.trim().length >= 8, answerReady, isPlayable(q)][step];
+  const rows = items.map((it, i) => ({ item: it.trim(), value: values[i] ?? null })).filter(row => row.item);
+  const draft = q.answerFormat === "ordering" ? {
+    ...q, orderingItems: rows.map(row => row.item), orderingItemValues: rows.map(row => row.value),
+    orderingCorrectOrder: rows.map((_, i) => i + 1),
+  } : q;
+  const issue = answerProblem(draft);
+  const stated = classifyOrderingDirection(q.questionText);
+  const selected = classifyOrderingDirection(q.orderingDirection);
+  const partial = rows.filter(row => String(row.value ?? "").trim()).length;
+  const showIssue = q.answerFormat === "ordering" ? rows.length >= 3 && q.orderingDirection
+    : q.answerFormat === "multiple_choice" ? [q.optionA, q.optionB, q.optionC, q.optionD].every(o => o?.trim())
+    : !!q.correctAnswer;
+  const canNext = [true, q.questionText.trim().length >= 8, !issue, !issue && !!q.category.trim()][step];
 
   function next() {
     if (step < 3) return setStep(step + 1);
-    const keep = items.map((it, i) => ({ it: it.trim(), v: values[i] })).filter(e => e.it);
-    onDone(q.answerFormat === "ordering" ? { ...q, orderingItems: keep.map(e => e.it), orderingItemValues: keep.map(e => e.v), orderingCorrectOrder: keep.map((_, i) => i + 1) } : q);
+    onDone(draft);
   }
 
   return (
@@ -102,7 +111,7 @@ export default function WriteSteps({ initial, leagueId, onDone, onExit }: Props)
         {step === 2 && q.answerFormat === "multiple_choice" && (
           <fieldset>
             <legend className="font-display text-2xl mb-1">Four choices</legend>
-            <p className="text-sm text-[var(--mist)] mb-3">Tap the letter of the right one.</p>
+            <p className="text-sm text-[var(--mist)] mb-3">Make sure only one choice is correct. Tap its letter.</p>
             <div className="grid gap-2">
               {(["A", "B", "C", "D"] as const).map(k => {
                 const field = `option${k}` as "optionA";
@@ -128,20 +137,24 @@ export default function WriteSteps({ initial, leagueId, onDone, onExit }: Props)
               <input className="input-field" aria-label="Unit" placeholder="meters" maxLength={30}
                 value={q.correctAnswerUnit ?? ""} onChange={e => set({ correctAnswerUnit: e.target.value })} />
             </div>
-            <p className="text-sm text-[var(--mist)] mt-2">The nearest guess wins, over or under.</p>
+            <p className="text-sm text-[var(--mist)] mt-2">The nearest guess wins. Include a unit if players could use different scales.</p>
           </fieldset>
         )}
 
         {step === 2 && q.answerFormat === "ordering" && (
           <fieldset>
             <legend className="font-display text-2xl mb-3">Items, in the right order</legend>
+            <p className="text-sm text-[var(--mist)] mb-2">Name the measure in your question. Put the first item at the top.</p>
             <select className="input-field mb-3" aria-label="Order" value={q.orderingDirection ?? ""} onChange={e => set({ orderingDirection: e.target.value })}>
               <option value="">Order them from…</option>
               {DIRECTIONS.map(d => <option key={d} value={d}>{d[0].toUpperCase() + d.slice(1)}</option>)}
             </select>
+            {stated && selected && stated !== selected && (
+              <p role="status" className="text-sm text-amber-200 mb-2">Your question seems to ask for the opposite order. Check which item comes first.</p>
+            )}
             <div className="grid gap-2">
               {items.map((item, i) => (
-                <div key={i} className="grid grid-cols-[2rem_1fr_6.5rem] items-center gap-2">
+                <div key={i} className="grid grid-cols-[2rem_minmax(0,1fr)_6.5rem] items-center gap-2">
                   <span className="font-display text-xl text-center text-[var(--mist)]">{i + 1}</span>
                   <input className="input-field" aria-label={`Item ${i + 1}`} value={item} maxLength={80}
                     onChange={e => set({ orderingItems: items.map((x, j) => j === i ? e.target.value : x) })} />
@@ -152,12 +165,15 @@ export default function WriteSteps({ initial, leagueId, onDone, onExit }: Props)
             </div>
             {items.length < 4 && (
               <button type="button" className="mt-2 text-sm text-[var(--saffron)] font-semibold min-h-11"
-                onClick={() => set({ orderingItems: [...items, ""], orderingItemValues: [...values, ""] })}>Add a fourth item</button>
+                onClick={() => set({ orderingItems: [...items, ""], orderingItemValues: [...items.map((_, i) => values[i] ?? ""), ""] })}>Add a fourth item</button>
             )}
-            <p className="text-sm text-[var(--mist)] mt-1">Values (a year, a height) let the grader check the order.</p>
+            <p className="text-sm text-[var(--mist)] mt-1">{partial > 0 && partial < rows.length
+              ? "We’ll grade by position. Fill every value to allow ties."
+              : "Values are optional. We grade the order above. Add a year or number for each item to check the order and allow ties."}</p>
           </fieldset>
         )}
 
+        {step === 2 && showIssue && issue && <p role="status" className="mt-2 text-sm text-amber-200">{issue}</p>}
         {step === 3 && (
           <>
             <p className="font-display text-2xl mb-3">Category</p>

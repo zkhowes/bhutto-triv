@@ -56,10 +56,11 @@ export function compareBlindAnswer(q: ReviewablePayload, attempt: BlindAnswer): 
   if (q.answerFormat === "ordering" && Array.isArray(answer)) {
     const items = q.orderingItems ?? [];
     const distinct = new Set(answer);
+    const values = q.orderingItemValues;
+    const allowTies = values?.length === items.length && values.every(v => v != null && v !== "");
     agrees = answer.length === items.length && distinct.size === items.length && answer.every((item, pos) => {
       const idx = items.indexOf(item);
-      return idx === pos || (idx >= 0 && q.orderingItemValues?.[idx] != null &&
-        String(q.orderingItemValues[idx]) === String(q.orderingItemValues[pos]));
+      return idx === pos || (idx >= 0 && allowTies && values[idx] === values[pos]);
     });
   } else if (typeof answer === "string") {
     if (q.answerFormat === "multiple_choice" && /^[A-D]$/.test(answer)) {

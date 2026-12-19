@@ -203,7 +203,10 @@ export default function QuestionsPage() {
                         <div className="card p-4">
                           <WriteSteps initial={q} onExit={() => setEditing(null)} onDone={async next => {
                             const body = payloadOf(next);
-                            if (await update(d, { ...body, ...imageOf(next), reviewReceipt: matchingReviewReceipt(body) })) setEditing(null);
+                            if (await update(d, {
+                              ...body, ...imageOf(next), reviewReceipt: matchingReviewReceipt(body),
+                              orderingItemValues: body.orderingItemValues ?? null,
+                            })) setEditing(null);
                           }} />
                         </div>
                       ) : (

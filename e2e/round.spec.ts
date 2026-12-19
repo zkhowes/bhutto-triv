@@ -73,7 +73,7 @@ test("go blind for double the win", async ({ browser }) => {
   expect(answer.isBlindBet).toBe(true);
 });
 
-test("closest guess and ordering answers by touch", async ({ browser }) => {
+test("closest guess and ordering answers by touch @desktop", async ({ browser }) => {
   const s = await seedLeague(3);
   await authorSubmits(s, {
     category: "Geography", questionText: "How tall is Gangkhar Puensum, Bhutan's highest peak?",
@@ -99,9 +99,17 @@ test("closest guess and ordering answers by touch", async ({ browser }) => {
   await page2.getByRole("button", { name: "Reveal category" }).click();
   await page2.getByRole("button", { name: /^Wager/ }).click();
   await expect(page2.getByText("Order these, tallest to shortest.")).toBeVisible();
+  const rows = page2.getByRole("list", { name: "Your order" }).getByRole("listitem");
+  const labels = rows.locator("button:first-of-type");
+  const first = await labels.first().getAttribute("aria-label");
+  const grip = rows.first().locator("svg");
+  await grip.dragTo(rows.last(), { targetPosition: { x: 16, y: 45 } });
+  await expect(labels.last()).toHaveAttribute("aria-label", first!);
+  const second = await labels.first().getAttribute("aria-label");
   await page2.getByRole("button", { name: /Move .* down/ }).first().click();
+  await expect(labels.nth(1)).toHaveAttribute("aria-label", second!);
   await page2.getByRole("button", { name: "Rate 5 of 5 stars" }).click();
-  await page2.screenshot({ path: shot("ordering"), fullPage: true });
+  await page2.screenshot({ path: shot("ordering"), fullPage: true, animations: "disabled" });
   await page2.getByRole("button", { name: "Lock in answer" }).click();
   await expect(page2.getByText("Locked in")).toBeVisible();
 });

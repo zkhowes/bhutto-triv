@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { WorkshopTurn } from "./workshop-context";
 import { coversClaim, encyclopediaEvidence, FACT_SOURCES, publisherEvidence, quantitiesAgree, trustedPublisher, type FactEvidence } from "./fact-sources";
-import { classifyOrderingDirection } from "./scoring";
+import { answerProblem, validateOrderingPayload } from "./question-validation";
+export { validateOrderingPayload };
 import { aiFixturesEnabled, fixtureWorkshopReply } from "./ai-fixtures";
 
 let client: Anthropic | null = null;
@@ -242,78 +243,6 @@ function parseWorkshopResponse(text: string): WorkshopResponse {
 }
 
 /**
- * Compare two ordering values. Numeric strings are compared numerically.
- */
-function compareOrderingValues(a: string | number, b: string | number): number {
-  const aNum = typeof a === "number" ? a : Number(a);
-  const bNum = typeof b === "number" ? b : Number(b);
-  if (!isNaN(aNum) && !isNaN(bNum)) return aNum - bNum;
-  return String(a).localeCompare(String(b));
-}
-
-/**
- * Validate an ordering variation. Returns null when valid, or a string
- * describing the first problem when invalid. Equal values are treated as ties
- * (any relative order between them is OK).
- */
-export function validateOrderingPayload(v: WorkshopVariation): string | null {
-  if (v.answerFormat !== "ordering") return null;
-
-  const items = v.orderingItems;
-  const order = v.orderingCorrectOrder;
-  const direction = v.orderingDirection;
-  const values = v.orderingItemValues;
-
-  if (!Array.isArray(items) || items.length < 3 || items.length > 4) {
-    return "orderingItems must contain 3-4 items";
-  }
-  if (!Array.isArray(order) || order.length !== items.length) {
-    return "orderingCorrectOrder length must match orderingItems length";
-  }
-  // Contract: items are listed in correct order, so orderingCorrectOrder must be [1..n].
-  for (let i = 0; i < order.length; i++) {
-    if (order[i] !== i + 1) {
-      return `orderingCorrectOrder must be ascending [1..n] (items listed in correct order); got ${JSON.stringify(order)}`;
-    }
-  }
-  if (!direction || direction.trim().length === 0) {
-    return "orderingDirection is required";
-  }
-
-  // orderingItemValues is required: without comparable scalars per item we
-  // can't verify that orderingItems actually align with orderingDirection,
-  // and a silently-inverted question would grade the wrong way (see Yap
-  // S4G2R1, 2026-04-30).
-  if (!Array.isArray(values)) {
-    return "orderingItemValues is required (parallel array of comparable scalars per item)";
-  }
-  if (values.length !== items.length) {
-    return "orderingItemValues length must match orderingItems length";
-  }
-  if (!values.every((x) => x !== null && x !== undefined && x !== "")) {
-    return "orderingItemValues must have a value for every item";
-  }
-
-  const sense = classifyOrderingDirection(direction);
-  // Recognized direction → enforce values align with it. Unrecognized direction
-  // phrasings (e.g. "by alphabet") still pass — values are just opaque.
-  if (sense) {
-    const typed = values as Array<string | number>;
-    for (let i = 0; i < typed.length - 1; i++) {
-      const cmp = compareOrderingValues(typed[i], typed[i + 1]);
-      if (sense === "ascending" && cmp > 0) {
-        return `orderingItemValues not in '${direction}' order at index ${i}: ${typed[i]} > ${typed[i + 1]}`;
-      }
-      if (sense === "descending" && cmp < 0) {
-        return `orderingItemValues not in '${direction}' order at index ${i}: ${typed[i]} < ${typed[i + 1]}`;
-      }
-    }
-  }
-
-  return null;
-}
-
-/**
  * Ask the model to fix an ordering variation that failed validation. One retry only.
  * Returns the corrected variation or null if the retry still fails.
  */
@@ -344,7 +273,7 @@ Return EXACTLY ONE corrected variation as JSON (not wrapped in {"variations": [.
     const match = text.match(/\{[\s\S]*\}/);
     if (!match) return null;
     const fixed = JSON.parse(match[0]) as WorkshopVariation;
-    if (fixed.answerFormat === "ordering" && validateOrderingPayload(fixed) === null) return fixed;
+    if (fixed.answerFormat === "ordering" && validateOrderingPayload(fixed, true) === null) return fixed;
     return null;
   } catch {
     return null;
@@ -367,19 +296,12 @@ export async function enforceOrderingValidation(resp: WorkshopResponse): Promise
       dropped++;
       continue;
     }
-    if (v.answerFormat === "multiple_choice" &&
-        (![v.optionA, v.optionB, v.optionC, v.optionD].every(option => typeof option === "string" && option.trim())
-        || !/^[A-D]$/.test(v.correctOption || ""))) { dropped++; continue; }
-    if (v.answerFormat === "price_is_right" &&
-        (typeof v.correctAnswer !== "string" || !v.correctAnswer.trim() || !Number.isFinite(Number(v.correctAnswer)))) {
-      dropped++;
-      continue;
-    }
     if (v.answerFormat !== "ordering") {
-      kept.push(v);
+      if (answerProblem(v)) dropped++;
+      else kept.push(v);
       continue;
     }
-    const problem = validateOrderingPayload(v);
+    const problem = validateOrderingPayload(v, true);
     if (problem === null) {
       kept.push(v);
       continue;
@@ -1016,7 +938,7 @@ Heuristic: if you would not stake $100 of your own money on the correction being
 You will receive a JSON payload with one of these answerFormats:
 - "multiple_choice": optionA-D + correctOption (A/B/C/D). Verify correctOption identifies the actually-correct option. If a different option is correct, change correctOption to match it. Do NOT rewrite the option texts unless one contains a clear factual error.
 - "price_is_right": correctAnswer (numeric string) + optional correctAnswerUnit. Verify the number is roughly correct for the question. Only correct if the stored value is materially wrong (>20% off for measurements, or wrong by year/integer count).
-- "ordering": orderingItems (3-4 items, in correct order per orderingDirection) + orderingItemValues (parallel comparable scalars per item — years, populations, etc.) + orderingDirection. CRITICAL: each value must be the ACTUAL value for THAT item. Common AI failure mode: years/values bound to the wrong items. If you find this, fix the values. Then re-sort orderingItems + orderingItemValues so they match orderingDirection (orderingCorrectOrder must remain [1..n]).
+- "ordering": orderingItems (3-4 items, in correct order per orderingDirection) + optional orderingItemValues (parallel comparable scalars per item — years, populations, etc.) + orderingDirection. Missing values are valid. Independently check the sequence, and only propose a correction with complete verified values. CRITICAL: each value must be the ACTUAL value for THAT item. Common AI failure mode: years/values bound to the wrong items. If you find this, fix the values. Then re-sort orderingItems + orderingItemValues so they match orderingDirection (orderingCorrectOrder must remain [1..n]).
 
 Return EXACTLY this JSON, nothing else:
 {

@@ -34,6 +34,13 @@ describe("independent draft reviewer", () => {
     expect(compareBlindAnswer(ordering, { ...attempt, answer: ["A", "B", "Z"] }).kind).toBe("disagreement");
     expect(compareBlindAnswer({ ...mc, answerFormat: "free_text", correctAnswer: "Barack Obama", acceptableAnswers: ["Obama"] }, { ...attempt, answer: "obama" }).kind).toBe("clear");
   });
+  it("reviews a manual sequence and only allows ties with a complete set of values", () => {
+    const manual = { ...ordering, orderingItemValues: undefined };
+    expect(draftQuestionSchema.safeParse(manual).success).toBe(true);
+    expect(compareBlindAnswer(manual, { ...attempt, answer: ordering.orderingItems }).kind).toBe("clear");
+    expect(compareBlindAnswer({ ...ordering, orderingItemValues: [1, 1, null] },
+      { ...attempt, answer: ["A", "Z", "B"] }).kind).toBe("disagreement");
+  });
   it("keeps prior player answer indices valid when an author approves an ordering correction", () => {
     expect(remapOrderingCorrection(["Frozen", "Snow White", "Moana"], ["Snow White", "Frozen", "Moana"], [1937, 2013, 2016]))
       .toEqual({ positions: [2, 1, 3], values: [2013, 1937, 2016] });

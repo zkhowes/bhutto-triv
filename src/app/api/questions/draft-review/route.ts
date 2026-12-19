@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { draftQuestionSchema, independentDraftReview, signDraftReview } from "@/lib/draft-review-server";
 import { rateLimit } from "@/lib/rate-limit";
-import { validateOrderingPayload } from "@/lib/ai";
+import { answerProblem } from "@/lib/question-validation";
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
@@ -10,10 +10,8 @@ export async function POST(req: Request) {
   const parsed = draftQuestionSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Finish the question and its answer key before reviewing." }, { status: 400 });
   const q = parsed.data;
-  if (q.answerFormat === "ordering") {
-    const problem = validateOrderingPayload({ ...q, difficulty: "medium", hook: "" });
-    if (problem) return Response.json({ error: problem }, { status: 400 });
-  }
+  const problem = answerProblem(q);
+  if (problem) return Response.json({ error: problem }, { status: 400 });
   if (!rateLimit(`draft-review:${session.user.id}`, 6, 60).allowed)
     return Response.json({ error: "Please wait a minute before reviewing again." }, { status: 429 });
   try {

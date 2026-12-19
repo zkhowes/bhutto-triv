@@ -113,3 +113,25 @@ test("brainstorm with the real model @live", async ({ browser }) => {
   await expect(page.getByText("Your question is live")).toBeVisible({ timeout: 30_000 });
   expect((await asked(s.roundId)).status).toBe("question_submitted");
 });
+
+test("manual ordering uses the listed order without values @desktop", async ({ browser }) => {
+  const { s, page } = await askerPage(browser);
+  await page.getByRole("button", { name: /Write your own/ }).click();
+  await page.getByRole("button", { name: /Put in order/ }).click();
+  const next = page.getByRole("button", { name: "Next" });
+  await page.getByLabel("Ask it").fill("Rank these mountains by elevation above sea level.");
+  await next.click();
+  await page.getByLabel("Order", { exact: true }).selectOption("tallest to shortest");
+  await page.getByLabel("Item 1").fill("Everest");
+  await page.getByLabel("Item 2").fill("K2");
+  await page.getByLabel("Item 3").fill(" k2 ");
+  await expect(next).toBeDisabled();
+  await expect(page.getByText(/appears twice/)).toBeVisible();
+  await page.getByLabel("Item 3").fill("Kangchenjunga");
+  await next.click();
+  await page.getByRole("radio", { name: "Geography" }).click();
+  await page.getByRole("button", { name: "Preview" }).click();
+  await page.getByRole("button", { name: "Ask this question" }).click();
+  await expect(page.getByText("Your question is live")).toBeVisible();
+  expect((await asked(s.roundId)).question).toMatchObject({ orderingCorrectOrder: "[1,2,3]", orderingItemValues: null });
+});
