@@ -125,7 +125,7 @@ export default function ThrowFlagButton({
             aria-label="Your objection"
             className="input-field resize-none"
             rows={4}
-            autoFocus
+            data-initial-focus
             disabled={submitting}
           />
           <p className="mt-1 text-right text-sm text-[var(--haze)]">{objection.length}/500</p>

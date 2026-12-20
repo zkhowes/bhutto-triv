@@ -200,7 +200,7 @@ export default function FixAndRegradeModal({
   };
 
   const footer = (
-    <div className="flex gap-2">
+    <div className="flex flex-wrap gap-2">
       <button onClick={onClose} className="btn-secondary flex-1 px-3">Cancel</button>
       {projection && (
         <button onClick={() => { setProjection(null); setError(null); }} className="btn-secondary px-3">Re-preview</button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 interface SheetProps {
@@ -13,38 +13,37 @@ interface SheetProps {
   size?: "md" | "lg" | "xl";
 }
 
-/**
- * The one overlay shell: a bottom sheet on phones, a centered dialog on wider
- * screens. Rendered into <body> because a `position: fixed` element inside an
- * animated ancestor (`.rise-in`, `.pop-in`) is laid out against that ancestor
- * instead of the viewport.
- */
-export default function Sheet({ title, onClose, children, footer, size = "md" }: SheetProps) {
+// Native modal dialogs keep focus and Escape on the topmost overlay.
+// React runs the ref cleanup before removal, restoring the opener's focus.
+function openDialog(dialog: HTMLDialogElement) {
+  dialog.showModal();
+  dialog.querySelector<HTMLElement>("[data-initial-focus]")?.focus();
+  return () => dialog.close();
+}
+
+export function ModalOverlay({ title, onClose, children, className }: Pick<SheetProps, "title" | "onClose" | "children"> & { className: string }) {
   const [mounted, setMounted] = useState(false);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef(onClose);
-  useEffect(() => { closeRef.current = onClose; });
-
-  useEffect(() => {
-    setMounted(true);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeRef.current(); };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", onKey);
-    };
-  }, []);
-
-  useEffect(() => { if (mounted) panelRef.current?.focus(); }, [mounted]);
-
+  useEffect(() => { setMounted(true); }, []);
   if (!mounted) return null;
 
   return createPortal(
-    <div className="sheet-scrim" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
-        className={`sheet-panel ${size === "xl" ? "md:max-w-5xl" : size === "lg" ? "md:max-w-3xl" : "md:max-w-lg"}`}>
+    <dialog ref={openDialog} aria-label={title} className={`modal-overlay ${className}`}
+      onCancel={(event) => {
+        // Allow the caller to block dismissal while a request is pending.
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      {children}
+    </dialog>,
+    document.body
+  );
+}
+
+export default function Sheet({ title, onClose, children, footer, size = "md" }: SheetProps) {
+  return (
+    <ModalOverlay title={title} onClose={onClose} className="sheet-scrim">
+      <div className={`sheet-panel ${size === "xl" ? "md:max-w-5xl" : size === "lg" ? "md:max-w-3xl" : "md:max-w-lg"}`}>
         <header className="flex items-center justify-between gap-3 pl-5 pr-3 pt-3 pb-2 shrink-0">
           <h2 className="font-display text-2xl text-[var(--snow)]">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Close"
@@ -53,7 +52,6 @@ export default function Sheet({ title, onClose, children, footer, size = "md" }:
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pb-4">{children}</div>
         {footer && <div className="sheet-footer">{footer}</div>}
       </div>
-    </div>,
-    document.body
+    </ModalOverlay>
   );
 }

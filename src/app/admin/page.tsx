@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Fragment, useState, useEffect, useMemo, useCallback } from "react";
 import NavBar from "@/components/layout/NavBar";
 import ChartCard from "@/components/admin/ChartCard";
-import Sheet from "@/components/ui/Sheet";
+import Sheet, { ModalOverlay } from "@/components/ui/Sheet";
 
 type TabName =
   | "monitoring"
@@ -2792,18 +2792,19 @@ export default function AdminPage() {
         )}
 
         {expandedImageUrl && (
-          <div
-            className="fixed inset-0 bg-black/90 flex items-center justify-center z-[70] p-4"
-            onClick={() => setExpandedImageUrl(null)}
+          <ModalOverlay title="Expanded question image"
+            className="bg-black/90 flex items-center justify-center p-4"
+            onClose={() => setExpandedImageUrl(null)}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={expandedImageUrl}
               alt="Expanded question image"
               className="max-w-full max-h-[90vh] rounded-lg object-contain"
-              onClick={(e) => e.stopPropagation()}
             />
-          </div>
+            <button type="button" aria-label="Close" onClick={() => setExpandedImageUrl(null)}
+              className="absolute right-4 top-4 h-11 w-11 rounded-full bg-black/70 text-white">✕</button>
+          </ModalOverlay>
         )}
 
         {/* Test Tab */}

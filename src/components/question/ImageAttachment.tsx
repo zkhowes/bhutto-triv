@@ -78,12 +78,13 @@ export default function ImageAttachment({
         </div>
       )}
 
-      <ImageSearchModal
-        isOpen={isModalOpen}
-        initialQuery={questionText}
-        onSelect={onChange}
-        onClose={() => setIsModalOpen(false)}
-      />
+      {isModalOpen && (
+        <ImageSearchModal
+          initialQuery={questionText}
+          onSelect={onChange}
+          onClose={() => setIsModalOpen(false)}
+        />
+      )}
     </>
   );
 }

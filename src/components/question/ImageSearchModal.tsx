@@ -20,14 +20,12 @@ interface SelectedImage {
 }
 
 interface ImageSearchModalProps {
-  isOpen: boolean;
   onClose: () => void;
   onSelect: (image: SelectedImage) => void;
   initialQuery: string;
 }
 
 export default function ImageSearchModal({
-  isOpen,
   onClose,
   onSelect,
   initialQuery,
@@ -53,8 +51,6 @@ export default function ImageSearchModal({
 
   // Fetch available sources on open
   useEffect(() => {
-    if (!isOpen) return;
-    setSourcesLoaded(false);
     fetch("/api/images/search")
       .then((r) => r.json())
       .then((data: { sources: ("unsplash" | "google")[] }) => {
@@ -66,29 +62,15 @@ export default function ImageSearchModal({
         setSearchAvailable(false);
         setSourcesLoaded(true);
       });
-  }, [isOpen]);
+  }, []);
 
   // Run initial search when sources load and we have a query
   useEffect(() => {
-    if (!sourcesLoaded || !isOpen) return;
+    if (!sourcesLoaded) return;
     if (searchAvailable && query.trim()) {
       runSearch("unsplash", query.trim());
     }
-  }, [sourcesLoaded, isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Reset state when modal closes
-  useEffect(() => {
-    if (!isOpen) {
-      setResults([]);
-      setSelected(null);
-      setSearchError("");
-      setUploadError("");
-      setUrlError("");
-      setPasteUrl("");
-      setShowUrlInput(false);
-      setQuery(initialQuery);
-    }
-  }, [isOpen, initialQuery]);
+  }, [sourcesLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const runSearch = useCallback(
     async (source: "unsplash" | "google", q: string) => {
@@ -195,7 +177,6 @@ export default function ImageSearchModal({
     onClose();
   };
 
-  if (!isOpen) return null;
 
   const fromSearch = selected?.source === "unsplash" || selected?.source === "google";
 
