@@ -9,6 +9,12 @@ test("back a friend privately, miss my own answer and see the net @desktop", asy
   const friend = s.others.find(p => p !== me)!;
   const page = await playerPage(browser, me);
   await page.goto(`/games/${s.gameId}`);
+  for (const invalid of [{ betAmount: 20 }, { betAmount: 1, isBlindBet: true }]) {
+    const result = await page.request.post(`/api/rounds/${s.roundId}/bet`, { data: {
+      leaguePlayerId: me.leaguePlayerId, backedPlayerId: friend.leaguePlayerId, friendStake: 1, ...invalid,
+    } });
+    expect(result.status()).toBe(400);
+  }
   const back = page.getByRole("button", { name: /back a friend/i });
   await expect(back).toHaveCount(0);
   await page.getByRole("button", { name: "Reveal category" }).click();
