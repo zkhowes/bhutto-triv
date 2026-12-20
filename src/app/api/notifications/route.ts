@@ -12,7 +12,7 @@ export async function GET() {
 
   const [notifications, unreadCount] = await Promise.all([
     prisma.notification.findMany({
-      where: { userId: session.user.id },
+      where: { archived: false, userId: session.user.id },
       orderBy: { createdAt: "desc" },
       take: 10,
       select: {
@@ -29,7 +29,7 @@ export async function GET() {
       },
     }),
     prisma.notification.count({
-      where: { userId: session.user.id, isRead: false },
+      where: { archived: false, userId: session.user.id, isRead: false },
     }),
   ]);
 
@@ -57,7 +57,7 @@ export async function PUT(req: NextRequest) {
   } else {
     // Mark all as read
     await prisma.notification.updateMany({
-      where: { userId: session.user.id },
+      where: { archived: false, userId: session.user.id },
       data: { isRead: true },
     });
   }

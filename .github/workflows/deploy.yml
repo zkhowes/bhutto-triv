@@ -41,6 +41,13 @@ jobs:
         env:
           TIMER_TEST_DATABASE_URL: postgresql://postgres:timer_fixture@localhost:5432/timer_rehearsal
 
+      - name: Browser regression suite
+        run: |
+          npx playwright install --with-deps chromium
+          npm run e2e
+        env:
+          E2E_DATABASE_URL: postgresql://postgres:timer_fixture@localhost:5432/bwiz_e2e
+
   deploy:
     needs: quality
     runs-on: ubuntu-latest
@@ -51,7 +58,9 @@ jobs:
         run: npm ci
 
       - name: Push database schema
-        run: npx prisma db push
+        run: |
+          npx prisma db execute --schema prisma/schema.prisma --file prisma/reserve-questions.sql
+          npx prisma db push
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 

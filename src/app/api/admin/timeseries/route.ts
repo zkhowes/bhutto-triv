@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { realLeague, realGame, realRound, realUser } from "@/lib/admin-metrics";
 import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/admin-auth";
 
@@ -16,6 +17,7 @@ export async function GET(req: NextRequest) {
   if (error) return error;
 
   const { searchParams } = new URL(req.url);
+  const tests = searchParams.get("tests") === "1";
   const metric = searchParams.get("metric") as Metric;
   const range = (searchParams.get("range") as TimeRange) || "30d";
   const chartType = (searchParams.get("type") as ChartType) || "total";
@@ -61,7 +63,7 @@ export async function GET(req: NextRequest) {
         if (chartType === "active") {
           // Distinct users who submitted an answer in the period
           const answers = await prisma.roundAnswer.findMany({
-            where: { answeredAt: { gte: startDate } },
+            where: { round: tests ? undefined : realRound, answeredAt: { gte: startDate } },
             select: { answeredAt: true, userId: true },
             orderBy: { answeredAt: "asc" },
           });
@@ -77,7 +79,7 @@ export async function GET(req: NextRequest) {
           );
         } else {
           const players = await prisma.user.findMany({
-            where: { createdAt: { gte: startDate } },
+            where: { ...(tests ? {} : realUser), createdAt: { gte: startDate } },
             select: { createdAt: true },
             orderBy: { createdAt: "asc" },
           });
@@ -95,7 +97,7 @@ export async function GET(req: NextRequest) {
         if (chartType === "active") {
           // Distinct leagues with a graded round in the period
           const rounds = await prisma.round.findMany({
-            where: { status: "graded", updatedAt: { gte: startDate } },
+            where: { ...(tests ? {} : realRound), status: "graded", updatedAt: { gte: startDate } },
             select: {
               updatedAt: true,
               game: { select: { season: { select: { leagueId: true } } } },
@@ -113,7 +115,7 @@ export async function GET(req: NextRequest) {
           );
         } else {
           const leagues = await prisma.league.findMany({
-            where: { createdAt: { gte: startDate } },
+            where: { ...(tests ? {} : realLeague), createdAt: { gte: startDate } },
             select: { createdAt: true, isActive: true },
             orderBy: { createdAt: "asc" },
           });
@@ -131,7 +133,7 @@ export async function GET(req: NextRequest) {
         if (chartType === "active") {
           // Distinct games with graded rounds in the period
           const rounds = await prisma.round.findMany({
-            where: { status: "graded", updatedAt: { gte: startDate } },
+            where: { ...(tests ? {} : realRound), status: "graded", updatedAt: { gte: startDate } },
             select: { updatedAt: true, gameId: true },
             orderBy: { updatedAt: "asc" },
           });
@@ -144,7 +146,7 @@ export async function GET(req: NextRequest) {
         } else {
           const gamesStarted = await prisma.game.findMany({
             where: {
-              startedAt: { gte: startDate, not: null },
+              ...(tests ? {} : realGame), startedAt: { gte: startDate, not: null },
             },
             select: { startedAt: true },
             orderBy: { startedAt: "asc" },
@@ -164,7 +166,7 @@ export async function GET(req: NextRequest) {
       case "games_completed": {
         const gamesCompleted = await prisma.game.findMany({
           where: {
-            completedAt: { gte: startDate, not: null },
+            ...(tests ? {} : realGame), completedAt: { gte: startDate, not: null },
           },
           select: { completedAt: true },
           orderBy: { completedAt: "asc" },
@@ -184,7 +186,7 @@ export async function GET(req: NextRequest) {
         if (chartType === "active") {
           // Graded rounds = questions fully played through
           const gradedRounds = await prisma.round.findMany({
-            where: { status: "graded", updatedAt: { gte: startDate } },
+            where: { ...(tests ? {} : realRound), status: "graded", updatedAt: { gte: startDate } },
             select: { updatedAt: true },
             orderBy: { updatedAt: "asc" },
           });
@@ -196,7 +198,7 @@ export async function GET(req: NextRequest) {
           );
         } else {
           const questions = await prisma.question.findMany({
-            where: { createdAt: { gte: startDate } },
+            where: { round: tests ? undefined : realRound, createdAt: { gte: startDate } },
             select: { createdAt: true },
             orderBy: { createdAt: "asc" },
           });

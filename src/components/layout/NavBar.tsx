@@ -194,6 +194,7 @@ export default function NavBar() {
             {/* Avatar with notification badge + dropdown */}
             <div className="relative" ref={menuRef}>
               <button
+                aria-label="Account menu"
                 onClick={openAvatarMenu}
                 className="relative flex items-center gap-2"
               >

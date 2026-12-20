@@ -15,6 +15,7 @@ export async function GET(request: NextRequest) {
   const unreadOnly = searchParams.get("unread") === "true";
 
   const where = {
+    archived: false,
     userId: session.user.id,
     ...(unreadOnly ? { isRead: false } : {}),
   };

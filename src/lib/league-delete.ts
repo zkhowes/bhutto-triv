@@ -72,6 +72,7 @@ export async function deleteLeagueCascade(leagueId: string): Promise<void> {
       await tx.season.deleteMany({ where: { id: { in: seasonIds } } });
     }
 
+    await tx.replayEvent.deleteMany({ where: { leagueId } });
     await tx.notification.deleteMany({ where: { leagueId } });
     await tx.shareableLink.deleteMany({ where: { leagueId } });
     await tx.leagueCategory.deleteMany({ where: { leagueId } });

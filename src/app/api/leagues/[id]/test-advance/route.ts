@@ -55,7 +55,7 @@ async function advanceSingleStage(
       if (!atBatPlayer) throw new Error("No at-bat player found");
       await submitQuestion(round.id, {
         category,
-        questionText: testQ.q,
+        questionText: testQ.q + " (test round " + round.id.slice(-8) + ")",
         answerFormat: "multiple_choice",
         optionA: testQ.options[0],
         optionB: testQ.options[1],

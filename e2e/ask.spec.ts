@@ -231,3 +231,22 @@ test("Escape dismisses one announcement at a time and keeps the page locked", as
   await expect(overlays).toHaveCount(0);
   await expect(page.locator("html")).not.toHaveCSS("overflow", "hidden");
 });
+
+test("Monk checks a legacy written answer before asking and the author decides", async ({ browser }) => {
+  const s = await seedLeague();
+  await prisma.questionDraft.create({ data: { userId: s.author.userId, category: "Geography", answerFormat: "free_text",
+    questionText: "What is the capital of Bhutan?", correctAnswer: "Paris", acceptableAnswers: '["City of Light"]' } });
+  const page = await playerPage(browser, s.author);
+  await page.route("**/api/questions/draft-review", route => route.fulfill({ json: {
+    finding: { kind: "disagreement", note: "Paris is in France.", suggestedKey: "Thimphu" }, receipt: null,
+  } }));
+  await page.goto(`/games/${s.gameId}`);
+  await page.getByRole("button", { name: /Pick from your library/ }).click();
+  await page.getByRole("button", { name: /capital of Bhutan/ }).click();
+  const ask = page.getByRole("button", { name: "Ask this question" });
+  await expect(ask).toBeDisabled();
+  await page.getByRole("button", { name: /Use Thimphu/ }).click();
+  await ask.click();
+  await expect(page.getByText("Your question is live")).toBeVisible();
+  expect((await asked(s.roundId)).question).toMatchObject({ correctAnswer: "Thimphu", acceptableAnswers: "[]" });
+});

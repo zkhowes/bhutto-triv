@@ -67,7 +67,7 @@ async function sweep(now: Date) {
   // quiet hours after queueing, leave the message queued until the next sweep.
   const queued = await prisma.notification.findMany({
     where: {
-      smsStatus: "queued",
+      archived: false, smsStatus: "queued",
       smsScheduledFor: { lte: now },
     },
     select: {
@@ -113,15 +113,15 @@ async function sweep(now: Date) {
     const recipient = await queuedSmsRecipient(n.userId, n.leagueId, n.type);
     if (!recipient) {
       await prisma.notification.updateMany({
-        where: { id: n.id, smsStatus: "queued" },
-        data: { smsStatus: null, smsScheduledFor: null },
+        where: { id: n.id, archived: false, smsStatus: "queued" },
+        data: { smsStatus: null, smsScheduledFor: null, suppressionReason: "Recipient no longer eligible" },
       });
       continue;
     }
     // Claim before contacting the provider. A crash after acceptance must
     // never cause the next sweep to send the same text again.
     const claimed = await prisma.notification.updateMany({
-      where: { id: n.id, smsStatus: "queued" },
+      where: { id: n.id, archived: false, smsStatus: "queued" },
       data: { smsStatus: "sending", smsScheduledFor: null },
     });
     if (!claimed.count) continue;

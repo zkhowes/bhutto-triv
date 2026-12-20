@@ -13,10 +13,11 @@ import {
 
 interface ChartCardProps {
   title: string;
+  tests?: boolean;
   metric: "players" | "leagues" | "games_started" | "games_completed" | "questions";
 }
 
-export default function ChartCard({ title, metric }: ChartCardProps) {
+export default function ChartCard({ title, metric, tests }: ChartCardProps) {
   const [data, setData] = useState<Array<{ date: string; value: number }>>([]);
   const [range, setRange] = useState<"7d" | "30d" | "90d" | "all">("30d");
   const [chartType, setChartType] = useState<"total" | "active">("total");
@@ -25,9 +26,13 @@ export default function ChartCard({ title, metric }: ChartCardProps) {
   useEffect(() => {
     setLoading(true);
     fetch(
-      `/api/admin/timeseries?metric=${metric}&range=${range}&type=${chartType}`
+      `/api/admin/timeseries?tests=${Number(tests)}&metric=${metric}&range=${range}&type=${chartType}`
     )
-      .then((r) => r.json())
+      .then(r => {
+        if (r.status === 401 || r.status === 403) window.location.replace(r.status === 401 ? "/" : "/admin");
+        if (!r.ok) throw new Error("Chart unavailable");
+        return r.json();
+      })
       .then((result) => {
         setData(result.data || []);
       })
@@ -36,7 +41,7 @@ export default function ChartCard({ title, metric }: ChartCardProps) {
         setData([]);
       })
       .finally(() => setLoading(false));
-  }, [metric, range, chartType]);
+  }, [metric, range, chartType, tests]);
 
   return (
     <div className="bg-[#3a3163] rounded-lg p-6 border border-[#4a3f78]">

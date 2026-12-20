@@ -15,6 +15,8 @@ export async function GET(req: NextRequest) {
   const q = searchParams.get("q")?.trim();
 
   const where: any = {};
+  const ids = searchParams.get("ids")?.split(",").slice(0, 100);
+  if (ids) where.questionId = { in: ids };
   if (status) where.status = status;
   if (changedOnly) where.changed = true;
   if (questionId) where.questionId = questionId;
@@ -33,11 +35,13 @@ export async function GET(req: NextRequest) {
           where,
           skip: (page - 1) * limit,
           take: limit,
+          distinct: ids ? ["questionId"] : undefined,
           orderBy: { createdAt: "desc" },
           include: {
             question: {
               select: {
                 id: true,
+                reviewDecision: true,
                 round: {
                   select: {
                     id: true,
@@ -82,6 +86,8 @@ export async function GET(req: NextRequest) {
         beforeJson: log.beforeJson,
         afterJson: log.afterJson,
         changed: log.changed,
+        decision: log.question.reviewDecision,
+        proposed: log.proposedChange,
         notes: log.notes,
         modelUsed: log.modelUsed,
         status: log.status,

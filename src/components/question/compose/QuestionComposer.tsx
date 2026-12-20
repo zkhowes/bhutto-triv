@@ -41,11 +41,11 @@ export default function QuestionComposer({ roundId, leaguePlayerId, leagueId, on
       handoff = localStorage.getItem(key);
       if (handoff) localStorage.removeItem(key);
     } catch { /* storage unavailable */ }
-    fetch("/api/questions/drafts").then(r => r.json()).then((list: SavedDraft[]) => {
+    fetch(`/api/questions/drafts?roundId=${encodeURIComponent(roundId)}`).then(r => r.json()).then((list: SavedDraft[]) => {
       if (!Array.isArray(list)) return setDrafts([]);
       const usable = list.map(saved => ({ saved, q: fromSavedDraft(saved) })).filter((d): d is { saved: SavedDraft; q: ComposedQuestion } => !!d.q);
       setDrafts(usable);
-      const queued = usable.find(d => d.saved.id === handoff) ?? usable.find(d => d.saved.useOnNextRound);
+      const queued = usable.find(d => !d.saved.blocked && d.saved.id === handoff) ?? usable.find(d => !d.saved.blocked && d.saved.useOnNextRound);
       if (queued) { setQuestion(queued.q); setFromDraft(queued.saved); setSource("queued"); setStage("review"); }
     }).catch(() => setDrafts([]));
   }, [roundId]);
@@ -87,7 +87,7 @@ export default function QuestionComposer({ roundId, leaguePlayerId, leagueId, on
   async function saveForLater() {
     if (!question) return;
     const res = await fetch("/api/questions/drafts", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...payloadOf(question), imageUrl: question.imageUrl, imageSource: question.imageSource, imageAttribution: question.imageAttribution }) });
+      body: JSON.stringify({ ...payloadOf(question), originalQuestionId: fromDraft?.originalQuestionId, isReplay: !!fromDraft?.originalQuestionId, imageUrl: question.imageUrl, imageSource: question.imageSource, imageAttribution: question.imageAttribution }) });
     setSaved(res.ok);
     if (!res.ok) setError("Couldn't save it to your library. Try again.");
   }
@@ -115,11 +115,11 @@ export default function QuestionComposer({ roundId, leaguePlayerId, leagueId, on
           <ul className="grid gap-2">
             {drafts?.map(({ saved, q }, i) => (
               <li key={saved.id} className="rise-in" style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}>
-                <button type="button" onClick={() => review(q, "library", saved)}
+                <button type="button" disabled={!!saved.blocked} onClick={() => review(q, "library", saved)}
                   className="w-full text-left flex gap-3 rounded-2xl border border-[#3a3163] bg-[var(--well)] p-3 hover:border-[#5b4f8a] active:scale-[.98] transition-transform">
                   <FormatGlyph format={q.answerFormat} className="w-6 h-6 shrink-0 mt-0.5" />
                   <span className="min-w-0">
-                    <span className="block text-sm text-[var(--saffron)]">{q.category || "No category"}</span>
+                    <span className="block text-sm text-[var(--saffron)]">{saved.blocked || q.category || "No category"}</span>
                     <span className="block text-[var(--snow)] line-clamp-2">{q.questionText}</span>
                   </span>
                 </button>
@@ -132,7 +132,7 @@ export default function QuestionComposer({ roundId, leaguePlayerId, leagueId, on
       {stage === "write" && (
         <div className="rise-in">
           <StageHeader title="Write your own" />
-          <WriteSteps initial={question ?? undefined} leagueId={leagueId} onExit={() => setStage("start")} onDone={q => review(q, "write")} />
+          <WriteSteps initial={question ?? undefined} leagueId={leagueId} onExit={() => setStage("start")} onDone={q => review(q, "write", fromDraft)} />
         </div>
       )}
 

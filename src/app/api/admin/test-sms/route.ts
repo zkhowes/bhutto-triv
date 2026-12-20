@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireSuperAdmin } from "@/lib/admin-auth";
+import { audited, requireSuperAdmin } from "@/lib/admin-auth";
+import { rateLimit } from "@/lib/rate-limit";
 import { sendSms, isSmsConfigured } from "@/lib/sms";
 
 const SAMPLE_MESSAGES: Record<string, { title: string; body: string }> = {
@@ -30,7 +31,7 @@ const SAMPLE_MESSAGES: Record<string, { title: string; body: string }> = {
 };
 
 export async function POST(req: NextRequest) {
-  const { error } = await requireSuperAdmin();
+  const { session, error } = await requireSuperAdmin();
   if (error) return error;
 
   const body = await req.json();
@@ -40,21 +41,12 @@ export async function POST(req: NextRequest) {
     appendText?: string;
   };
 
-  if (!isSmsConfigured()) {
-    return NextResponse.json(
-      { error: "SMS is not configured. Add MOSIO_API_KEY environment variable." },
-      { status: 400 }
-    );
-  }
-
-  // (body already parsed above)
-
-  if (!to || !to.trim()) {
+  if (typeof to !== "string" || !to.trim()) {
     return NextResponse.json({ error: "Phone number is required" }, { status: 400 });
   }
 
   const sample = SAMPLE_MESSAGES[type];
-  if (!sample) {
+  if (!Object.hasOwn(SAMPLE_MESSAGES, type) || !sample) {
     return NextResponse.json({ error: "Unknown notification type" }, { status: 400 });
   }
 
@@ -70,11 +62,18 @@ export async function POST(req: NextRequest) {
 
   parts.push("", "— Bhutto Wisdom");
 
-  const result = await sendSms(to.trim(), parts.join("\n"));
+  const masked = "•••" + to.replace(/\D/g, "").slice(-4);
+  if (body.preview) return NextResponse.json({ masked, message: parts.join("\n") });
+  if (!isSmsConfigured()) return NextResponse.json({ error: "SMS is not configured" }, { status: 400 });
+  if (!rateLimit("test-sms:" + session.user.id, 3, 60).allowed)
+    return NextResponse.json({ error: "Try again in a minute" }, { status: 429 });
+  return audited(session.user.id, "test_sms", type, masked, async () => {
+    const result = await sendSms(to.trim(), parts.join("\n"));
 
-  if (result.success) {
-    return NextResponse.json({ success: true });
-  } else {
-    return NextResponse.json({ error: result.error ?? "Failed to send" }, { status: 500 });
-  }
+    if (result.success) {
+      return NextResponse.json({ success: true });
+    } else {
+      return NextResponse.json({ error: result.error ?? "Failed to send" }, { status: 500 });
+    }
+  });
 }

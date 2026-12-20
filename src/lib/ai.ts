@@ -873,6 +873,7 @@ const REVIEWER_TIMEOUT_MS = 8000;
 export const REVIEWER_CONFIDENCE_THRESHOLD = 0.9;
 
 export interface ReviewablePayload {
+  imageUrl?: string;
   category: string;
   questionText: string;
   answerFormat: string;

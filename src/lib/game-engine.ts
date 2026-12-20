@@ -1,3 +1,4 @@
+import { fingerprint, playedIn, promptKey, replayEvent, replayRoot, ReplayConflict } from "./replay";
 import { answerProblem, validateOrderingPayload } from "./question-validation";
 import { prisma } from "./prisma";
 import { scheduleRoundFact } from "./round-fact";
@@ -247,7 +248,10 @@ export async function submitQuestion(
   });
 
   if (!round) throw new Error("Round not found");
-  if (round.question) throw new Error("Question already submitted for this round");
+  // Receipt expiry or a retried review does not change the submitted content.
+  const submissionKey = fingerprint({ ...questionData, reviewReceipt: undefined });
+  if (round.question?.submissionKey === submissionKey) return round.question.id;
+  if (round.question) throw new ReplayConflict("Question already submitted for this round");
 
   // Validate custom category
   const trimmedCategory = questionData.category.trim();
@@ -259,40 +263,11 @@ export async function submitQuestion(
   const problem = answerProblem(questionData);
   if (problem) throw new Error(problem);
 
-  // Replay tracking: if originalQuestionId is supplied, resolve to the root of the
-  // chain (an original — not itself a replay) and per-league dedup against this league.
   const targetLeagueId = round.game.season.leagueId;
-  let rootOriginalId: string | null = null;
-  let isReplay = false;
-  if (questionData.originalQuestionId) {
-    const ref = await prisma.question.findUnique({
-      where: { id: questionData.originalQuestionId },
-      select: { id: true, originalQuestionId: true },
-    });
-    if (ref) {
-      rootOriginalId = ref.originalQuestionId || ref.id;
-      isReplay = true;
-    }
-  }
-
-  // Dedup: reject if the user already played this question text in this league.
-  const priorInLeague = await prisma.question.findFirst({
-    where: {
-      creatorUserId: questionData.creatorUserId,
-      questionText: { equals: questionData.questionText.trim(), mode: "insensitive" },
-      round: { game: { season: { leagueId: targetLeagueId } } },
-    },
-    select: { id: true },
-  });
-  if (priorInLeague) {
-    throw new Error("This question was already played in this league.");
-  }
-
-  // Run the at-submit reviewer agent (silent fact-check). Never blocks
-  // submission — if the reviewer is unavailable or errors, persist as-is.
-  // Replay submissions skip the reviewer because the original payload was
-  // already reviewed and is presumed canonical.
+  const isReplay = !!questionData.originalQuestionId;
+  const prompt = promptKey(questionData);
   const beforePayload = {
+    imageUrl: questionData.imageUrl,
     category: questionData.category,
     questionText: questionData.questionText,
     answerFormat: questionData.answerFormat,
@@ -313,9 +288,7 @@ export async function submitQuestion(
   const { reviewQuestion } = await import("./ai");
   const { readDraftReview } = await import("./draft-review-server");
   const draftReview = readDraftReview(questionData.reviewReceipt, questionData.creatorUserId, beforePayload);
-  const review = draftReview?.review ?? (isReplay
-    ? null
-    : await reviewQuestion(beforePayload));
+  const review = draftReview?.review ?? await reviewQuestion(beforePayload);
   const finalPayload = review?.corrected ?? beforePayload;
 
   // Decide whether to APPLY the reviewer's correction now, STASH it for
@@ -328,7 +301,7 @@ export async function submitQuestion(
   //   pendingReview* fields and ship the submitter's original. Submitter
   //   accepts or rejects via a banner on the round page.
   let stashAsPendingProposal = false;
-  if (review?.changed && finalPayload.answerFormat === "ordering") {
+  if (!draftReview && review?.changed && finalPayload.answerFormat === "ordering") {
     const problem = validateOrderingPayload(finalPayload, true);
     if (problem) {
       console.warn(`[reviewer] dropped correction (validation failed): ${problem}`);
@@ -337,49 +310,109 @@ export async function submitQuestion(
       stashAsPendingProposal = finalPayload.orderingDirection === beforePayload.orderingDirection &&
         !!remapOrderingCorrection(beforePayload.orderingItems ?? [], finalPayload.orderingItems ?? [], finalPayload.orderingItemValues ?? []);
     }
-  } else if (review?.changed && finalPayload.answerFormat !== "ordering") {
+  } else if (!draftReview && review?.changed && finalPayload.answerFormat !== "ordering") {
     // MC / free-text / closest-guess: don't apply silently. Stash for submitter.
     stashAsPendingProposal = true;
   }
   const persistPayload = beforePayload;
 
-  const question = await prisma.question.create({
-    data: {
-      roundId,
-      leaguePlayerId: questionData.leaguePlayerId,
-      creatorUserId: questionData.creatorUserId,
-      category: persistPayload.category,
-      questionText: persistPayload.questionText,
-      answerFormat: persistPayload.answerFormat,
-      optionA: persistPayload.optionA,
-      optionB: persistPayload.optionB,
-      optionC: persistPayload.optionC,
-      optionD: persistPayload.optionD,
-      correctOption: persistPayload.correctOption,
-      correctAnswer: persistPayload.correctAnswer,
-      acceptableAnswers: persistPayload.acceptableAnswers
-        ? JSON.stringify(persistPayload.acceptableAnswers)
-        : null,
-      correctAnswerUnit: persistPayload.correctAnswerUnit?.trim() || null,
-      imageUrl: questionData.imageUrl || null,
-      imageSource: questionData.imageSource || null,
-      imageAttribution: questionData.imageAttribution || null,
-      orderingItems: persistPayload.orderingItems ? JSON.stringify(persistPayload.orderingItems) : null,
-      orderingCorrectOrder: persistPayload.orderingCorrectOrder ? JSON.stringify(persistPayload.orderingCorrectOrder) : null,
-      orderingDirection: persistPayload.orderingDirection || null,
-      orderingItemValues: persistPayload.orderingItemValues ? JSON.stringify(persistPayload.orderingItemValues) : null,
-      isReplay,
-      originalQuestionId: rootOriginalId,
-      reviewDecision: draftReview?.decision ?? null,
-      reviewDecidedAt: draftReview?.decision ? new Date() : null,
-      // Stash the reviewer's proposal for submitter accept/reject (MC/free-text only).
-      pendingReviewProposal: stashAsPendingProposal && review ? JSON.stringify(review.proposed) : null,
-      pendingReviewNotes: stashAsPendingProposal && review ? review.notes : null,
-      pendingReviewConfidence: stashAsPendingProposal && review ? review.confidence : null,
-    },
-  });
+  // Run model calls outside the transaction. Serialize league history checks
+  // with the write, including legacy questions without reservation keys.
+  const result = await prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM "League" WHERE id = ${targetLeagueId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "Round" WHERE id = ${roundId} FOR UPDATE`;
+    const current = await tx.round.findUniqueOrThrow({ where: { id: roundId }, include: { question: true } });
+    if (current.question?.submissionKey === submissionKey) return { question: current.question, retry: true };
+    if (current.question || current.pausedAt || current.isCancelled || current.atBatPlayerId !== questionData.leaguePlayerId ||
+        current.status !== ROUND_STATUS.AWAITING_QUESTION) throw new ReplayConflict("This turn is no longer available.");
+    const rootOriginalId = await replayRoot(tx, questionData.originalQuestionId, questionData.creatorUserId, questionData.imageUrl);
+    const used = await playedIn(tx, targetLeagueId);
+    if (used({ ...questionData, originalQuestionId: rootOriginalId })) throw new ReplayConflict();
+    const reservedPrompt = fingerprint(targetLeagueId, prompt);
+    const reservedRoot = rootOriginalId ? fingerprint(targetLeagueId, rootOriginalId) : null;
+    await tx.question.updateMany({
+      where: { exposed: false, OR: [{ reservedPrompt }, ...(reservedRoot ? [{ reservedRoot }] : [])],
+        round: { isCancelled: true, answers: { none: { betPlacedAt: { not: null } } } } },
+      data: { reservedPrompt: null, reservedRoot: null },
+    });
+    const question = await tx.question.create({
+      data: {
+        roundId,
+        submissionKey,
+        reservedPrompt,
+        reservedRoot,
+        leaguePlayerId: questionData.leaguePlayerId,
+        creatorUserId: questionData.creatorUserId,
+        category: persistPayload.category,
+        questionText: persistPayload.questionText,
+        answerFormat: persistPayload.answerFormat,
+        optionA: persistPayload.optionA,
+        optionB: persistPayload.optionB,
+        optionC: persistPayload.optionC,
+        optionD: persistPayload.optionD,
+        correctOption: persistPayload.correctOption,
+        correctAnswer: persistPayload.correctAnswer,
+        acceptableAnswers: persistPayload.acceptableAnswers
+          ? JSON.stringify(persistPayload.acceptableAnswers)
+          : null,
+        correctAnswerUnit: persistPayload.correctAnswerUnit?.trim() || null,
+        imageUrl: questionData.imageUrl || null,
+        imageSource: questionData.imageSource || null,
+        imageAttribution: questionData.imageAttribution || null,
+        orderingItems: persistPayload.orderingItems ? JSON.stringify(persistPayload.orderingItems) : null,
+        orderingCorrectOrder: persistPayload.orderingCorrectOrder ? JSON.stringify(persistPayload.orderingCorrectOrder) : null,
+        orderingDirection: persistPayload.orderingDirection || null,
+        orderingItemValues: persistPayload.orderingItemValues ? JSON.stringify(persistPayload.orderingItemValues) : null,
+        isReplay,
+        originalQuestionId: rootOriginalId,
+        reviewDecision: draftReview?.decision ?? null,
+        reviewDecidedAt: draftReview?.decision ? new Date() : null,
+        // Stash the reviewer's proposal for submitter accept/reject.
+        pendingReviewProposal: stashAsPendingProposal && review ? JSON.stringify(review.proposed) : null,
+        pendingReviewNotes: stashAsPendingProposal && review ? review.notes : null,
+        pendingReviewConfidence: stashAsPendingProposal && review ? review.confidence : null,
+      },
+    });
 
-  // Forensic log of the reviewer pass (skip when replay — reviewer didn't run).
+    // Upsert custom category if not a default
+    if (!isDefaultCategory(trimmedCategory)) {
+      const leagueId = round.game.season.leagueId;
+      await tx.leagueCategory.upsert({
+        where: {
+          leagueId_name: { leagueId, name: trimmedCategory },
+        },
+        update: { usageCount: { increment: 1 } },
+        create: {
+          leagueId,
+          name: trimmedCategory,
+          createdById: questionData.leaguePlayerId,
+        },
+      });
+    }
+
+    // Update round status. Stamp categoryRevealAt at submit time so the
+    // answer countdown starts running immediately — otherwise a slow
+    // at-bat player squeezes everyone else's effective answer window.
+    // Status stays question_submitted; the commissioner "Reveal Category"
+    // action is no longer required for the countdown to begin.
+    await tx.round.update({
+      where: { id: roundId },
+      data: {
+        status: ROUND_STATUS.QUESTION_SUBMITTED,
+        categoryRevealAt: new Date(),
+      },
+    });
+
+    return { question, retry: false };
+  }).catch(async error => {
+    if (error instanceof ReplayConflict) await replayEvent(targetLeagueId, roundId, "blocked", questionData.answerFormat, prompt);
+    throw error;
+  });
+  const { question } = result;
+  if (result.retry) return question.id;
+  if (isReplay) await replayEvent(targetLeagueId, roundId, "played", questionData.answerFormat, prompt);
+
+  // Forensic log of the reviewer pass.
   if (review) {
     try {
       const log = await prisma.questionReviewLog.create({
@@ -393,7 +426,7 @@ export async function submitQuestion(
           proposedJson: JSON.stringify(review.proposed),
           proposedChange: review.proposedChange,
           confidence: review.confidence,
-          changed: false,
+          changed: draftReview?.decision === "accepted",
           notes: review.notes || null,
           modelUsed: review.modelUsed,
           status: review.status,
@@ -412,35 +445,6 @@ export async function submitQuestion(
       console.error("[reviewer] failed to write QuestionReviewLog:", err);
     }
   }
-
-  // Upsert custom category if not a default
-  if (!isDefaultCategory(trimmedCategory)) {
-    const leagueId = round.game.season.leagueId;
-    await prisma.leagueCategory.upsert({
-      where: {
-        leagueId_name: { leagueId, name: trimmedCategory },
-      },
-      update: { usageCount: { increment: 1 } },
-      create: {
-        leagueId,
-        name: trimmedCategory,
-        createdById: questionData.leaguePlayerId,
-      },
-    });
-  }
-
-  // Update round status. Stamp categoryRevealAt at submit time so the
-  // answer countdown starts running immediately — otherwise a slow
-  // at-bat player squeezes everyone else's effective answer window.
-  // Status stays question_submitted; the commissioner "Reveal Category"
-  // action is no longer required for the countdown to begin.
-  await prisma.round.update({
-    where: { id: roundId },
-    data: {
-      status: ROUND_STATUS.QUESTION_SUBMITTED,
-      categoryRevealAt: new Date(),
-    },
-  });
 
   // Notify all other players that a new question is ready (fire-and-forget)
   notifyNewQuestion(roundId).catch(console.error);
@@ -509,7 +513,7 @@ export async function placeBet(
   if (round.question.isEditable) {
     await prisma.question.update({
       where: { id: round.question.id },
-      data: { isEditable: false },
+      data: { isEditable: false, exposed: true },
     });
   }
 
@@ -709,15 +713,15 @@ export async function submitAnswer(
 
 /**
  * Pick which queued draft (if any) should fire for the given at-bat user
- * in the given league. Walks newest-first; clears `useOnNextRound` on any
- * draft whose text was already played by this user in this league. Pure
- * data shape so it can be unit-tested without invoking submitQuestion.
+ * in the given league. Keep skipped drafts queued for other leagues.
  *
  * Returns the chosen draft, or null if none are eligible.
  */
 export async function pickAutoSubmitDraft(
   userId: string,
-  leagueId: string
+  leagueId: string,
+  roundId?: string,
+  skipped = new Set<string>()
 ): Promise<{
   id: string;
   category: string | null;
@@ -741,17 +745,7 @@ export async function pickAutoSubmitDraft(
   originalQuestionId: string | null;
   reviewReceipt: string | null;
 } | null> {
-  const playedInLeague = await prisma.question.findMany({
-    where: {
-      creatorUserId: userId,
-      round: { game: { season: { leagueId } } },
-    },
-    select: { questionText: true },
-  });
-  const playedTexts = new Set(
-    playedInLeague.map((q) => q.questionText.toLowerCase().trim())
-  );
-
+  const used = await playedIn(prisma, leagueId);
   const candidates = await prisma.questionDraft.findMany({
     where: {
       userId,
@@ -764,15 +758,14 @@ export async function pickAutoSubmitDraft(
   });
 
   for (const c of candidates) {
-    const text = c.questionText?.toLowerCase().trim() ?? "";
-    if (text && playedTexts.has(text)) {
-      await prisma.questionDraft.update({
-        where: { id: c.id },
-        data: { useOnNextRound: false },
-      });
-      continue;
+    if (skipped.has(c.id)) continue;
+    try {
+      const root = await replayRoot(prisma, c.originalQuestionId, userId, c.imageUrl);
+      if (!used({ ...c, originalQuestionId: root })) return c;
+    } catch (error) {
+      if (!(error instanceof ReplayConflict)) throw error;
     }
-    return c;
+    if (roundId) await replayEvent(leagueId, roundId, "skipped", c.answerFormat!, c.id);
   }
   return null;
 }
@@ -802,51 +795,60 @@ export async function tryAutoSubmitFromBank(roundId: string): Promise<void> {
     });
     if (!atBatPlayer || atBatPlayer.isFake) return;
 
-    const draft = await pickAutoSubmitDraft(
-      atBatPlayer.userId,
-      round.game.season.leagueId
-    );
-    if (!draft || !draft.category || !draft.questionText || !draft.answerFormat) return;
+    const skipped = new Set<string>();
+    while (true) {
+      const draft = await pickAutoSubmitDraft(
+        atBatPlayer.userId,
+        round.game.season.leagueId, roundId, skipped
+      );
+      if (!draft || !draft.category || !draft.questionText || !draft.answerFormat) return;
 
-    const questionId = await submitQuestion(roundId, {
-      category: draft.category,
-      questionText: draft.questionText,
-      answerFormat: draft.answerFormat,
-      optionA: draft.optionA ?? undefined,
-      optionB: draft.optionB ?? undefined,
-      optionC: draft.optionC ?? undefined,
-      optionD: draft.optionD ?? undefined,
-      correctOption: draft.correctOption ?? undefined,
-      correctAnswer: draft.correctAnswer ?? undefined,
-      acceptableAnswers: draft.acceptableAnswers ? JSON.parse(draft.acceptableAnswers) : undefined,
-      correctAnswerUnit: draft.correctAnswerUnit ?? undefined,
-      leaguePlayerId: atBatPlayer.id,
-      creatorUserId: atBatPlayer.userId,
-      imageUrl: draft.imageUrl ?? undefined,
-      imageSource: draft.imageSource ?? undefined,
-      imageAttribution: draft.imageAttribution ?? undefined,
-      orderingItems: draft.orderingItems ? JSON.parse(draft.orderingItems) : undefined,
-      orderingCorrectOrder: draft.orderingCorrectOrder ? JSON.parse(draft.orderingCorrectOrder) : undefined,
-      orderingDirection: draft.orderingDirection ?? undefined,
-      orderingItemValues: draft.orderingItemValues ? JSON.parse(draft.orderingItemValues) : undefined,
-      // Forward replay link if the draft was loaded from a past question.
-      originalQuestionId: draft.originalQuestionId ?? undefined,
-      reviewReceipt: draft.reviewReceipt,
-    });
+      skipped.add(draft.id);
+      const questionId = await submitQuestion(roundId, {
+        category: draft.category,
+        questionText: draft.questionText,
+        answerFormat: draft.answerFormat,
+        optionA: draft.optionA ?? undefined,
+        optionB: draft.optionB ?? undefined,
+        optionC: draft.optionC ?? undefined,
+        optionD: draft.optionD ?? undefined,
+        correctOption: draft.correctOption ?? undefined,
+        correctAnswer: draft.correctAnswer ?? undefined,
+        acceptableAnswers: draft.acceptableAnswers ? JSON.parse(draft.acceptableAnswers) : undefined,
+        correctAnswerUnit: draft.correctAnswerUnit ?? undefined,
+        leaguePlayerId: atBatPlayer.id,
+        creatorUserId: atBatPlayer.userId,
+        imageUrl: draft.imageUrl ?? undefined,
+        imageSource: draft.imageSource ?? undefined,
+        imageAttribution: draft.imageAttribution ?? undefined,
+        orderingItems: draft.orderingItems ? JSON.parse(draft.orderingItems) : undefined,
+        orderingCorrectOrder: draft.orderingCorrectOrder ? JSON.parse(draft.orderingCorrectOrder) : undefined,
+        orderingDirection: draft.orderingDirection ?? undefined,
+        orderingItemValues: draft.orderingItemValues ? JSON.parse(draft.orderingItemValues) : undefined,
+        // Forward replay link if the draft was loaded from a past question.
+        originalQuestionId: draft.originalQuestionId ?? undefined,
+        reviewReceipt: draft.reviewReceipt,
+      }).catch(error => {
+        if (error instanceof ReplayConflict) return null;
+        throw error;
+      });
+      if (!questionId) continue;
 
-    // Mark question as from bank
-    await prisma.question.update({
-      where: { id: questionId },
-      data: {
-        isFromBank: true,
-      },
-    });
+      // Mark question as from bank
+      await prisma.question.update({
+        where: { id: questionId },
+        data: {
+          isFromBank: true,
+        },
+      });
 
-    // Clear the useOnNextRound flag
-    await prisma.questionDraft.update({
-      where: { id: draft.id },
-      data: { useOnNextRound: false },
-    });
+      // Clear the useOnNextRound flag
+      await prisma.questionDraft.update({
+        where: { id: draft.id },
+        data: { useOnNextRound: false },
+      });
+      return;
+    }
   } catch (err) {
     console.error("[AutoSubmit] Failed to auto-submit from bank:", err);
   }
@@ -1238,9 +1240,9 @@ export async function closeRound(
       (r) => r.number > round.number && !r.isCancelled && r.status === ROUND_STATUS.PENDING
     );
     if (nextRound) {
-      // Delete all notifications from the completed round
-      await prisma.notification.deleteMany({
-        where: { roundId: round.id },
+      // Keep delivery metadata while removing completed alerts from the inbox.
+      await prisma.notification.updateMany({
+        where: { roundId: round.id }, data: { archived: true, message: "", data: null },
       });
 
       await prisma.round.update({
@@ -1587,7 +1589,7 @@ export async function finalizeGame(gameId: string): Promise<void> {
   }
   await awardQuestionQualityBonus(gameId);
   await prisma.game.update({ where: { id: gameId }, data: { status: GAME_STATUS.COMPLETED, completedAt: new Date() } });
-  await prisma.notification.deleteMany({ where: { gameId } });
+  await prisma.notification.updateMany({ where: { gameId }, data: { archived: true, message: "", data: null } });
 
   const gamesInSeason = await prisma.game.count({ where: { seasonId: game.seasonId } });
   if (gamesInSeason < game.season.league.gamesPerSeason) return;

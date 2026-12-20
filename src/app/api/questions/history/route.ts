@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { playedIn } from "@/lib/replay";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(req: NextRequest) {
@@ -36,6 +37,7 @@ export async function GET(req: NextRequest) {
           answerFormat: true,
           correctOption: true,
           correctAnswer: true,
+          acceptableAnswers: true,
           optionA: true,
           optionB: true,
           optionC: true,
@@ -87,44 +89,14 @@ export async function GET(req: NextRequest) {
     take: 50,
   });
 
-  // Build a per-text map of leagues the user has played the same question in.
-  // One bulk query then grouped in memory keeps this O(N) over rounds + plays.
-  const uniqueTexts = Array.from(
-    new Set(rounds.map((r) => r.question?.questionText.trim().toLowerCase()).filter((t): t is string => !!t))
-  );
-  const playedByText = new Map<string, { id: string; name: string }[]>();
-  if (uniqueTexts.length > 0) {
-    const allPlays = await prisma.question.findMany({
-      where: {
-        creatorUserId: userId,
-        questionText: { in: uniqueTexts, mode: "insensitive" },
-      },
-      select: {
-        questionText: true,
-        round: {
-          select: {
-            game: {
-              select: {
-                season: {
-                  select: {
-                    league: { select: { id: true, name: true } },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    });
-    for (const p of allPlays) {
-      const key = p.questionText.trim().toLowerCase();
-      const league = p.round?.game?.season?.league;
-      if (!league) continue;
-      const list = playedByText.get(key) ?? [];
-      if (!list.some((l) => l.id === league.id)) list.push(league);
-      playedByText.set(key, list);
-    }
-  }
+  // Only report eligibility in leagues where this player is a member.
+  const leagues = await prisma.league.findMany({
+    where: { players: { some: { userId, isActive: true } } },
+    select: { id: true, name: true },
+  });
+  const histories = await Promise.all(leagues.map(async league => ({
+    league, used: await playedIn(prisma, league.id),
+  })));
 
   const history = rounds.map((round) => {
     const nonAtBatAnswers = round.answers.filter(
@@ -140,8 +112,10 @@ export async function GET(req: NextRequest) {
     const totalAnswered = nonAtBatAnswers.filter((a) => !a.isAbsent).length;
     const successRate = totalAnswered > 0 ? correctCount / totalAnswered : null;
 
-    const textKey = round.question?.questionText.trim().toLowerCase() ?? "";
-    const playedLeagues = playedByText.get(textKey) ?? [];
+    const q = round.question;
+    const playedLeagues = q ? histories.filter(({ used }) =>
+      used({ ...q, originalQuestionId: q.originalQuestionId || q.id })
+    ).map(({ league }) => league) : [];
 
     return {
       roundId: round.id,

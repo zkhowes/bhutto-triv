@@ -38,6 +38,7 @@ function Assessment({ question, children, body, initial, accept }: Props & {
   const [result, setResult] = useState<Result | null>(initial);
   const [error, setError] = useState("");
   const [invalid, setInvalid] = useState(false);
+  const [attempt, retry] = useState(0);
   const [kept, setKept] = useState(false);
 
   useEffect(() => {
@@ -72,7 +73,7 @@ function Assessment({ question, children, body, initial, accept }: Props & {
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [body, initial]);
+  }, [body, initial, attempt]);
 
   const finding = result?.finding;
   const pending = !error && !finding;
@@ -89,16 +90,18 @@ function Assessment({ question, children, body, initial, accept }: Props & {
           <div className="space-y-2">
             <p className={concern ? "text-amber-200" : "text-emerald-200"}>
               <strong>{({ clear: "Answer matches", disagreement: "Check the answer", ambiguity: "Check the question", uncertain: "Answer unconfirmed" })[finding.kind]}</strong>
-              <span className="ml-2 inline-block rounded-full bg-white/10 px-2 py-0.5 text-xs text-[var(--snow)]">{finding.difficulty} difficulty</span>
+              {finding.difficulty && <span className="ml-2 inline-block rounded-full bg-white/10 px-2 py-0.5 text-xs text-[var(--snow)]">{finding.difficulty} difficulty</span>}
             </p>
             <p>{finding.note}</p>
-            <p><strong>Wording</strong> · {finding.wording}</p>
+            {finding.wording && <p><strong>Wording</strong> · {finding.wording}</p>}
           </div>
         </MonkSays>}
       </div>
       {(concern || error) && !invalid && !kept && <div className="flex flex-wrap gap-2">
+        {error && <button className="btn-secondary" type="button" onClick={() => { setError(""); retry(n => n + 1); }}>Retry</button>}
         {correction && result && <button className="btn-secondary" type="button"
           onClick={() => accept({ ...question, ...correction }, result)}>
+          {question.answerFormat === "free_text" && question.acceptableAnswers?.length ? "Replace answer and clear aliases · " : ""}
           {finding?.suggestedOrder ? "Use the Monk’s order" : `Use ${finding?.suggestedKey}`}
         </button>}
         <button className="btn-secondary" type="button" onClick={() => setKept(true)}>

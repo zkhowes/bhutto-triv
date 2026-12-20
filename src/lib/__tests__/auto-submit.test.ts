@@ -60,7 +60,7 @@ vi.mock("@/lib/prisma", () => ({
     question: {
       findMany: vi.fn(async ({ where }: { where: { creatorUserId: string; round: { game: { season: { leagueId: string } } } } }) => {
         return state.questions
-          .filter((q) => q.creatorUserId === where.creatorUserId && q.leagueId === where.round.game.season.leagueId)
+          .filter((q) => q.leagueId === where.round.game.season.leagueId)
           .map((q) => ({ questionText: q.questionText }));
       }),
     },
@@ -121,7 +121,7 @@ describe("pickAutoSubmitDraft", () => {
     expect(draft?.id).toBe("newer");
   });
 
-  it("skips drafts already played in this league and clears their useOnNextRound flag", async () => {
+  it("skips drafts already played in this league and preserves their useOnNextRound flag", async () => {
     state.drafts = [
       mkDraft({ id: "played", questionText: "Played Q", updatedAt: new Date("2026-04-29T00:00:00Z") }),
       mkDraft({ id: "fresh", questionText: "Fresh Q", updatedAt: new Date("2026-04-28T00:00:00Z") }),
@@ -133,9 +133,9 @@ describe("pickAutoSubmitDraft", () => {
     const draft = await pickAutoSubmitDraft("user-1", "league-1");
     expect(draft?.id).toBe("fresh");
 
-    // The played draft's flag should be cleared
+    // The played draft's flag remains armed for other leagues
     const played = state.drafts.find((d) => d.id === "played");
-    expect(played?.useOnNextRound).toBe(false);
+    expect(played?.useOnNextRound).toBe(true);
     // The fresh draft is left armed (the engine clears it after a successful submitQuestion)
     const fresh = state.drafts.find((d) => d.id === "fresh");
     expect(fresh?.useOnNextRound).toBe(true);
@@ -154,15 +154,15 @@ describe("pickAutoSubmitDraft", () => {
   it("dedup is case- and whitespace-insensitive", async () => {
     state.drafts = [mkDraft({ id: "d1", questionText: "  What Is The Capital Of France?  " })];
     state.questions = [
-      { questionText: "what is the capital of france?", creatorUserId: "user-1", leagueId: "league-1" },
+      { questionText: "what is  the capital of france?", creatorUserId: "other", leagueId: "league-1" },
     ];
 
     const draft = await pickAutoSubmitDraft("user-1", "league-1");
     expect(draft).toBeNull();
-    expect(state.drafts[0].useOnNextRound).toBe(false);
+    expect(state.drafts[0].useOnNextRound).toBe(true);
   });
 
-  it("returns null and clears all flags when every queued draft is a duplicate", async () => {
+  it("returns null and keeps all flags when every queued draft is a duplicate", async () => {
     state.drafts = [
       mkDraft({ id: "d1", questionText: "A", updatedAt: new Date("2026-04-29T00:00:00Z") }),
       mkDraft({ id: "d2", questionText: "B", updatedAt: new Date("2026-04-28T00:00:00Z") }),
@@ -174,7 +174,7 @@ describe("pickAutoSubmitDraft", () => {
 
     const draft = await pickAutoSubmitDraft("user-1", "league-1");
     expect(draft).toBeNull();
-    expect(state.drafts.every((d) => !d.useOnNextRound)).toBe(true);
+    expect(state.drafts.every((d) => d.useOnNextRound)).toBe(true);
   });
 
   it("does not return another user's drafts", async () => {

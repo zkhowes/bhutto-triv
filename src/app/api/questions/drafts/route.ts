@@ -1,3 +1,4 @@
+import { playedIn, replayRoot, ReplayConflict } from "@/lib/replay";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -31,31 +32,8 @@ function orderingProblemForAutoSubmit(d: {
   });
 }
 
-// Returns the set of league IDs where the user has already played this question text.
-async function findLeaguesWherePlayed(
-  userId: string,
-  questionText: string | null | undefined
-): Promise<string[]> {
-  const text = questionText?.trim();
-  if (!text) return [];
-  const rows = await prisma.question.findMany({
-    where: {
-      creatorUserId: userId,
-      questionText: { equals: text, mode: "insensitive" },
-    },
-    select: { round: { select: { game: { select: { season: { select: { leagueId: true } } } } } } },
-  });
-  return Array.from(
-    new Set(
-      rows
-        .map((r) => r.round?.game?.season?.leagueId)
-        .filter((id): id is string => !!id)
-    )
-  );
-}
-
 // GET - List user's drafts
-export async function GET() {
+export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -67,7 +45,25 @@ export async function GET() {
     take: 100,
   });
 
-  return NextResponse.json(drafts);
+  const roundId = req.nextUrl.searchParams.get("roundId");
+  if (!roundId) return NextResponse.json(drafts);
+  const round = await prisma.round.findUnique({ where: { id: roundId }, select: {
+    atBatPlayerId: true, game: { select: { season: { select: { leagueId: true } } } },
+  } });
+  const leagueId = round?.game.season.leagueId;
+  if (!leagueId || !round.atBatPlayerId || !await prisma.leaguePlayer.findFirst({
+    where: { id: round.atBatPlayerId, userId: session.user.id, leagueId, isActive: true },
+  })) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const used = await playedIn(prisma, leagueId);
+  return NextResponse.json(await Promise.all(drafts.map(async draft => {
+    try {
+      const root = await replayRoot(prisma, draft.originalQuestionId, session.user.id, draft.imageUrl);
+      return { ...draft, blocked: used({ ...draft, originalQuestionId: root }) ? "Already played in this league" : null };
+    } catch (error) {
+      if (!(error instanceof ReplayConflict)) throw error;
+      return { ...draft, blocked: error.message };
+    }
+  })));
 }
 
 // POST - Save a draft
@@ -87,20 +83,16 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    // Auto-submit can fire in any of the user's leagues, so any prior play blocks it.
-    const playedLeagueIds = await findLeaguesWherePlayed(session.user.id, body.questionText);
-    if (playedLeagueIds.length > 0) {
-      return NextResponse.json(
-        {
-          error: "This question has already been played. Auto-submit was disabled — pick a specific league via 'Use in this league' instead.",
-          playedLeagueIds,
-          alreadyPlayedLeagueId: playedLeagueIds[0], // back-compat
-        },
-        { status: 409 }
-      );
-    }
   }
 
+  if (body.originalQuestionId) {
+    try {
+      body.originalQuestionId = await replayRoot(prisma, body.originalQuestionId, session.user.id, body.imageUrl);
+    } catch (error) {
+      if (error instanceof ReplayConflict) return NextResponse.json({ error: error.message }, { status: 409 });
+      throw error;
+    }
+  }
   const draft = await prisma.questionDraft.create({
     data: {
       userId: session.user.id,
@@ -207,19 +199,6 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    const candidateText =
-      "questionText" in updateData ? updateData.questionText : draft.questionText;
-    const playedLeagueIds = await findLeaguesWherePlayed(session.user.id, candidateText);
-    if (playedLeagueIds.length > 0) {
-      return NextResponse.json(
-        {
-          error: "This question has already been played. Auto-submit cannot be re-enabled — pick a specific league via 'Use in this league' instead.",
-          playedLeagueIds,
-          alreadyPlayedLeagueId: playedLeagueIds[0], // back-compat
-        },
-        { status: 409 }
-      );
-    }
   }
 
   // Build update payload only from keys actually sent
@@ -227,7 +206,7 @@ export async function PUT(req: NextRequest) {
   if ("reviewReceipt" in updateData) {
     data.reviewReceipt = typeof updateData.reviewReceipt === "string" && updateData.reviewReceipt.length <= 16384 ? updateData.reviewReceipt : null;
   }
-  const fields = ["category", "questionText", "answerFormat", "optionA", "optionB", "optionC", "optionD", "correctOption", "correctAnswer", "correctAnswerUnit", "useOnNextRound", "imageUrl", "imageSource", "imageAttribution", "orderingDirection", "isReplay", "originalQuestionId"];
+  const fields = ["category", "questionText", "answerFormat", "optionA", "optionB", "optionC", "optionD", "correctOption", "correctAnswer", "correctAnswerUnit", "useOnNextRound", "imageUrl", "imageSource", "imageAttribution", "orderingDirection"];
   for (const field of fields) {
     if (field in updateData) {
       data[field] = updateData[field];

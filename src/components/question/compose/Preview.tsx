@@ -31,9 +31,10 @@ export default function Preview({ q }: { q: ComposedQuestion }) {
             })}
           </ul>
         )}
-        {q.answerFormat === "price_is_right" && (
+        {(q.answerFormat === "price_is_right" || q.answerFormat === "free_text") && (
           <p className="font-display text-3xl text-emerald-200">{q.correctAnswer} <span className="text-lg text-[var(--mist)]">{q.correctAnswerUnit}</span></p>
         )}
+        {q.answerFormat === "free_text" && !!q.acceptableAnswers?.length && <p>Also accepted · {q.acceptableAnswers.join(", ")}</p>}
         {q.answerFormat === "ordering" && (
           <>
             <p className="text-[var(--snow)] mb-2">{q.orderingDirection ? q.orderingDirection[0].toUpperCase() + q.orderingDirection.slice(1) : ""}</p>
