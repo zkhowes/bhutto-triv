@@ -20,3 +20,29 @@ test("resolved flags count even after cancellation and test games stay off the m
   await prisma.league.update({ where: { id: s.leagueId }, data: { type: "test" } });
   expect(await read()).toMatchObject({ score: 0 });
 });
+
+test("only a missed required turn costs steps when a round closes", async ({ browser }) => {
+  const { authorOf, authorSubmits, playRound } = await import("./support");
+  const { closeRound } = await import("../src/lib/game-engine");
+  const s = await seedLeague(3);
+  await playRound(s, 1);
+  await playRound(s, 2);
+  const author = await authorOf(s, 3);
+  const [optional, required] = [s.author, ...s.others].filter(p => p.leaguePlayerId !== author.leaguePlayerId);
+  const round = await prisma.round.findFirstOrThrow({ where: { gameId: s.gameId, number: 3 } });
+  await authorSubmits({ ...s, author, roundId: round.id });
+  await prisma.gamePlayerState.update({
+    where: { gameId_leaguePlayerId: { gameId: s.gameId, leaguePlayerId: optional.leaguePlayerId } },
+    data: { points: 0, isEliminated: true },
+  });
+  await closeRound(round.id);
+  for (const player of [optional, required]) {
+    const absence = await prisma.roundAnswer.findFirstOrThrow({
+      where: { roundId: round.id, leaguePlayerId: player.leaguePlayerId, isAbsent: true },
+    });
+    expect(absence.pointsWon < 0).toBe(player === required);
+    const page = await playerPage(browser, player);
+    const result = await page.request.get("/api/users/monkdom");
+    expect(await result.json()).toMatchObject({ last: { quests: { "Missed turns": player === required ? -2 : 0 } } });
+  }
+});

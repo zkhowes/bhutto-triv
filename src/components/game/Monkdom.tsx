@@ -84,7 +84,7 @@ export default function Monkdom() {
               <dt>{label}</dt><dd className="font-bold">{signed(value)}</dd>
             </div>)}
           </dl>}
-          <p className="text-[var(--mist)]">Earn one step per completed game and one per correct guess, even at zero. A question averaging 4 stars or better earns 3. Below 2 stars costs 2. An upheld flag earns 3 and a denied flag costs 3. Lose 2 for each absent answer.</p>
+          <p className="text-[var(--mist)]">Earn one step per completed game and one per correct guess, even at zero. A question averaging 4 stars or better earns 3. Below 2 stars costs 2. An upheld flag earns 3 and a denied flag costs 3. Lose 2 for missing a required answer. At zero, answering is optional.</p>
           <p className="my-3">Your private total spans leagues and seasons and stops at zero. You can regain lost ranks. League scores stay separate.</p>
           <ol>{camps.map(c => <li key={c.level} className={c.level <= score ? "text-[var(--lamp)]" : ""}>{c.level} · {c.name}</li>)}</ol>
         </details>

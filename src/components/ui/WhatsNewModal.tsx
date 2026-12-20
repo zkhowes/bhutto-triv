@@ -14,7 +14,7 @@ const FEATURES = [
   },
   {
     title: "Your climb to Monkdom",
-    description: "Look on Home for your private trail. Finish games, guess correctly, write highly rated questions and win flags to climb. Missed turns, poor ratings and denied flags can cost you steps.",
+    description: "Look on Home for your private trail. Finish games, guess correctly, write highly rated questions and win flags to climb. Missed required answers, poor ratings and denied flags can cost you steps.",
   },
 ];
 

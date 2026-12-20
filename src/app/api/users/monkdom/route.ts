@@ -13,7 +13,7 @@ export async function GET() {
     WITH rounds AS (
       SELECT g.id, g."completedAt", g.number AS game, s.number AS season, l.name AS league,
         r.status = 'graded' AND NOT r."isCancelled" AS graded,
-        a."isCorrect", a."isAbsent", a."answeredAt", f.status AS flag,
+        a."isCorrect", a."pointsWon", a."isAbsent", a."answeredAt", f.status AS flag,
         r."atBatPlayerId" = p.id AS author,
         CASE WHEN r."atBatPlayerId" = p.id THEN (
           SELECT avg(b."questionRating") FROM "RoundAnswer" b
@@ -32,7 +32,7 @@ export async function GET() {
     )
     SELECT league, game, season,
       count(*) FILTER (WHERE graded AND "isCorrect" AND NOT "isAbsent")::int AS correct,
-      count(*) FILTER (WHERE graded AND "isAbsent")::int AS absent,
+      count(*) FILTER (WHERE graded AND "isAbsent" AND "pointsWon" < 0)::int AS absent,
       count(*) FILTER (WHERE graded AND rating >= 4)::int AS high,
       count(*) FILTER (WHERE graded AND rating < 2)::int AS low,
       count(*) FILTER (WHERE flag = 'agreed')::int AS upheld,
