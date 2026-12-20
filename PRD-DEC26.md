@@ -252,3 +252,11 @@ Once per game after choosing Reveal category, a player can add a private 1–5 p
 The friend's final grade pays +stake or −stake independently of the player's own answer. Refund the side stake on missing friend or absent backer. A cancelled round voids both wagers and restores the opportunity. Show who backed whom and the signed breakdown at grading, including a zero net. Apply the net to balances and standings, keep Fastest Lap based on the main wager. Corrections and flag reversals must account for both parts.
 
 Acceptance covers a 10 point wrong answer plus 3 on a correct friend (−7), opposite outcomes, refunds, privacy before grading, overspending, repeated use, corrections, and two-player and blind behavior. Check phone and desktop and retain existing latency budgets.
+
+## Relaunch 2 • Select all that apply
+
+The simplified Lone Wolf format is called Select all that apply. Authors enter 4–6 distinct options and mark at least two correct, leaving at least one distractor. Players toggle one or more choices in any order. Hide the key and number correct until grading. Keep the existing rating and wager flow. No new power-up.
+
+Every exact set wins the wager. If nobody is exact, each missed correct option and each extra wrong option counts as one mistake. Among submissions with at least one correct pick, fewest mistakes wins, including ties. No valid picks means nobody wins. No speed or popularity tie-breaker. For A+C, A alone and A+B+C each have one mistake. They both beat A+D if nobody is perfect. Apply the same result for blind bets, friend wagers, zero-balance play and regrades. Explain missed and extra choices on recap.
+
+Acceptance covers 4 and 6 options, duplicate/invalid picks, hidden keys, partial ties and perfect answers, authoring, replay, draft round trips, review, correction and spectator results. No added polling or scoring calls to AI.
