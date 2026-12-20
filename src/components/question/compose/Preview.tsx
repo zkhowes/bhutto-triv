@@ -1,3 +1,4 @@
+import { letters } from "@/lib/multi-select";
 import { FormatTag } from "@/components/brand/FormatGlyph";
 import type { ComposedQuestion } from "./types";
 
@@ -18,14 +19,14 @@ export default function Preview({ q }: { q: ComposedQuestion }) {
 
       <div className="mt-4 border-t border-[#3a3163] pt-3">
         <p className="text-sm text-[var(--mist)] mb-2">Answer key, hidden from players</p>
-        {q.answerFormat === "multiple_choice" && (
+        {(q.answerFormat === "multiple_choice" || q.answerFormat === "multi_select") && (
           <ul className="grid gap-1.5">
-            {(["A", "B", "C", "D"] as const).map(k => {
-              const right = q.correctOption === k;
+            {[...letters.slice(0, q.answerFormat === "multi_select" ? items.length : 4)].map((k, i) => {
+              const right = q.correctOption?.includes(k);
               return (
                 <li key={k} className={`flex items-center gap-3 rounded-xl px-3 py-2 ${right ? "bg-emerald-400/15 text-emerald-200" : "text-[var(--mist)]"}`}>
                   <span className={`grid place-items-center w-7 h-7 rounded-full text-sm font-bold ${right ? "bg-emerald-400 text-[#10231a]" : "bg-[#3a3163]"}`}>{right ? "✓" : k}</span>
-                  {q[`option${k}` as "optionA"]}
+                  {q.answerFormat === "multi_select" ? items[i] : q[`option${k}` as "optionA"]}
                 </li>
               );
             })}

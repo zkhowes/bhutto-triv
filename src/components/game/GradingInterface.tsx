@@ -1,5 +1,6 @@
 "use client";
 
+import { multiWinners, pickLabels } from "@/lib/multi-select";
 import { useState, useMemo } from "react";
 import { determinePirWinners, determineOrderingWinners } from "@/lib/scoring";
 import CheatSeekerEye from "./CheatSeekerEye";
@@ -64,6 +65,7 @@ export default function GradingInterface({
   onGradingComplete,
 }: GradingInterfaceProps) {
   const isPriceIsRight = question.answerFormat === "price_is_right";
+  const isMulti = question.answerFormat === "multi_select";
   const isOrdering = question.answerFormat === "ordering";
 
   // Only show non-at-bat player answers
@@ -71,7 +73,7 @@ export default function GradingInterface({
   const playerAnswers = answers.filter(
     (a) =>
       a.leaguePlayerId !== atBatPlayerId &&
-      ((isPriceIsRight || isOrdering) ? !a.isAbsent : a.isCorrect !== null)
+      ((isMulti || isPriceIsRight || isOrdering) ? !a.isAbsent : a.isCorrect !== null)
   );
 
   // Parse ordering data
@@ -154,7 +156,9 @@ export default function GradingInterface({
     return Math.round((end - start) / 1000);
   };
 
+  const multiPreview = isMulti ? multiWinners(question.correctOption ?? "", playerAnswers) : null;
   const getOriginalGrade = (answer: Answer): boolean => {
+    if (multiPreview) return multiPreview.has(answer.id);
     if (isPriceIsRight) return pirPreview[answer.id] ?? false;
     if (isOrdering) return orderingPreview[answer.id] ?? false;
     return answer.isCorrect ?? false;
@@ -309,7 +313,7 @@ export default function GradingInterface({
         ) : (
           <p className="text-sm text-emerald-400">
             {isPriceIsRight ? "Target: " : "Correct answer: "}
-            {question.answerFormat === "multiple_choice"
+            {isMulti ? pickLabels(question.orderingItems, question.correctOption ?? "") : question.answerFormat === "multiple_choice"
               ? `${question.correctOption}. ${getOptionText(question.correctOption || "")}`
               : question.correctAnswer}
             {isPriceIsRight && question.correctAnswerUnit ? ` ${question.correctAnswerUnit}` : ""}
@@ -344,7 +348,9 @@ export default function GradingInterface({
           const playerName =
             answer.leaguePlayer.fakeNickname || answer.leaguePlayer.user.nickname;
           let answerText: string;
-          if (question.answerFormat === "multiple_choice") {
+          if (isMulti) {
+            answerText = pickLabels(question.orderingItems, answer.selectedOption ?? "");
+          } else if (question.answerFormat === "multiple_choice") {
             answerText = `${answer.selectedOption}. ${getOptionText(answer.selectedOption || "")}`;
           } else if (isOrdering && answer.freeTextAnswer) {
             try {

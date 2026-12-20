@@ -1,5 +1,6 @@
 "use client";
 
+import { letters, togglePick } from "@/lib/multi-select";
 import { useEffect, useState } from "react";
 import FormatGlyph, { FORMATS } from "@/components/brand/FormatGlyph";
 import { CATEGORIES, isDefaultCategory } from "@/lib/constants";
@@ -8,10 +9,11 @@ import { classifyOrderingDirection } from "@/lib/scoring";
 import { answerProblem } from "@/lib/question-validation";
 import type { ComposedQuestion } from "./types";
 
-type Format = "multiple_choice" | "price_is_right" | "ordering";
+type Format = "multiple_choice" | "price_is_right" | "ordering" | "multi_select";
 const STEPS = ["Format", "Question", "Answer", "Category"] as const;
 const EXAMPLES: Record<Format, string> = {
   multiple_choice: "Which country is home to Jomolhari?",
+  multi_select: "Which countries share a border with Bhutan?",
   price_is_right: "How tall is Mount Everest, in meters?",
   ordering: "Order these peaks from tallest to shortest",
 };
@@ -29,7 +31,7 @@ function blank(format: Format): ComposedQuestion {
     category: "", questionText: "", answerFormat: format, difficulty: "medium", hook: "",
     optionA: "", optionB: "", optionC: "", optionD: "", correctOption: "",
     correctAnswer: "", correctAnswerUnit: "",
-    orderingItems: ["", "", ""], orderingItemValues: ["", "", ""], orderingDirection: "",
+    orderingItems: format === "multi_select" ? ["", "", "", ""] : ["", "", ""], orderingItemValues: ["", "", ""], orderingDirection: "",
   };
 }
 
@@ -56,7 +58,8 @@ export default function WriteSteps({ initial, leagueId, onDone, onExit }: Props)
   const stated = classifyOrderingDirection(q.questionText);
   const selected = classifyOrderingDirection(q.orderingDirection);
   const partial = rows.filter(row => String(row.value ?? "").trim()).length;
-  const showIssue = q.answerFormat === "ordering" ? rows.length >= 3 && q.orderingDirection
+  const showIssue = q.answerFormat === "multi_select" ? rows.length === items.length
+    : q.answerFormat === "ordering" ? rows.length >= 3 && q.orderingDirection
     : q.answerFormat === "multiple_choice" ? [q.optionA, q.optionB, q.optionC, q.optionD].every(o => o?.trim())
     : !!q.correctAnswer;
   const canNext = [true, q.questionText.trim().length >= 8, !issue, !issue && !!q.category.trim()][step];
@@ -106,6 +109,30 @@ export default function WriteSteps({ initial, leagueId, onDone, onExit }: Props)
                 questionText={q.questionText} onChange={img => set({ imageUrl: img?.url, imageSource: img?.source, imageAttribution: img?.attribution })} />
             </div>
           </>
+        )}
+
+        {step === 2 && q.answerFormat === "multi_select" && (
+          <fieldset className="grid gap-2">
+            <legend className="font-display text-2xl mb-1">Which are correct?</legend>
+            <p className="text-sm text-[var(--mist)]">Enter 4–6 choices. Check at least two correct answers and leave at least one unchecked.</p>
+            {items.map((item, i) => (
+              <div key={i} className="flex gap-2 items-center">
+                <label className="flex min-h-11 items-center gap-2 font-bold text-[var(--lamp)]">
+                  <input type="checkbox" className="size-5 accent-amber-400" aria-label={`Mark ${letters[i]} correct`}
+                    checked={!!q.correctOption?.includes(letters[i])} onChange={() => set({ correctOption: togglePick(q.correctOption ?? "", letters[i]) })} />
+                  {letters[i]}
+                </label>
+                <input className="input-field min-w-0" aria-label={`Choice ${i + 1}`} value={item} maxLength={140}
+                  onChange={e => set({ orderingItems: items.map((v, j) => i === j ? e.target.value : v) })} />
+              </div>
+            ))}
+            <div className="flex gap-2">
+              {items.length < 6 && <button className="btn-secondary" type="button" onClick={() => set({ orderingItems: [...items, ""] })}>Add choice</button>}
+              {items.length > 4 && <button className="btn-secondary" type="button" onClick={() => set({
+                orderingItems: items.slice(0, -1), correctOption: q.correctOption?.replace(letters[items.length - 1], ""),
+              })}>Remove last</button>}
+            </div>
+          </fieldset>
         )}
 
         {step === 2 && q.answerFormat === "multiple_choice" && (

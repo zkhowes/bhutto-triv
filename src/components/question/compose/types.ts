@@ -54,6 +54,9 @@ export function fromSavedDraft(d: SavedDraft): ComposedQuestion | null {
     Object.assign(q, { optionA: d.optionA ?? "", optionB: d.optionB ?? "", optionC: d.optionC ?? "", optionD: d.optionD ?? "", correctOption: d.correctOption ?? "" });
   } else if (d.answerFormat === "price_is_right") {
     Object.assign(q, { correctAnswer: d.correctAnswer ?? "", correctAnswerUnit: d.correctAnswerUnit ?? undefined });
+  } else if (d.answerFormat === "multi_select") {
+    q.orderingItems = parse<string[]>(d.orderingItems) ?? [];
+    q.correctOption = d.correctOption ?? "";
   } else if (d.answerFormat === "ordering") {
     const items = parse<string[]>(d.orderingItems) ?? [];
     const order = parse<number[]>(d.orderingCorrectOrder) ?? items.map((_, i) => i + 1);
@@ -80,6 +83,7 @@ export function payloadOf(q: ComposedQuestion) {
     category: q.category.trim(), questionText: q.questionText.trim(), answerFormat: q.answerFormat,
     ...(q.answerFormat === "multiple_choice" && { optionA: q.optionA, optionB: q.optionB, optionC: q.optionC, optionD: q.optionD, correctOption: q.correctOption }),
     ...(q.answerFormat === "price_is_right" && { correctAnswer: q.correctAnswer?.trim(), correctAnswerUnit: q.correctAnswerUnit?.trim() || undefined }),
+    ...(q.answerFormat === "multi_select" && { orderingItems: q.orderingItems?.map(s => s.trim()), correctOption: q.correctOption }),
     ...(q.answerFormat === "ordering" && {
       orderingItems: q.orderingItems, orderingCorrectOrder: q.orderingItems?.map((_, i) => i + 1),
       orderingDirection: q.orderingDirection?.trim(),
