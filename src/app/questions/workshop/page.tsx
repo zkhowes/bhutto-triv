@@ -14,6 +14,7 @@ import { fromSavedDraft, payloadOf, type ComposedQuestion, type SavedDraft } fro
 import DraftReview from "@/components/question/DraftReview";
 import { useRequireProfile } from "@/hooks/useRequireProfile";
 import MonkMark from "@/components/brand/MonkMark";
+import ThinkingFlags from "@/components/brand/ThinkingFlags";
 
 interface PlayedQuestion {
   roundId: string;
@@ -328,5 +329,5 @@ function Row({ id, open, setOpen, format, category, text, meta, badge, previewed
 }
 
 function Loading() {
-  return <div className="flex items-center gap-3 text-[var(--mist)]"><span className="thinking-flags" aria-hidden="true"><i /><i /><i /></span>Loading</div>;
+  return <div className="flex items-center gap-3 text-[var(--mist)]"><ThinkingFlags />Loading</div>;
 }

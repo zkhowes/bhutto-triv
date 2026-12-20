@@ -176,6 +176,35 @@ test("Monk checks an inverted order before asking and applies it once @desktop",
   expect(JSON.parse((await asked(s.roundId)).question!.orderingItems!)).toEqual(right);
 });
 
+test("taking the Monk's changes rewords the question and sends it back for a check", async ({ browser }) => {
+  const s = await seedLeague();
+  await prisma.questionDraft.create({ data: { userId: s.author.userId, category: "Geography", answerFormat: "free_text",
+    questionText: "What is the biggest country?", correctAnswer: "Russia" } });
+  const page = await playerPage(browser, s.author);
+  const revised = "What is the largest country in the world by land area?";
+  const seen: string[] = [];
+  await page.route("**/api/questions/draft-review", route => {
+    const text = route.request().postDataJSON().questionText;
+    seen.push(text);
+    return route.fulfill({ json: { receipt: null, finding: text === revised
+      ? { kind: "clear", note: "The Monk’s answer matches.", wording: "Land area gives one answer." }
+      : { kind: "ambiguity", note: "Biggest could mean area or population.", wording: "Say which measure you mean.", revisedText: revised } } });
+  });
+  await page.goto(`/games/${s.gameId}`);
+  await page.getByRole("button", { name: /Pick from your library/ }).click();
+  await page.getByRole("button", { name: /biggest country/ }).click();
+  const ask = page.getByRole("button", { name: "Ask this question" });
+  await expect(page.getByText(revised)).toBeVisible();
+  await expect(ask).toBeDisabled();
+  await page.screenshot({ path: `test-results/shots/${test.info().project.name}-monk-changes.png`, fullPage: true, animations: "disabled" });
+  await page.getByRole("button", { name: "Take the Monk’s changes" }).click();
+  await expect(page.getByText("Answer matches", { exact: true })).toBeVisible();
+  await ask.click();
+  await expect(page.getByText("Your question is live")).toBeVisible();
+  expect(seen).toEqual(["What is the biggest country?", revised]);
+  expect((await asked(s.roundId)).question).toMatchObject({ questionText: revised, correctAnswer: "Russia" });
+});
+
 test("an unavailable Monk requires an explicit choice and preserves the author's key", async ({ browser }) => {
   const { s, page } = await askerPage(browser);
   await page.route("**/api/questions/draft-review", route => route.fulfill({ status: 503, json: {} }));

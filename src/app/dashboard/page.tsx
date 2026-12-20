@@ -8,6 +8,7 @@ import Monkdom from "@/components/game/Monkdom";
 import Link from "next/link";
 import DashboardSkipCountdown from "@/components/game/DashboardSkipCountdown";
 import { useRequireProfile } from "@/hooks/useRequireProfile";
+import ThinkingFlags from "@/components/brand/ThinkingFlags";
 
 interface LeagueSummary {
   id: string;
@@ -123,7 +124,7 @@ export default function DashboardPage() {
       <div className="min-h-screen">
         <NavBar />
         <div className="flex items-center justify-center py-20">
-          <div className="flex items-center gap-3 text-[var(--mist)]"><span className="thinking-flags" aria-hidden="true"><i /><i /><i /></span>Loading</div>
+          <div className="flex items-center gap-3 text-[var(--mist)]"><ThinkingFlags />Loading</div>
         </div>
       </div>
     );

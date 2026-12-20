@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { suggestedCorrection, type DraftFinding } from "@/lib/draft-review";
 import MonkMark, { MonkSays } from "@/components/brand/MonkMark";
+import ThinkingFlags from "@/components/brand/ThinkingFlags";
 import { monkQuip } from "@/lib/monk";
 import { payloadOf, type ComposedQuestion } from "./compose/types";
 
@@ -30,7 +31,7 @@ export default function DraftReview(props: Props) {
     }} />;
 }
 
-function Assessment({ question, children, body, initial, accept }: Props & {
+function Assessment({ question, children, body, initial, accept, onApply }: Props & {
   body: string;
   initial: Result | null;
   accept: (next: ComposedQuestion, result: Result) => void;
@@ -79,11 +80,13 @@ function Assessment({ question, children, body, initial, accept }: Props & {
   const pending = !error && !finding;
   const concern = finding && finding.kind !== "clear";
   const correction = finding ? suggestedCorrection(payloadOf(question), finding) : null;
+  const revised = finding?.revisedText;
+  const clearsAliases = correction && question.answerFormat === "free_text" && question.acceptableAnswers?.length ? "Replace answer and clear aliases · " : "";
   return <>
     <div className="my-4 space-y-3">
       <div role="status" aria-live="polite">
         {pending && <p className="flex items-center gap-2 text-sm text-[var(--mist)]">
-          <MonkMark className="w-8 h-8 motion-safe:animate-pulse" /> The Monk is checking the wording and solving your question…
+          <MonkMark className="w-8 h-8 shrink-0" /> <ThinkingFlags className="text-xl" /> The Monk is checking the wording and solving your question…
         </p>}
         {error && <MonkSays>{error}</MonkSays>}
         {finding && <MonkSays quip={finding.quip || monkQuip(concern ? "draftDoubt" : "draftClear", question.questionText)}>
@@ -94,19 +97,25 @@ function Assessment({ question, children, body, initial, accept }: Props & {
             </p>
             <p>{finding.note}</p>
             {finding.wording && <p><strong>Wording</strong> · {finding.wording}</p>}
+            {revised && <p><strong>The Monk’s version</strong> · {revised}</p>}
           </div>
         </MonkSays>}
       </div>
-      {(concern || error) && !invalid && !kept && <div className="flex flex-wrap gap-2">
+      {(concern || error || revised) && !invalid && !kept && <div className="flex flex-wrap gap-2">
         {error && <button className="btn-secondary" type="button" onClick={() => { setError(""); retry(n => n + 1); }}>Retry</button>}
+        {/* A new wording is a new question: applying it sends the result back to the Monk. */}
+        {revised && <button className={concern ? "btn-primary" : "btn-secondary"} type="button"
+          onClick={() => onApply({ ...question, ...correction, questionText: revised })}>
+          {clearsAliases}Take the Monk’s changes
+        </button>}
         {correction && result && <button className="btn-secondary" type="button"
           onClick={() => accept({ ...question, ...correction }, result)}>
-          {question.answerFormat === "free_text" && question.acceptableAnswers?.length ? "Replace answer and clear aliases · " : ""}
+          {clearsAliases}
           {finding?.suggestedOrder ? "Use the Monk’s order" : `Use ${finding?.suggestedKey}`}
         </button>}
-        <button className="btn-secondary" type="button" onClick={() => setKept(true)}>
+        {(concern || error) && <button className="btn-secondary" type="button" onClick={() => setKept(true)}>
           {error ? "Continue without review" : "Keep my version"}
-        </button>
+        </button>}
       </div>}
     </div>
     {children(invalid || pending || (!!(concern || error) && !kept), result?.receipt ?? null)}

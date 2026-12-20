@@ -5,6 +5,7 @@ import FormatGlyph, { formatInfo } from "@/components/brand/FormatGlyph";
 import MonkMark, { MonkSays } from "@/components/brand/MonkMark";
 import { monkQuip } from "@/lib/monk";
 import type { ComposedQuestion } from "./types";
+import ThinkingFlags from "@/components/brand/ThinkingFlags";
 
 interface Seed { format: "multiple_choice" | "price_is_right" | "ordering"; prompt: string; angle: string }
 
@@ -107,7 +108,7 @@ export default function Brainstorm({ onUse }: { onUse: (q: ComposedQuestion) => 
         );
         if (turn.kind === "building") return (
           <div key={i} className="rise-in flex items-center gap-3 text-[var(--mist)]">
-            <span className="thinking-flags" aria-hidden="true"><i /><i /><i /></span>
+            <ThinkingFlags />
             {monkQuip("building", turn.seed.prompt)} a {formatInfo(turn.seed.format).label.toLowerCase()} question
           </div>
         );
@@ -149,7 +150,7 @@ export default function Brainstorm({ onUse }: { onUse: (q: ComposedQuestion) => 
       })}
 
       {busy && turns[turns.length - 1]?.kind === "me" && (
-        <div className="flex items-center gap-3 text-[var(--mist)]"><span className="thinking-flags" aria-hidden="true"><i /><i /><i /></span>{monkQuip("thinking", turns.length)}</div>
+        <div className="flex items-center gap-3 text-[var(--mist)]"><ThinkingFlags />{monkQuip("thinking", turns.length)}</div>
       )}
 
       {!topic && (

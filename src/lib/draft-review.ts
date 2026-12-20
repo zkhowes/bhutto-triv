@@ -9,6 +9,8 @@ export type DraftFinding = {
   suggestedKey?: string;
   suggestedOrder?: string[];
   wording?: string;
+  /** The whole question reworded to fix a wording problem; the key and choices are untouched. */
+  revisedText?: string;
   difficulty?: "Easy" | "Medium" | "Hard";
   /** The Monk's remark, from a separate cheap call that never sees the key or the review. */
   quip?: string;
@@ -106,6 +108,19 @@ export function compareBlindAnswer(q: ReviewablePayload, attempt: BlindAnswer): 
     suggestedKey,
     ...(q.answerFormat === "ordering" && Array.isArray(answer) ? { suggestedOrder: answer } : {}),
   };
+}
+
+// A rewording the author can take in one tap. Only the question text moves, and
+// taking it changes the draft, so the Monk checks the new version against the key.
+export function revisedWording(q: ReviewablePayload, revised: string | null | undefined) {
+  const text = revised?.trim();
+  if (!text || text.length > 5000 || text === q.questionText?.trim()) return undefined;
+  if (q.answerFormat === "ordering") {
+    const prompt = classifyOrderingDirection(text);
+    const direction = classifyOrderingDirection(q.orderingDirection);
+    if (prompt && direction && prompt !== direction) return undefined;
+  }
+  return text;
 }
 
 // A proposed order may only move existing labels. If it would contradict

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { suggestedCorrection, playerView, compareBlindAnswer, remapOrderingCorrection } from "../draft-review";
+import { suggestedCorrection, playerView, compareBlindAnswer, remapOrderingCorrection, revisedWording } from "../draft-review";
 import { draftQuestionSchema, signDraftReview, readDraftReview, independentDraftReview } from "../draft-review-server";
 
 const mc = { category: "Math", questionText: "Which is prime?", answerFormat: "multiple_choice",
@@ -90,6 +90,15 @@ describe("automatic Monk assessment", () => {
     expect(invalid.kind).toBe("uncertain");
     const valued = { ...ordering, orderingDirection: "lowest to highest" };
     expect(suggestedCorrection(valued, compareBlindAnswer(valued, solution))).toBeNull();
+  });
+  it("offers a rewording only when it changes the prompt and agrees with the ordering direction", () => {
+    expect(revisedWording(mc, " Which of these is a prime number? ")).toBe("Which of these is a prime number?");
+    expect(revisedWording(mc, "Which is prime? ")).toBeUndefined();
+    expect(revisedWording(mc, null)).toBeUndefined();
+    expect(revisedWording(mc, "  ")).toBeUndefined();
+    const ranked = { ...ordering, orderingDirection: "smallest to largest" };
+    expect(revisedWording(ranked, "Rank by mass, largest to smallest.")).toBeUndefined();
+    expect(revisedWording(ranked, "Rank by mass, smallest to largest.")).toBe("Rank by mass, smallest to largest.");
   });
   it("flags opposite instructions even when the answer matches", () => {
     const q = { ...manual, questionText: "Rank from smallest to largest.", orderingDirection: "largest to smallest" };
