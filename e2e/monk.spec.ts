@@ -59,3 +59,24 @@ test("club ratings can change my climb and coaching without changing standings",
   expect(await path.innerText()).not.toEqual(low);
   expect(await prisma.gamePlayerState.findMany({ where: { gameId: s.gameId }, orderBy: { id: "asc" } })).toEqual(before);
 });
+
+test("a flag counts for the challenger even after the round is cancelled", async ({ browser }) => {
+  const s = await seedLeague(3);
+  await playGame(s);
+  const player = s.others[1];
+  const flag = await prisma.flagReview.create({ data: {
+    roundId: s.roundId, gameId: s.gameId, flaggedById: player.leaguePlayerId,
+    objection: "Ambiguous choices", status: "disagreed", resolvedAt: new Date(),
+  } });
+  const page = await playerPage(browser, player);
+  await page.goto("/dashboard");
+  const path = page.getByRole("region", { name: /monkdom/i });
+  await expect(path).toContainText(/1\s*\/\s*10/);
+  await prisma.flagReview.update({ where: { id: flag.id }, data: { status: "agreed" } });
+  await prisma.round.update({ where: { id: s.roundId }, data: { status: "cancelled" } });
+  await page.reload();
+  await expect(path).toContainText(/7\s*\/\s*10/);
+  const author = await playerPage(browser, s.author);
+  await author.goto("/dashboard");
+  await expect(author.getByRole("region", { name: /monkdom/i })).toContainText(/3\s*\/\s*10/);
+});
