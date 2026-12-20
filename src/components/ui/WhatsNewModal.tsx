@@ -5,19 +5,16 @@ import Sheet from "@/components/ui/Sheet";
 
 const FEATURES = [
   {
-    title: "Busted but Not Out",
-    description:
-      "Hit zero? Keep answering. Every correct answer earns +1 bonus, and those bonuses become your starting points in the next game of the season.",
+    title: "Back a Friend",
+    description: "Reveal the category, then put 1–5 extra points on a friend getting it right. You can do this once per game. Everyone sees your pick at results.",
   },
   {
-    title: "24-Hour Auto-Skip",
-    description:
-      "Rounds now advance automatically if someone goes quiet too long, with a heads-up warning first. Commissioners can toggle the rule and players see a countdown in-game.",
+    title: "Select all that apply",
+    description: "Write your own question with 4–6 choices. An exact set wins. If nobody gets it, the players with the fewest missed and extra picks win. You need at least one correct pick.",
   },
   {
-    title: "Pause Yourself Between Games",
-    description:
-      "Sitting one out? You no longer need a commissioner. Pause and unpause your own slot from the league page between games.",
+    title: "Your climb to Monkdom",
+    description: "Look on Home for your private trail. Finish games, guess correctly, write highly rated questions and win flags to climb. Missed required answers, poor ratings and denied flags can cost you steps.",
   },
 ];
 
@@ -35,7 +32,7 @@ export default function WhatsNewModal() {
 
   const dismiss = () => {
     setVisible(false);
-    fetch("/api/users/whats-new", { method: "POST" }).catch(() => {});
+    fetch("/api/users/whats-new", { method: "POST", keepalive: true }).catch(() => {});
   };
 
   if (!visible) return null;
@@ -47,7 +44,7 @@ export default function WhatsNewModal() {
         <ul className="space-y-3">
           {FEATURES.map((f) => (
             <li key={f.title}>
-              <p className="text-sm font-bold text-white">{f.title}</p>
+              <p className="font-bold text-[var(--lamp)]">{f.title}</p>
               <p className="text-sm text-[var(--mist)]">{f.description}</p>
             </li>
           ))}
