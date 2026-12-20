@@ -447,7 +447,7 @@ export default function GuideControl(props: GuideControlProps) {
         )}
         <div className="mb-6">
           <WaitingCard title="Your question is live" step="wager"
-            detail={round.question ? <>{round.question.category}.{myAnswer?.backedPlayerId && ` You backed ${nameOf(myAnswer.backedPlayerId)} for ${myAnswer.friendStake}.`} Results arrive when the last answer is in.</> : undefined}
+            detail={round.question ? <>{round.question.category}. Results arrive when the last answer is in.</> : undefined}
             waitingOn={waitingNames} finished={finishedNames}>
             {showAutoSkipTimer && <div className="mt-3">{inactivityTimer}</div>}
           </WaitingCard>
@@ -608,7 +608,7 @@ export default function GuideControl(props: GuideControlProps) {
     return (
       <div className="mb-6">
         <WaitingCard step="answer" title="Locked in"
-          detail={<>You wagered {myAnswer?.betAmount}{myAnswer?.isBlindBet ? " blind" : ""}. Results arrive when the last answer is in.</>}
+          detail={<>You wagered {myAnswer?.betAmount}{myAnswer?.isBlindBet ? " blind" : ""}.{myAnswer?.backedPlayerId && ` You backed ${nameOf(myAnswer.backedPlayerId)} for ${myAnswer.friendStake}.`} Results arrive when the last answer is in.</>}
           waitingOn={waitingNames} finished={finishedNames}>
           {showAutoSkipTimer && <div className="mt-3">{inactivityTimer}</div>}
         </WaitingCard>

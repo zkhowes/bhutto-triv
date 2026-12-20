@@ -24,6 +24,11 @@ test("back a friend privately, miss my own answer and see the net @desktop", asy
   await page.getByRole("button", { name: "Lock in answer" }).click();
   await expect(page.getByText("Locked in")).toBeVisible();
 
+  const receipt = page.getByText(`You backed ${friend.nickname} for 3.`);
+  await expect(receipt).toBeVisible();
+  await page.reload();
+  await expect(receipt).toBeVisible();
+
   const other = await playerPage(browser, friend);
   const read = async () => {
     const response = await other.request.get(`/api/rounds/${s.roundId}`);
