@@ -260,3 +260,11 @@ The simplified Lone Wolf format is called Select all that apply. Authors enter 4
 Every exact set wins the wager. If nobody is exact, each missed correct option and each extra wrong option counts as one mistake. Among submissions with at least one correct pick, fewest mistakes wins, including ties. No valid picks means nobody wins. No speed or popularity tie-breaker. For A+C, A alone and A+B+C each have one mistake. They both beat A+D if nobody is perfect. Apply the same result for blind bets, friend wagers, zero-balance play and regrades. Explain missed and extra choices on recap.
 
 Acceptance covers 4 and 6 options, duplicate/invalid picks, hidden keys, partial ties and perfect answers, authoring, replay, draft round trips, review, correction and spectator results. No added polling or scoring calls to AI.
+
+## Relaunch 3 • The climb to Monkdom and What's New
+
+Each player's private journey spans leagues and seasons. Score completed games in completion order, including existing history. Include real participating players only. Show a mountain with milestones at 0 (Trailhead), 10 (Pilgrim), 25 (Novice), 50 (Keeper) and 100 (Enlightened Bhutto Monk). Keep earning above 100. Progress never drops below 0. A lost rank can be won back. No effect on wagers or season scores.
+
+Each completed game with participation earns +1. Personal quests each game award +1 per correct guess including busted play, +3 for a graded question averaging at least four stars, +3 for an upheld flag. Lose 2 for a question averaging below two stars, 3 for a denied flag and 2 per absent answer. Unrated, cancelled and pending outcomes do not count toward grades or ratings. Count resolved flags even on cancelled rounds. Use final results so retries, reversals and corrections never double count.
+
+Keep the next league action first on Home. Show a personal climb with progress to the next milestone, latest change, quest breakdown, and short tailored Monk coaching for gains, setbacks, stagnation and rank changes. Keep the path discoverable at zero. Use local copy and efficient bounded query count outside game polling. What's New introduces all three mechanics to returning players once, dismissible on mobile and desktop, with player-specific persistent acknowledgement.
