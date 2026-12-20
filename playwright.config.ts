@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const port = Number(process.env.E2E_PORT ?? 3100);
+const baseURL = `http://localhost:${port}`;
+
 // Run through `npm run e2e`, which isolates the environment. Specs share one
 // local database, so each test seeds its own league.
 export default defineConfig({
@@ -10,7 +13,7 @@ export default defineConfig({
   workers: 3,
   reporter: [["list"]],
   use: {
-    baseURL: "http://localhost:3100",
+    baseURL,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
@@ -19,8 +22,8 @@ export default defineConfig({
     { name: "desktop", use: { viewport: { width: 1280, height: 860 } }, grep: /@desktop/ },
   ],
   webServer: {
-    command: "node_modules/.bin/next start -p 3100",
-    url: "http://localhost:3100/api/version",
+    command: `node_modules/.bin/next start -p ${port}`,
+    url: `${baseURL}/api/version`,
     reuseExistingServer: false,
     timeout: 60_000,
   },
