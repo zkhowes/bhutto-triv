@@ -33,6 +33,11 @@ Reply with JSON only: {"reply": "one line in character", "seeds": [{"format": ".
 
 ${MONK_VOICE}`;
 
+const SELECT_ALL_BUILD = `Write one specific, factually accurate trivia question about the requested topic using the idea as guidance.
+${MULTI_SELECT_INSTRUCTIONS}
+Return only JSON. Use a single orderingItems array, never separate option fields. Example shape:
+{"category":"Science","questionText":"Which of these planets have rings?","answerFormat":"multi_select","orderingItems":["Mercury","Jupiter","Earth","Saturn","Uranus"],"correctOption":"BDE","difficulty":"medium","hook":"Look beyond the best-known rings"}`;
+
 const BUILD_SYSTEM = `Turn a trivia idea into one complete, accurate question for a friends' trivia league. Use exactly the requested format. If the idea is a broad direction, write a specific question about the topic.
 ${MULTI_SELECT_INSTRUCTIONS}
 - multiple_choice: optionA-D (plausible distractors), correctOption A-D. Vary which letter is correct.
@@ -86,8 +91,9 @@ export async function brainstormSeeds(topic: string, avoid: string[] = [], steer
 }
 
 export async function buildFromSeed(seed: Seed, topic: string): Promise<WorkshopVariation> {
+  const system = seed.format === "multi_select" ? SELECT_ALL_BUILD : BUILD_SYSTEM;
   const raw = aiFixturesEnabled() ? fixtureBuild(seed, topic)
-    : json(await ask(BUILD_MODEL, BUILD_SYSTEM, JSON.stringify({ topic, idea: seed.prompt, format: seed.format, angle: seed.angle }), 700)) as WorkshopVariation;
+    : json(await ask(BUILD_MODEL, system, JSON.stringify({ topic, idea: seed.prompt, format: seed.format, angle: seed.angle }), 700)) as WorkshopVariation;
   const checked = await enforceOrderingValidation({ type: "questions", variations: [{ ...raw, answerFormat: seed.format }] });
   const built = checked.variations?.[0];
   if (built?.answerFormat === "price_is_right" && /^years?$/i.test(built.correctAnswerUnit?.trim() ?? "")) built.correctAnswerUnit = undefined;

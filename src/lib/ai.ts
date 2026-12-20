@@ -1,4 +1,5 @@
 import { AUTHORING_FORMATS, isAuthoringFormat, type AuthoringFormat } from "./authoring-formats";
+import { letters } from "./multi-select";
 import Anthropic from "@anthropic-ai/sdk";
 import type { WorkshopTurn } from "./workshop-context";
 import { coversClaim, encyclopediaEvidence, FACT_SOURCES, publisherEvidence, quantitiesAgree, trustedPublisher, type FactEvidence } from "./fact-sources";
@@ -284,6 +285,23 @@ Return EXACTLY ONE corrected variation as JSON (not wrapped in {"variations": [.
   }
 }
 
+// The model sometimes writes optionA…optionF instead of an array. Never
+// compact a gap or infer a new key, since that could silently change a grade.
+function normalizeMultiSelect(v: WorkshopVariation): WorkshopVariation | null {
+  const fields = Object.keys(v).filter(k => /^option[A-Z]$/.test(k)).sort();
+  let items = v.orderingItems;
+  if (fields.length) {
+    if (fields.some((key, i) => key !== `option${letters[i]}`)) return null;
+    const choices = fields.map(key => Reflect.get(v, key));
+    if (items === undefined) items = choices;
+    else if (!Array.isArray(items) || items.length !== choices.length ||
+        items.some((item, i) => item !== choices[i])) return null;
+  }
+  const { category, questionText, answerFormat, difficulty, hook, correctOption, imageSearchTerm } = v;
+  return { category, questionText, answerFormat, difficulty, hook, correctOption, orderingItems: items,
+    ...(typeof imageSearchTerm === "string" && { imageSearchTerm }) };
+}
+
 /**
  * Walk variations: drop any free_text (deprecated for new questions),
  * validate ordering ones, attempt one repair pass, drop on second failure.
@@ -301,8 +319,9 @@ export async function enforceOrderingValidation(resp: WorkshopResponse): Promise
       continue;
     }
     if (v.answerFormat !== "ordering") {
-      if (answerProblem(v)) dropped++;
-      else kept.push(v);
+      const candidate = v.answerFormat === "multi_select" ? normalizeMultiSelect(v) : v;
+      if (!candidate || answerProblem(candidate)) dropped++;
+      else kept.push(candidate);
       continue;
     }
     const problem = validateOrderingPayload(v, true);

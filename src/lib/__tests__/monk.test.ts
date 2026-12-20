@@ -215,6 +215,27 @@ describe("Brainstorm seeds", () => {
       expect(request.system).toContain("correctOption");
     }
   });
+  const lettered = {
+    ...question, orderingItems: undefined, correctOption: "ACD",
+    optionA: "Everest", optionB: "Denali", optionC: "Lhotse", optionD: "Makalu",
+    optionE: "Kilimanjaro", optionF: "Aconcagua", orderingCorrectOrder: [1, 2, 3],
+  };
+  it("normalizes a live model's lettered fields in both builds and revisions without remapping the key", async () => {
+    create.mockResolvedValueOnce(text(JSON.stringify(lettered)))
+      .mockResolvedValueOnce(text(JSON.stringify({ type: "questions", variations: [lettered] })));
+    const built = await buildFromSeed(multi, "Himalayas");
+    expect(create.mock.calls[0][0].system).not.toContain("multiple_choice");
+    expect(built).toStrictEqual({ ...question, correctOption: "ACD",
+      orderingItems: ["Everest", "Denali", "Lhotse", "Makalu", "Kilimanjaro", "Aconcagua"] });
+    expect((await editWorkshopQuestion(question, "Change choices")).variations).toStrictEqual([built]);
+  });
+  it.each([
+    { optionC: undefined }, { optionG: "Extra" }, { optionB: 1 }, { correctOption: "A,G" },
+    { orderingItems: question.orderingItems }, { orderingItems: null },
+  ])("rejects ambiguous or malformed letter fields %j", async change => {
+    create.mockResolvedValueOnce(text(JSON.stringify({ ...lettered, ...change })));
+    await expect(buildFromSeed(multi, "Himalayas")).rejects.toThrow("playable question");
+  });
   it.each(["A", "ABCDEF", "AA", "AG", "A,C"])("rejects invalid generated keys %s before preview", async correctOption => {
     create.mockResolvedValueOnce(text(JSON.stringify({ ...question, correctOption })));
     await expect(buildFromSeed(multi, "Himalayas")).rejects.toThrow("playable question");
