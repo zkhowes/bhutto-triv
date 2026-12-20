@@ -15,7 +15,7 @@ export type DraftFinding = {
 
 // Keep this representation identical across the editor, draft bank, and submit route.
 export function reviewFields(q: ReviewablePayload): ReviewablePayload {
-  const common = { category: q.category, questionText: q.questionText?.trim(), answerFormat: q.answerFormat };
+  const common = { imageUrl: q.imageUrl || undefined, category: q.category, questionText: q.questionText?.trim(), answerFormat: q.answerFormat };
   switch (q.answerFormat) {
     case "multiple_choice":
       return { ...common, optionA: q.optionA, optionB: q.optionB, optionC: q.optionC, optionD: q.optionD, correctOption: q.correctOption };
@@ -27,7 +27,7 @@ export function reviewFields(q: ReviewablePayload): ReviewablePayload {
 }
 
 export function playerView(q: ReviewablePayload) {
-  const base = { category: q.category, questionText: q.questionText, answerFormat: q.answerFormat };
+  const base = { ...(q.imageUrl && { hasUnseenImage: true }), category: q.category, questionText: q.questionText, answerFormat: q.answerFormat };
   if (q.answerFormat === "multiple_choice") return { ...base, options: { A: q.optionA, B: q.optionB, C: q.optionC, D: q.optionD } };
   if (q.answerFormat === "ordering") return { ...base, direction: q.orderingDirection, items: [...(q.orderingItems ?? [])].sort() };
   if (q.answerFormat === "price_is_right") return { ...base, answerFormat: "closest numeric guess (over or under)", unit: q.correctAnswerUnit };
@@ -82,6 +82,7 @@ export function compareBlindAnswer(q: ReviewablePayload, attempt: BlindAnswer): 
       agrees = Number(answer) === Number(q.correctAnswer);
       suggestedKey = answer.trim();
     } else if (q.answerFormat === "free_text") {
+      suggestedKey = answer.trim();
       agrees = [q.correctAnswer, ...(q.acceptableAnswers ?? [])].some(v => v?.toLowerCase().trim() === answer.toLowerCase().trim());
     }
   }
@@ -116,6 +117,7 @@ export function suggestedCorrection(q: ReviewablePayload, finding: DraftFinding)
   }
   if (!finding.suggestedKey) return null;
   if (q.answerFormat === "multiple_choice") return { correctOption: finding.suggestedKey };
+  if (q.answerFormat === "free_text") return { correctAnswer: finding.suggestedKey, acceptableAnswers: undefined };
   if (q.answerFormat === "price_is_right") return { correctAnswer: finding.suggestedKey };
   return null;
 }

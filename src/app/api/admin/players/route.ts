@@ -42,6 +42,9 @@ export async function GET(req: NextRequest) {
         profileComplete: true,
         createdAt: true,
         lastLoginAt: true,
+        questionsCreated: { orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
+        roundAnswers: { where: { betPlacedAt: { not: null } }, orderBy: { betPlacedAt: "desc" }, take: 1,
+          select: { answeredAt: true, betPlacedAt: true } },
         leaguePlayers: {
           select: {
             id: true,
@@ -171,6 +174,8 @@ export async function GET(req: NextRequest) {
       profileComplete: u.profileComplete,
       createdAt: u.createdAt,
       lastLogin: u.lastLoginAt,
+      lastPlay: [u.questionsCreated[0]?.createdAt, u.roundAnswers[0]?.answeredAt, u.roundAnswers[0]?.betPlacedAt]
+        .filter((d): d is Date => !!d).sort((a,b) => b.getTime()-a.getTime())[0] ?? null,
       leagueCount: u.leaguePlayers.length,
       memberships,
       recentNotifications: recent,

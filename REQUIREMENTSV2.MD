@@ -46,9 +46,7 @@ if a player leaves or is removed from a game they must not receive notifications
 
 > Monitoring of success 
 
-In Super admin dashboard we need to track. 
-1. total # of notifications sent 
-2. total # of people that followed the short link from a navigation
+In Super Admin → Notifications, report created notifications, successful SMS sends, failures, clicked sent messages and distinct recipients whose sent links were opened. Show the reporting window and breakdown by type. Count each sent message once for click-through rate and each recipient once for reach. A link open cannot establish who opened a forwarded link. See the [measurement specification](docs/superpowers/specs/2026-12-20-review-replay-admin.md#measurement).
 
 We also need a global setting here to configure notifications for all games. This should override commissioner game setting just in case we need to account for notifications gone wild. We basically need to be able to set all games to none and then return them to their commissioner setting. So probably have two settings here: 
 1. None 
@@ -60,4 +58,4 @@ We'll need a global configuration to point to the sms service of choice. We need
 
 > Player profile 
 
-A player should be able to override the game settings in player profile to the choice above. They can select none if they they only want UI notifications or Low/High as an example. 
+A player should be able to override the game settings in player profile to the choice above. They can select none if they they only want UI notifications or Low/High as an example.

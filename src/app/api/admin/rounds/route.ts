@@ -35,6 +35,9 @@ export async function GET(req: NextRequest) {
       include: {
         game: {
           include: {
+            playerStates: { select: { leaguePlayerId: true, isEliminated: true, leaguePlayer: {
+              select: { isActive: true, isPaused: true, fakeNickname: true, user: { select: { nickname: true } } },
+            } } },
             season: {
               include: {
                 league: { select: { id: true, name: true } },
@@ -42,6 +45,8 @@ export async function GET(req: NextRequest) {
             },
           },
         },
+        answers: { select: { leaguePlayerId: true, answeredAt: true, betPlacedAt: true } },
+        flagReview: { select: { status: true } },
         question: { select: { category: true, questionText: true } },
       },
     }),
@@ -61,11 +66,21 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     rounds: rounds.map((r) => {
+      const waiting = r.game.playerStates.flatMap(p => {
+        if (p.leaguePlayerId === r.atBatPlayerId || !p.leaguePlayer.isActive || p.leaguePlayer.isPaused || p.isEliminated) return [];
+        const answer = r.answers.find(a => a.leaguePlayerId === p.leaguePlayerId);
+        if (answer?.answeredAt) return [];
+        const name = p.leaguePlayer.fakeNickname || p.leaguePlayer.user.nickname || "Player";
+        return [name + (answer?.betPlacedAt ? " to answer" : " to wager")];
+      });
       const ab = r.atBatPlayerId ? atBatMap.get(r.atBatPlayerId) : null;
       return {
         id: r.id,
         number: r.number,
         status: r.status,
+        progress: r.pausedAt ? "Paused" : r.flagReview?.status === "pending" ? "Vote pending" :
+          ["pending", "graded", "cancelled"].includes(r.status) ? "" :
+          (r.status === "awaiting_question" ? "Author" : waiting.join(", ") || "Grading") + " · " + Math.floor((Date.now() - r.updatedAt.getTime()) / 60000) + " min since update",
         game: {
           id: r.game.id,
           number: r.game.number,

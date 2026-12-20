@@ -34,6 +34,12 @@ describe("independent draft reviewer", () => {
     expect(compareBlindAnswer(ordering, { ...attempt, answer: ["A", "B", "Z"] }).kind).toBe("disagreement");
     expect(compareBlindAnswer({ ...mc, answerFormat: "free_text", correctAnswer: "Barack Obama", acceptableAnswers: ["Obama"] }, { ...attempt, answer: "obama" }).kind).toBe("clear");
   });
+  it("offers a free-text correction without carrying aliases for the old key", () => {
+    const q = { ...mc, answerFormat: "free_text", correctAnswer: "Four", acceptableAnswers: ["4"] };
+    const finding = compareBlindAnswer(q, { ...attempt, answer: "Two" });
+    expect(suggestedCorrection(q, finding)).toEqual({ correctAnswer: "Two", acceptableAnswers: undefined });
+    expect(q.acceptableAnswers).toEqual(["4"]);
+  });
   it("reviews a manual sequence and only allows ties with a complete set of values", () => {
     const manual = { ...ordering, orderingItemValues: undefined };
     expect(draftQuestionSchema.safeParse(manual).success).toBe(true);
@@ -53,6 +59,7 @@ describe("independent draft reviewer", () => {
     expect(readDraftReview(token, "author", { ...mc, correctOption: "A" })?.decision).toBe("accepted");
     expect(readDraftReview(token, "author", { ...mc, optionA: "12" })).toBeNull();
     expect(readDraftReview(token, "author", { ...mc, questionText: "Which is even?" })).toBeNull();
+    expect(readDraftReview(token, "author", { ...mc, imageUrl: "https://example.com/new" })).toBeNull();
     expect(readDraftReview(token, "other", mc)).toBeNull();
     expect(readDraftReview(token.slice(1), "author", mc)).toBeNull();
     vi.advanceTimersByTime(24 * 60 * 60 * 1000);

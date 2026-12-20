@@ -148,6 +148,7 @@ export async function createNotification({
       title,
       message,
       link: destinationUrl ?? null,
+      suppressionReason: !LEVEL_MAP[type].includes(level) ? "Notification settings" : !phoneNumber ? "No phone" : null,
       isRead: false,
     },
   });

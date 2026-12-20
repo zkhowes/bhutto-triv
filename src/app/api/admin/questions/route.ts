@@ -78,6 +78,7 @@ export async function GET(req: NextRequest) {
               answers: {
                 select: {
                   isCorrect: true,
+                  questionRating: true,
                   betAmount: true,
                   pointsWon: true,
                 },
@@ -124,6 +125,8 @@ export async function GET(req: NextRequest) {
       return {
         id: q.id,
         questionText: q.questionText,
+        originalQuestionId: q.originalQuestionId,
+        ratings: q.round?.answers.filter(a => a.questionRating != null).length ?? 0,
         category: q.category,
         answerFormat: q.answerFormat,
         correctAnswer: q.correctAnswer,

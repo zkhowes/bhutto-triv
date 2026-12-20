@@ -223,6 +223,10 @@ export async function buildRoundPayload(roundId: string, viewer: RoundViewer): P
     const isBustedAnswerPhase =
       !!myPlayerState?.isEliminated &&
       (round.status === "question_submitted" || round.status === "category_revealed");
+    if (isBustedAnswerPhase && !questionData.exposed && myLeaguePlayerId !== round.atBatPlayerId) {
+      // Players at zero see the prompt without creating a wager record.
+      await prisma.question.updateMany({ where: { id: questionData.id, exposed: false }, data: { exposed: true } });
+    }
     if (!myAnswer?.betPlacedAt && !isBustedAnswerPhase) {
       // Player hasn't bet yet, only show category + answerFormat (safe to reveal format)
       questionData = {
@@ -327,7 +331,9 @@ export async function buildRoundPayload(roundId: string, viewer: RoundViewer): P
 
   return { status: 200, body: {
     ...round,
-    question: questionWithReview,
+    question: questionWithReview ? {
+      ...questionWithReview, exposed: undefined, submissionKey: undefined, reservedPrompt: undefined, reservedRoot: undefined,
+    } : null,
     answers: processedAnswers,
     atBatAvgRating,
     atBatRatingCount,

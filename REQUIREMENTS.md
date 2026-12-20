@@ -1,5 +1,7 @@
 # Bhutto Wisdom — Product Specification
 
+**December 20, 2026 revision.** For Monk, replay and platform administration, the [acceptance criteria and release plan](docs/superpowers/specs/2026-12-20-review-replay-admin.md) define the target behavior. The [December PRD](PRD-DEC26.md) distinguishes implementation gaps from shipped features.
+
 ## Overview
 
 Bhutto Wisdom is a competitive daily trivia game that combines sports metaphors with engaging gameplay. Players compete in leagues through seasons, taking turns creating questions while betting points on their ability to answer others' questions.
@@ -189,7 +191,11 @@ Available to players **anytime** (not just during At Bat):
 - Bank questions for future use
 - **"Use on my next round"** — auto-submit when At Bat to avoid being skipped
 - View question history from all seasons/leagues
-- Replay past questions (not allowed in same season)
+- Save a played question to the library. Allow replay only in a league where nobody has played it, across all games and seasons. Apply the same rule to manual and queued submissions.
+
+### Monk correctness check
+
+Monk helps the author verify the question and answer key in every supported format, including legacy free text. Explain disagreements, ambiguity or uncertainty. Only the author can accept a proposed change. Preserve the original if review fails or the author declines. [Scenario 8 and examples](docs/superpowers/specs/2026-12-20-review-replay-admin.md#scenario-8).
 
 ### Question Submission Requirements
 
@@ -380,11 +386,11 @@ Dedicated admin interface with sections:
 
 ### 12. Super Administrator View
 
-Single dashboard for platform-wide oversight:
-- View all commissioners, leagues, players, games, rounds, questions
-- Statistics dashboard with charts over time: total players, total leagues, games started, and more
-- Search function for players, games, questions
-- Full question bank browser
+Sign in with Apple or Google and open the account menu → Admin (`/admin`). Require a server-verified super-admin role for the page and every admin operation. A commissioner has no platform privileges by virtue of running a league.
+
+- Search and inspect leagues, commissioners, players, games, rounds, submitted questions, answers and review decisions.
+- Separate sign-ins from participation, started from completed games, and clicked messages from distinct recipients. Track Monk disagreements, outcomes and replay conflicts by league and format.
+- Confirm and audit league changes, image removal, global SMS controls and test sends. See the [tab-by-tab specification](docs/superpowers/specs/2026-12-20-review-replay-admin.md#super-admin).
 
 ### 13. Shareable Links
 
@@ -601,7 +607,7 @@ Every round, game, and season has unique shareable URLs for text, email, WhatsAp
 
 ### Quality
 - AI grading accuracy (% of grades validated by question creators)
-- Question replay rate (indicates quality of past questions)
+- Eligible cross-league replays and blocked repeats, reported separately. Use ratings and upheld challenges to assess question quality.
 - Average bet size (indicates confidence in questions)
 - Commissioner tool usage (indicates issues needing intervention)
 

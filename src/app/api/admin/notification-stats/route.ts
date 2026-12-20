@@ -1,95 +1,43 @@
 import { NextResponse } from "next/server";
 import { requireSuperAdmin } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
+import { realUser } from "@/lib/admin-metrics";
 
 export async function GET() {
   const { error } = await requireSuperAdmin();
   if (error) return error;
-
-  const [
-    totalSent,
-    totalSms,
-    totalClicks,
-    byTypeRaw,
-    globalSettings,
-    recentNotificationsRaw,
-  ] = await Promise.all([
-    // Total notifications created
-    prisma.notification.count(),
-
-    // Total SMS sent successfully
-    prisma.notification.count({ where: { smsStatus: "sent" } }),
-
-    // Total click-throughs
-    prisma.notification.count({ where: { clickedAt: { not: null } } }),
-
-    // Counts grouped by type
-    prisma.notification.groupBy({
-      by: ["type"],
-      _count: { id: true },
-    }),
-
-    // Global settings
+  const tests = await prisma.league.findMany({ where: { type: "test" }, select: { id: true } });
+  const where = { user: realUser, OR: [{ leagueId: null }, { leagueId: { notIn: tests.map(l => l.id) } }] };
+  const [groups, opened, settings, recent] = await Promise.all([
+    prisma.notification.groupBy({ by: ["type", "smsStatus", "archived", "suppressionReason"], where, _count: true }),
+    prisma.notification.findMany({ where: { ...where, smsStatus: "sent", clickedAt: { not: null } },
+      select: { type: true, userId: true } }),
     prisma.globalSettings.findUnique({ where: { id: "singleton" } }),
-
-    // Recent 50 notifications with user info
-    prisma.notification.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 50,
-      select: {
-        id: true,
-        type: true,
-        title: true,
-        userId: true,
-        smsStatus: true,
-        clickedAt: true,
-        createdAt: true,
-        user: {
-          select: { nickname: true, name: true },
-        },
-      },
-    }),
+    prisma.notification.findMany({ where, orderBy: { createdAt: "desc" }, take: 50,
+      select: { id: true, type: true, title: true, userId: true, smsStatus: true, clickedAt: true, createdAt: true,
+        user: { select: { nickname: true, name: true } } } }),
   ]);
-
-  // Get SMS + click counts per type
-  const smsByType = await prisma.notification.groupBy({
-    by: ["type"],
-    where: { smsStatus: "sent" },
-    _count: { id: true },
+  const byType = Array.from(new Set(groups.map(g => g.type)), type => {
+    const rows = groups.filter(g => g.type === type);
+    const count = (status?: string) => rows.filter(g => !status || g.smsStatus === status).reduce((n,g) => n + g._count, 0);
+    const clicks = opened.filter(r => r.type === type);
+    return { type, count: count(), smsCount: count("sent"), failed: count("failed"),
+      clickCount: clicks.length, recipients: new Set(clicks.map(r => r.userId)).size };
   });
-  const clicksByType = await prisma.notification.groupBy({
-    by: ["type"],
-    where: { clickedAt: { not: null } },
-    _count: { id: true },
-  });
-
-  const byType = byTypeRaw.map((row) => ({
-    type: row.type,
-    count: row._count.id,
-    smsCount: smsByType.find((s) => s.type === row.type)?._count.id ?? 0,
-    clickCount: clicksByType.find((c) => c.type === row.type)?._count.id ?? 0,
-  }));
-
-  const clickRate = totalSms > 0 ? (totalClicks / totalSms) * 100 : 0;
-
-  const recentNotifications = recentNotificationsRaw.map((n) => ({
-    id: n.id,
-    type: n.type,
-    title: n.title,
-    userId: n.userId,
-    userNickname: n.user.nickname ?? n.user.name ?? "Unknown",
-    smsStatus: n.smsStatus,
-    clickedAt: n.clickedAt?.toISOString() ?? null,
-    createdAt: n.createdAt.toISOString(),
-  }));
-
+  const reasons: Record<string, number> = {};
+  for (const group of groups) {
+    if (group.smsStatus && !(group.archived && group.smsStatus === "queued")) continue;
+    const reason = group.suppressionReason || (group.smsStatus === "queued" ? "Round ended" : "Unknown");
+    reasons[reason] = (reasons[reason] ?? 0) + group._count;
+  }
+  const totalSms = byType.reduce((n,g) => n + g.smsCount, 0);
   return NextResponse.json({
-    totalSent,
-    totalSms,
-    totalClicks,
-    clickRate,
-    byType,
-    globalOverride: globalSettings?.notificationOverride ?? "commissioner",
-    recentNotifications,
+    totalSent: byType.reduce((n,g) => n + g.count, 0), totalSms,
+    failed: byType.reduce((n,g) => n + g.failed, 0),
+    reasons, suppressed: Object.values(reasons).reduce((sum, count) => sum + count, 0),
+    totalClicks: opened.length, recipients: new Set(opened.map(r => r.userId)).size,
+    clickRate: totalSms ? 100 * opened.length / totalSms : null, byType,
+    globalOverride: settings?.notificationOverride ?? "commissioner",
+    recentNotifications: recent.map(({ user, ...n }) => ({ ...n, userNickname: user.nickname ?? user.name ?? "Unknown" })),
   });
 }

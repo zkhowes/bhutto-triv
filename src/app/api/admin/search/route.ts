@@ -115,8 +115,8 @@ export async function GET(req: NextRequest) {
       ...players.map((p) => ({
         id: p.id,
         type: "player" as const,
-        title: p.nickname || p.email || "Unknown",
-        subtitle: p.email || "",
+        title: p.nickname || p.email?.replace(/^(.).*@/, "$1•••@") || "Unknown",
+        subtitle: p.email?.replace(/^(.).*@/, "$1•••@") || "",
         metadata: {
           leagues: p._count.leaguePlayers,
           joined: p.createdAt.toISOString(),

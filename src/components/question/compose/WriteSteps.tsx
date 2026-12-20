@@ -128,6 +128,15 @@ export default function WriteSteps({ initial, leagueId, onDone, onExit }: Props)
           </fieldset>
         )}
 
+        {step === 2 && q.answerFormat === "free_text" && (
+          <fieldset>
+            <legend>Written answer</legend>
+            <input className="input-field" aria-label="Answer" value={q.correctAnswer ?? ""} onChange={e => set({ correctAnswer: e.target.value })} />
+            <textarea className="input-field" aria-label="Other accepted answers, one per line" value={q.acceptableAnswers?.join("\n") ?? ""}
+              onChange={e => set({ acceptableAnswers: e.target.value ? e.target.value.split("\n") : undefined })} />
+          </fieldset>
+        )}
+
         {step === 2 && q.answerFormat === "price_is_right" && (
           <fieldset>
             <legend className="font-display text-2xl mb-3">The exact number</legend>

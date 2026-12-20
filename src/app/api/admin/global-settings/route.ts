@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireSuperAdmin } from "@/lib/admin-auth";
+import { audited, requireSuperAdmin } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
@@ -14,7 +14,7 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
-  const { error } = await requireSuperAdmin();
+  const { session, error } = await requireSuperAdmin();
   if (error) return error;
 
   const body = await req.json();
@@ -24,11 +24,13 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: "Invalid value" }, { status: 400 });
   }
 
-  const settings = await prisma.globalSettings.upsert({
-    where: { id: "singleton" },
-    update: { notificationOverride },
-    create: { id: "singleton", notificationOverride },
-  });
+  return audited(session.user.id, "sms_override", "settings", notificationOverride, async () => {
+    const settings = await prisma.globalSettings.upsert({
+      where: { id: "singleton" },
+      update: { notificationOverride },
+      create: { id: "singleton", notificationOverride },
+    });
 
-  return NextResponse.json(settings);
+    return NextResponse.json(settings);
+  });
 }

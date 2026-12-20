@@ -5,7 +5,7 @@ import { REVIEWER_MODEL, type ReviewablePayload } from "./ai";
 import { compareBlindAnswer, playerView, reviewFields, suggestedCorrection, type DraftFinding } from "./draft-review";
 
 const text = z.string().trim().min(1);
-const fields = { category: text.max(50), questionText: text.max(5000) };
+const fields = { imageUrl: text.max(4096).optional(), category: text.max(50), questionText: text.max(5000) };
 const option = text.max(1000);
 export const draftQuestionSchema = z.discriminatedUnion("answerFormat", [
   z.object({ ...fields, answerFormat: z.literal("multiple_choice"), optionA: option, optionB: option, optionC: option, optionD: option, correctOption: z.enum(["A", "B", "C", "D"]) }),
@@ -84,7 +84,7 @@ export function readDraftReview(value: unknown, user: string, q: ReviewablePaylo
     const accepted = hash === receipt.accepted;
     return {
       decision: receipt.kind === "disagreement" ? (accepted ? "accepted" : "rejected") : null,
-      review: { status: "ok" as const, changed: false, proposedChange: false, confidence: 0,
+      review: { status: "ok" as const, changed: accepted, proposedChange: receipt.kind === "disagreement", confidence: 0,
         corrected: q, proposed: q, modelUsed: REVIEWER_MODEL, latencyMs: Number(receipt.latencyMs),
         notes: ("[Monk assessment] " + receipt.note).slice(0, 240) },
     };

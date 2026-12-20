@@ -309,7 +309,12 @@ model Question {
   orderingDirection    String?   // e.g. "most to least", "earliest to latest"
   orderingItemValues   String?   // JSON: parallel to orderingItems, comparable scalars (years, populations); equal values count as ties when scoring
 
-  // Pending reviewer proposal (MC + free-text only — ordering still auto-applies).
+  // New submissions reserve both identities. Unindexed historical rows are checked at read time.
+  reservedPrompt String? @unique
+  reservedRoot String? @unique
+  submissionKey String?
+  exposed Boolean @default(false)
+  // Pending reviewer proposal for author approval in every format.
   // When the at-submit reviewer returns a high-confidence correction on an MC or
   // free-text question, the ORIGINAL payload is persisted to the question fields
   // above and the proposal is stashed here so the submitter can accept/reject it.
@@ -484,6 +489,8 @@ model Notification {
   smsStatus       String?   // null (in-app only) | "queued" | "sending" | "sent" | "failed"
   smsSentAt       DateTime?
   smsScheduledFor DateTime? // When a queued SMS should fire; null = send immediately or in-app only
+  suppressionReason String?
+  archived Boolean @default(false)
   clickedAt DateTime? // set when player clicks the notification link
 
   createdAt DateTime @default(now())
@@ -558,6 +565,7 @@ model AdminAuditLog {
   action     String // Description of action taken
   entityType String? // "league", "player", "question"
   entityId   String?
+  outcome String @default("pending")
 
   createdAt DateTime @default(now())
 }
@@ -593,4 +601,14 @@ model FlagVote {
   leaguePlayer LeaguePlayer @relation(fields: [leaguePlayerId], references: [id])
 
   @@unique([flagReviewId, leaguePlayerId])
+}
+
+// No prompt text or player details in operational counters.
+model ReplayEvent {
+  id String @id
+  leagueId String
+  kind String
+  format String
+  createdAt DateTime @default(now())
+  @@index([leagueId, createdAt])
 }

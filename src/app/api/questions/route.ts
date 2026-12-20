@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { ReplayConflict } from "@/lib/replay";
 import { submitQuestion } from "@/lib/game-engine";
 import { resolveTestPlayer } from "@/lib/test-mode";
 
@@ -37,6 +38,9 @@ export async function POST(req: NextRequest) {
     originalQuestionId,
   } = body;
 
+  if (originalQuestionId != null && (typeof originalQuestionId !== "string" || !originalQuestionId.trim())) {
+    return NextResponse.json({ error: "Invalid replay reference" }, { status: 400 });
+  }
   if (!roundId || !leaguePlayerId || !category || !questionText || !answerFormat) {
     return NextResponse.json(
       { error: "Missing required fields" },
@@ -48,6 +52,7 @@ export async function POST(req: NextRequest) {
   let player = await prisma.leaguePlayer.findFirst({
     where: {
       id: leaguePlayerId,
+      isActive: true,
       userId: session.user.id,
     },
   });
@@ -114,6 +119,6 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Failed to submit question";
-    return NextResponse.json({ error: message }, { status: 400 });
+    return NextResponse.json({ error: message }, { status: error instanceof ReplayConflict ? 409 : 400 });
   }
 }
