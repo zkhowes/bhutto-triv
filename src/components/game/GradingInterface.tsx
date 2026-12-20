@@ -417,7 +417,7 @@ export default function GradingInterface({
                       <span className="ml-2 text-xs text-red-400">over</span>
                     )}
                     {orderingScore !== null && (
-                      <span className="ml-2 text-xs text-[#7fb2ff]">
+                      <span className="ml-2 text-xs text-[var(--mist)]">
                         {orderingScore}/{orderingCorrectOrder.length} correct
                       </span>
                     )}

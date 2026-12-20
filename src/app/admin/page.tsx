@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Fragment, useState, useEffect, useMemo, useCallback } from "react";
 import NavBar from "@/components/layout/NavBar";
 import ChartCard from "@/components/admin/ChartCard";
+import Sheet from "@/components/ui/Sheet";
 
 type TabName =
   | "monitoring"
@@ -2506,31 +2507,11 @@ export default function AdminPage() {
 
         {/* Reviewer Diff Modal */}
         {selectedReview && (
-          <div
-            className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4"
-            onClick={() => setSelectedReview(null)}
-          >
-            <div
-              className="bg-[#3a3163] rounded-lg p-6 max-w-5xl w-full max-h-[90vh] overflow-y-auto border border-[#4a3f78]"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <h2 className="text-xl font-bold text-amber-400">
-                    Reviewer Log
-                  </h2>
-                  <p className="text-xs text-[#b9b1d3] mt-1">
-                    {new Date(selectedReview.createdAt).toLocaleString()} ·{" "}
-                    {selectedReview.modelUsed} · {selectedReview.latencyMs}ms
-                  </p>
-                </div>
-                <button
-                  onClick={() => setSelectedReview(null)}
-                  className="text-[#b9b1d3] hover:text-white transition"
-                >
-                  ✕
-                </button>
-              </div>
+          <Sheet title="Reviewer log" size="xl" onClose={() => setSelectedReview(null)}>
+              <p className="text-xs text-[#b9b1d3] mb-4">
+                {new Date(selectedReview.createdAt).toLocaleString()} ·{" "}
+                {selectedReview.modelUsed} · {selectedReview.latencyMs}ms
+              </p>
 
               <div className="mb-4">
                 <p className="text-white mb-2">{selectedReview.questionText}</p>
@@ -2601,32 +2582,12 @@ export default function AdminPage() {
                   </a>
                 </div>
               )}
-            </div>
-          </div>
+          </Sheet>
         )}
 
         {/* Question Details Modal */}
         {selectedQuestion && (
-          <div
-            className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4"
-            onClick={closeQuestionDetails}
-          >
-            <div
-              className="bg-[#3a3163] rounded-lg p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto border border-[#4a3f78]"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex justify-between items-start mb-4">
-                <h2 className="text-xl font-bold text-amber-400">
-                  Question Details
-                </h2>
-                <button
-                  onClick={closeQuestionDetails}
-                  className="text-[#b9b1d3] hover:text-white transition"
-                >
-                  ✕
-                </button>
-              </div>
-
+          <Sheet title="Question details" size="xl" onClose={closeQuestionDetails}>
               <div className="mb-6">
                 <p className="text-white mb-2">{selectedQuestion.questionText}</p>
                 <p className="text-sm text-[#b9b1d3]">
@@ -2827,13 +2788,12 @@ export default function AdminPage() {
                   </table>
                 </div>
               )}
-            </div>
-          </div>
+          </Sheet>
         )}
 
         {expandedImageUrl && (
           <div
-            className="fixed inset-0 bg-black/90 flex items-center justify-center z-[60] p-4"
+            className="fixed inset-0 bg-black/90 flex items-center justify-center z-[70] p-4"
             onClick={() => setExpandedImageUrl(null)}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}

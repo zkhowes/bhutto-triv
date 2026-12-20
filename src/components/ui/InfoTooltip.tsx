@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 
 interface InfoTooltipProps {
   text: string;
@@ -38,7 +39,8 @@ export default function InfoTooltip({ text }: InfoTooltipProps) {
           i
         </span>
       </span>
-      {showTooltip && (
+      {/* In <body>: a fixed element inside an animated ancestor would be placed against that ancestor. */}
+      {showTooltip && createPortal(
         <span
           className="fixed px-3 py-2 bg-[#17132e] border border-[#3a3163] rounded-lg text-xs text-[#b9b1d3] shadow-lg pointer-events-none max-w-[280px] text-center leading-relaxed"
           style={{
@@ -49,7 +51,8 @@ export default function InfoTooltip({ text }: InfoTooltipProps) {
           }}
         >
           {text}
-        </span>
+        </span>,
+        document.body
       )}
     </>
   );

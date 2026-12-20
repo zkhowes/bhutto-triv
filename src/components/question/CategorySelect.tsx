@@ -186,7 +186,7 @@ export default function CategorySelect({
               <button
                 type="button"
                 onClick={() => setCreating(true)}
-                className="w-full text-left px-3 py-2 text-sm text-[#7fb2ff] hover:bg-[#3a3163]/50 font-medium"
+                className="w-full text-left px-3 py-2 text-sm text-[var(--saffron)] hover:bg-[#3a3163]/50 font-medium"
               >
                 + Create new category
               </button>

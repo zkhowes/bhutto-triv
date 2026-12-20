@@ -254,7 +254,7 @@ export default function NavBar() {
                     {notifications.some((n) => !n.isRead) && (
                       <button
                         onClick={markAllRead}
-                        className="text-xs text-[#7fb2ff] hover:text-white transition-colors"
+                        className="text-xs text-[var(--saffron)] hover:text-white transition-colors"
                       >
                         Mark all read
                       </button>
@@ -297,7 +297,7 @@ export default function NavBar() {
                       <Link
                         href="/notifications"
                         onClick={() => setMenuOpen(false)}
-                        className="text-xs text-[#7fb2ff] hover:text-white transition-colors block text-center"
+                        className="text-xs text-[var(--saffron)] hover:text-white transition-colors block text-center"
                       >
                         View all notifications
                       </Link>

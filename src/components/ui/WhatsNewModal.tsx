@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Sheet from "@/components/ui/Sheet";
 
 const FEATURES = [
   {
@@ -40,34 +41,17 @@ export default function WhatsNewModal() {
   if (!visible) return null;
 
   return (
-    <div
-      className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
-      onClick={dismiss}
-    >
-      <div
-        className="bg-[#17132e] border border-[#3a3163] rounded-xl max-w-md w-full p-6 shadow-2xl max-h-[85vh] flex flex-col"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 className="text-lg font-bold text-white mb-4 shrink-0">
-          What&apos;s New in Bhutto Wisdom
-        </h2>
+    <Sheet title="What's new" onClose={dismiss}
+      footer={<button onClick={dismiss} className="btn-primary w-full">Got it</button>}>
 
-        <ul className="space-y-3 overflow-y-auto min-h-0 flex-1">
+        <ul className="space-y-3">
           {FEATURES.map((f) => (
             <li key={f.title}>
               <p className="text-sm font-bold text-white">{f.title}</p>
-              <p className="text-sm text-gray-400">{f.description}</p>
+              <p className="text-sm text-[var(--mist)]">{f.description}</p>
             </li>
           ))}
         </ul>
-
-        <button
-          onClick={dismiss}
-          className="mt-5 w-full py-2 rounded-lg font-semibold text-sm text-black bg-[#ffd27f] hover:bg-[#f59e0b] transition-colors shrink-0"
-        >
-          Got it
-        </button>
-      </div>
-    </div>
+    </Sheet>
   );
 }

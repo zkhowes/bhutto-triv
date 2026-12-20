@@ -178,7 +178,7 @@ export default function QuestionHistoryPage() {
                       <div className="mt-3 text-right">
                         <Link
                           href={`/rounds/${entry.roundId}`}
-                          className="text-xs text-[#7fb2ff] hover:text-white"
+                          className="text-xs text-[var(--saffron)] hover:text-white"
                         >
                           View full round
                         </Link>

@@ -169,7 +169,7 @@ export default function SharePage() {
                     <div className="flex items-center justify-between gap-3 mb-3">
                       <div>
                         <span className="text-white font-semibold">Round {round.number}</span>
-                        {round.question?.category && <span className="ml-2 text-xs text-[#7fb2ff]">{round.question.category}</span>}
+                        {round.question?.category && <span className="ml-2 text-xs text-[var(--saffron)]">{round.question.category}</span>}
                       </div>
                       <span className="text-xs text-[#8a82a8]">{statusLabel(round.status)}</span>
                     </div>

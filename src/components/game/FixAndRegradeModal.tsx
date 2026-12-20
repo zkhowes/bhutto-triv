@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Sheet from "@/components/ui/Sheet";
 
 interface QuestionShape {
   id: string;
@@ -198,25 +199,23 @@ export default function FixAndRegradeModal({
     D: question.optionD,
   };
 
+  const footer = (
+    <div className="flex gap-2">
+      <button onClick={onClose} className="btn-secondary flex-1 px-3">Cancel</button>
+      {projection && (
+        <button onClick={() => { setProjection(null); setError(null); }} className="btn-secondary px-3">Re-preview</button>
+      )}
+      <button onClick={apply} disabled={!projection || applying || format === "ordering"} className="btn-primary flex-1 px-3">
+        {applying ? "Applying..." : "Apply regrade"}
+      </button>
+    </div>
+  );
+
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-      <div className="bg-[#17132e] border border-[#3a3163] rounded-xl max-w-3xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-        {/* Header */}
-        <div className="flex justify-between items-start mb-4">
-          <div>
-            <h2 className="text-lg font-bold text-white">Fix answer key & regrade</h2>
-            <p className="text-xs text-[#b9b1d3] mt-1">
-              Game {gameNumber} · Round {roundNumber} · {question.category}
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-[#b9b1d3] hover:text-white text-xl leading-none"
-            aria-label="Close"
-          >
-            ×
-          </button>
-        </div>
+    <Sheet title="Fix the answer key" size="lg" onClose={onClose} footer={footer}>
+        <p className="text-sm text-[var(--mist)] mb-4">
+          Game {gameNumber} · Round {roundNumber} · {question.category}
+        </p>
 
         {/* Question */}
         <div className="bg-[#1f1a3d] rounded-lg p-3 mb-4">
@@ -454,39 +453,10 @@ export default function FixAndRegradeModal({
 
         {error && <p className="text-xs text-red-400 mb-3 text-center">{error}</p>}
 
-        {/* Action buttons */}
-        <div className="flex gap-2 pt-3 border-t border-[#3a3163]">
-          <button
-            onClick={onClose}
-            className="flex-1 py-2 rounded-lg bg-[#1f1a3d] border border-[#3a3163] text-[#b9b1d3] text-sm hover:bg-[#3a3163]/30 transition-colors"
-          >
-            Cancel
-          </button>
-          {projection && (
-            <button
-              onClick={() => {
-                setProjection(null);
-                setError(null);
-              }}
-              className="px-3 py-2 rounded-lg bg-[#1f1a3d] border border-[#3a3163] text-[#b9b1d3] text-sm hover:bg-[#3a3163]/30 transition-colors"
-            >
-              Re-preview
-            </button>
-          )}
-          <button
-            onClick={apply}
-            disabled={!projection || applying || format === "ordering"}
-            className="flex-1 py-2 rounded-lg bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-sm font-medium hover:bg-emerald-500/30 transition-colors disabled:opacity-50"
-          >
-            {applying ? "Applying..." : "Apply regrade"}
-          </button>
-        </div>
-
         {/* Stash answers reference for clarity */}
         {answers.length === 0 && (
           <p className="text-xs text-[#8a82a8] mt-3">No answers found for this round.</p>
         )}
-      </div>
-    </div>
+    </Sheet>
   );
 }
