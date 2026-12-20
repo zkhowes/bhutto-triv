@@ -171,7 +171,7 @@ export default function NavBar() {
         <div className="flex items-center justify-between h-14">
           <Link href="/dashboard" className="flex items-center gap-2" aria-label="Bhutto Wisdom home">
             <PeakMark />
-            <span className={`font-display text-lg sm:text-xl whitespace-nowrap text-[var(--snow)] ${commissionerLeagueId ? "hidden sm:inline" : ""}`}>Bhutto Wisdom</span>
+            <span className={`font-display text-lg sm:text-xl whitespace-nowrap text-[var(--snow)] ${commissionerLeagueId ? "hidden sm:inline" : "hidden min-[376px]:inline"}`}>Bhutto Wisdom</span>
           </Link>
 
           <div className="flex items-center gap-2">

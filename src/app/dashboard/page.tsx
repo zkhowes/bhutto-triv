@@ -4,6 +4,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import NavBar from "@/components/layout/NavBar";
+import Monkdom from "@/components/game/Monkdom";
 import Link from "next/link";
 import DashboardSkipCountdown from "@/components/game/DashboardSkipCountdown";
 import { useRequireProfile } from "@/hooks/useRequireProfile";
@@ -247,6 +248,7 @@ export default function DashboardPage() {
           </ul>
         )}
 
+        <Monkdom />
         {leagues.length > 0 && joinForm}
       </main>
     </div>

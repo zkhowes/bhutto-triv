@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
-const LATEST_RELEASE = new Date("2026-04-28");
+const LATEST_RELEASE = new Date("2026-12-20T19:57:00Z");
 
 export async function GET() {
   const session = await getServerSession(authOptions);
