@@ -10,6 +10,9 @@ interface BoxScoreControlProps {
     leaguePlayerId: string;
     selectedOption: string | null;
     freeTextAnswer: string | null;
+    backedPlayerId?: string | null;
+    friendStake?: number;
+    friendPoints?: number;
     betAmount: number | null;
     isCorrect: boolean | null;
     gradedBy: string | null;
@@ -79,7 +82,7 @@ export default function BoxScoreControl({
 
   // Busted player who chose to answer for a +1-next-game bonus (vs. simply absent)
   const isBustedAndAnswered = (answer: typeof answers[0]): boolean =>
-    isPlayerEliminated(answer.leaguePlayerId) && !answer.isAbsent;
+    isPlayerEliminated(answer.leaguePlayerId) && !answer.isAbsent && !answer.betAmount;
 
   const getAnswerDisplay = (answer: typeof answers[0]): string => {
     if (answer.isAbsent) return getAbsentLabel(answer);
@@ -157,6 +160,20 @@ export default function BoxScoreControl({
         </span>
       </button>
 
+      {sortedAnswers.some(a => a.backedPlayerId) && (
+        <div className="mx-4 mb-4 space-y-2 rounded-xl bg-[#f2a33a10] p-3 text-sm">
+          <h4 className="font-bold text-[var(--lamp)]">Back a Friend</h4>
+          {sortedAnswers.filter(a => a.backedPlayerId).map(a => {
+            const target = answers.find(other => other.leaguePlayerId === a.backedPlayerId)?.leaguePlayer;
+            const side = a.friendPoints ?? 0;
+            const signed = (n: number) => n > 0 ? `+${n}` : String(n);
+            return <div key={a.id} className="break-words">
+              <p>{a.leaguePlayer.fakeNickname || a.leaguePlayer.user.nickname} backed {target?.fakeNickname || target?.user.nickname || "a friend"} for {a.friendStake}</p>
+              <p className="text-[var(--mist)] tabular-nums">{a.isAbsent ? "Absence" : "Wager"} {signed(a.pointsWon - side)} · Friend {side ? signed(side) : "refunded"} · <strong>Net {signed(a.pointsWon)}</strong></p>
+            </div>;
+          })}
+        </div>
+      )}
       {/* Collapsible content */}
       {isOpen && (
         <div className="px-4 pb-4 space-y-3">

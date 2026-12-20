@@ -1,3 +1,4 @@
+import { resolveTestPlayer } from "./test-mode";
 import { flagWindowClosers } from "./flag-window";
 import { backfillRoundFact } from "./round-fact";
 import { prisma } from "@/lib/prisma";
@@ -127,7 +128,7 @@ export async function buildRoundPayload(roundId: string, viewer: RoundViewer): P
   // depends on the round is fetched in parallel with the membership check.
   const leagueId = round.game.season.league.id;
   const isBettingPhase = round.status === "question_submitted" || round.status === "category_revealed";
-  const [membership, flagReview, laterGradedRound, commissioner, atBatStats] = await Promise.all([
+  const [membership, flagReview, laterGradedRound, commissioner, atBatStats, backings] = await Promise.all([
     prisma.leaguePlayer.findFirst({
       where: { leagueId, userId: viewer.userId, isActive: true },
       select: { id: true },
@@ -143,9 +144,16 @@ export async function buildRoundPayload(roundId: string, viewer: RoundViewer): P
       select: { user: { select: { timezone: true } } },
     }),
     isBettingPhase && round.atBatPlayerId ? authorStats(round.atBatPlayerId) : Promise.resolve(null),
+    isBettingPhase ? prisma.roundAnswer.findMany({
+      where: { backedGameId: round.gameId }, select: { leaguePlayerId: true },
+    }) : [],
   ]);
   if (!membership && !viewer.isSuperAdmin) {
     return { status: 403, body: { error: "Not a member of this league" } };
+  }
+  if (actAsPlayerId && actAsPlayerId !== membership?.id &&
+      !(await resolveTestPlayer(actAsPlayerId, viewer.userId, viewer.isSuperAdmin))) {
+    return { status: 403, body: { error: "Cannot view another player's answers" } };
   }
   backfillRoundFact(round);
 
@@ -335,6 +343,12 @@ export async function buildRoundPayload(roundId: string, viewer: RoundViewer): P
       ...questionWithReview, exposed: undefined, submissionKey: undefined, reservedPrompt: undefined, reservedRoot: undefined,
     } : null,
     answers: processedAnswers,
+    friendOptions: isBettingPhase && !backings.some(b => b.leaguePlayerId === currentPlayerId)
+      ? round.game.playerStates.filter(ps =>
+          ps.leaguePlayerId !== round.atBatPlayerId && ps.leaguePlayerId !== currentPlayerId &&
+          ps.leaguePlayer.isActive && !ps.leaguePlayer.isPaused && !ps.isEliminated && ps.points > 0
+        ).map(ps => ps.leaguePlayerId)
+      : [],
     atBatAvgRating,
     atBatRatingCount,
     atBatSuccessRate,

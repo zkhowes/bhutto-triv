@@ -15,7 +15,7 @@ import {
   MIN_PLAYERS_FOR_FLAG,
   isDefaultCategory,
 } from "./constants";
-import { scoreRound, calculateAbsenteePenalty, getF1PointsForPlacement, determinePirWinners, determineOrderingWinners, deriveCanonicalOrder } from "./scoring";
+import { friendPayout, scoreRound, calculateAbsenteePenalty, getF1PointsForPlacement, determinePirWinners, determineOrderingWinners, deriveCanonicalOrder } from "./scoring";
 import {
   notifyAtBat,
   notifyNewQuestion,
@@ -460,8 +460,16 @@ export async function placeBet(
   leaguePlayerId: string,
   userId: string,
   betAmount: number,
-  isBlindBet: boolean = false
+  isBlindBet: boolean = false,
+  backedPlayerId: string | null = null,
+  friendStake = 0
 ): Promise<string> {
+  if (backedPlayerId !== null || friendStake !== 0) {
+    if (typeof backedPlayerId !== "string" || !backedPlayerId || backedPlayerId === leaguePlayerId ||
+        isBlindBet || !Number.isInteger(friendStake) || friendStake < 1 || friendStake > 5) {
+      throw new Error("Choose another player and back them for 1–5 points on a regular wager.");
+    }
+  }
   const round = await prisma.round.findUnique({
     where: { id: roundId },
     include: {
@@ -469,7 +477,10 @@ export async function placeBet(
       game: {
         include: {
           playerStates: {
-            where: { leaguePlayerId },
+            where: {
+              leaguePlayerId: backedPlayerId ? { in: [leaguePlayerId, backedPlayerId] } : leaguePlayerId,
+              leaguePlayer: { isActive: true, isPaused: false },
+            },
           },
         },
       },
@@ -485,7 +496,12 @@ export async function placeBet(
     throw new Error("Betting is not open for this round");
   }
 
-  const playerState = round.game.playerStates[0];
+  if (round.atBatPlayerId === leaguePlayerId) throw new Error("Cannot wager on your own question");
+  if (backedPlayerId && (backedPlayerId === round.atBatPlayerId ||
+      !round.game.playerStates.some(ps => ps.leaguePlayerId === backedPlayerId && !ps.isEliminated && ps.points > 0))) {
+    throw new Error("Choose an active friend answering this question.");
+  }
+  const playerState = round.game.playerStates.find(ps => ps.leaguePlayerId === leaguePlayerId);
   if (!playerState) throw new Error("Player not in this game");
   if (playerState.isEliminated)
     throw new Error("Player is eliminated from this game");
@@ -495,15 +511,12 @@ export async function placeBet(
     if (round.status !== ROUND_STATUS.QUESTION_SUBMITTED) {
       throw new Error("Blind bet can only be placed before category is revealed");
     }
-    if (round.atBatPlayerId === leaguePlayerId) {
-      throw new Error("Cannot blind bet on your own at-bat round");
-    }
     if (playerState.blindBetUsed) {
       throw new Error("Blind bet already used this game");
     }
   }
 
-  if (betAmount < 1 || betAmount > playerState.points) {
+  if (!Number.isInteger(betAmount) || betAmount < 1 || betAmount + friendStake > playerState.points) {
     throw new Error(
       `Bet must be between 1 and ${playerState.points}`
     );
@@ -517,17 +530,10 @@ export async function placeBet(
     });
   }
 
-  // Create or update answer record
-  const answer = await prisma.roundAnswer.upsert({
-    where: {
-      roundId_leaguePlayerId: { roundId, leaguePlayerId },
-    },
-    update: {
-      betAmount,
-      betPlacedAt: new Date(),
-      isBlindBet,
-    },
-    create: {
+  // Both unique keys are enforced in one insert. Never overwrite a wager
+  // after revealing the prompt, even on a retry from a second device.
+  const answer = await prisma.roundAnswer.create({
+    data: {
       roundId,
       questionId: round.question.id,
       leaguePlayerId,
@@ -535,7 +541,21 @@ export async function placeBet(
       betAmount,
       betPlacedAt: new Date(),
       isBlindBet,
+      backedPlayerId,
+      friendStake,
+      backedGameId: backedPlayerId ? round.gameId : null,
     },
+  }).catch(async error => {
+    if (error.code !== "P2002") throw error;
+    const existing = await prisma.roundAnswer.findUnique({
+      where: { roundId_leaguePlayerId: { roundId, leaguePlayerId } },
+    });
+    if (!existing) throw new Error("You already backed a friend this game.");
+    if (existing.betAmount !== betAmount || existing.isBlindBet !== isBlindBet ||
+        existing.backedPlayerId !== backedPlayerId || existing.friendStake !== friendStake) {
+      throw new Error("Your wager is already locked.");
+    }
+    return existing;
   });
 
   // Mark blind bet as used on the player's game state
@@ -1145,11 +1165,15 @@ export async function closeRound(
     }
 
     const winMultiplier = existingAnswer.isBlindBet ? 2 : 1;
-    const rawBetPointChange = existingAnswer.isAbsent
+    const friend = existingAnswer.backedPlayerId
+      ? allAnswers.find(a => a.leaguePlayerId === existingAnswer.backedPlayerId)
+      : undefined;
+    const friendPoints = friendPayout(existingAnswer, friend);
+    const rawBetPointChange = friendPoints + (existingAnswer.isAbsent
       ? existingAnswer.pointsWon
       : existingAnswer.isCorrect
         ? (existingAnswer.betAmount || 0) * winMultiplier
-        : -(existingAnswer.betAmount || 0);
+        : -(existingAnswer.betAmount || 0));
 
     // Clamp negative betPointChange so player doesn't show losing more than they have
     const betPointChange = rawBetPointChange < 0 && playerState
@@ -1162,6 +1186,7 @@ export async function closeRound(
         placement: score.placement,
         f1Points: score.f1Points,
         pointsWon: betPointChange,
+        friendPoints,
         fastestLap: score.fastestLap,
       },
     });
@@ -1910,10 +1935,11 @@ async function resolveFlagAgree(flagReviewId: string): Promise<void> {
   // 1. Reverse round scoring for all answers
   await reverseRoundScoring(round.id);
 
-  // 2. Cancel the round
+  // Release this game's backing opportunity together with cancellation.
   await prisma.round.update({
     where: { id: round.id },
     data: {
+      answers: { updateMany: { where: { backedGameId: game.id }, data: { backedGameId: null } } },
       status: ROUND_STATUS.CANCELLED,
       isCancelled: true,
     },

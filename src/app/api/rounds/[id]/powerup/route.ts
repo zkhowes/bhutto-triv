@@ -112,7 +112,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const cost = computePowerUpCost(playerState.points, allActivePoints);
 
   // Check player can afford it (must have points remaining after bet)
-  const availableAfterBet = playerState.points - roundAnswer.betAmount;
+  const availableAfterBet = playerState.points - roundAnswer.betAmount - roundAnswer.friendStake;
   if (availableAfterBet < cost) {
     return NextResponse.json(
       {

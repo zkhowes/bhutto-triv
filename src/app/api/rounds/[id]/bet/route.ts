@@ -13,7 +13,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { betAmount, leaguePlayerId, isBlindBet } = await req.json();
+  const { betAmount, leaguePlayerId, isBlindBet, backedPlayerId, friendStake } = await req.json();
   const roundId = params.id;
 
   if (!betAmount || betAmount < 1) {
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       leaguePlayerId,
       player!.userId,
       betAmount,
-      !!isBlindBet
+      !!isBlindBet, backedPlayerId, friendStake
     );
     // The wager unlocks the question; return it so the client can show it at once.
     const round = await buildRoundPayload(roundId, { userId: session.user.id, isSuperAdmin: session.user.isSuperAdmin, actAsPlayerId: leaguePlayerId });

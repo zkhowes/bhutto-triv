@@ -8,6 +8,7 @@ import { FormatTag } from "@/components/brand/FormatGlyph";
 
 interface BettingInterfaceProps {
   roundId: string;
+  friends?: { id: string; name: string }[];
   leaguePlayerId: string;
   maxPoints: number;
   category: string;
@@ -34,6 +35,7 @@ function quickPicks(max: number): Array<{ label: string; value: number }> {
 
 export default function BettingInterface({
   roundId,
+  friends = [],
   leaguePlayerId,
   maxPoints,
   category,
@@ -55,6 +57,18 @@ export default function BettingInterface({
     roundStatus === "question_submitted" && !blindBetUsed && !isAtBat ? "choose" : "revealed"
   );
 
+  const [backing, setBacking] = useState(false);
+  const [friendId, setFriendId] = useState("");
+  const [stake, setStake] = useState(1);
+  const canBack = friends.length > 0 && maxPoints > 1;
+  const choosing = canBack && backing;
+  const friend = choosing ? friends.find(f => f.id === friendId) : undefined;
+  const remaining = maxPoints - betAmount;
+  const side = friend ? Math.min(stake, remaining) : 0;
+  const chip = (chosen: boolean) => `min-h-11 rounded-xl px-3 border font-semibold ${chosen
+    ? "border-[var(--saffron)] bg-[#f2a33a20] text-[var(--lamp)]"
+    : "border-[#4a3f78] text-[var(--mist)]"}`;
+
   const handlePlaceBet = async (blind: boolean) => {
     if (betAmount < 1 || betAmount > maxPoints) return;
     setPlacing(true);
@@ -63,7 +77,7 @@ export default function BettingInterface({
       const res = await fetch(`/api/rounds/${roundId}/bet`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ betAmount, leaguePlayerId, isBlindBet: blind }),
+        body: JSON.stringify({ betAmount, leaguePlayerId, isBlindBet: blind, backedPlayerId: friend?.id, friendStake: side }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "That wager didn't go through. Try again.");
@@ -161,9 +175,35 @@ export default function BettingInterface({
       {mode === "revealed" && (
         <>
           {wager}
-          <button type="button" onClick={() => handlePlaceBet(false)} disabled={busy}
+          {canBack && (
+            <div className="mb-4 rounded-2xl border border-[#4a3f78] bg-[#17132e]/50">
+              <button type="button" aria-label="Back a Friend" aria-expanded={choosing}
+                className="flex min-h-12 w-full items-center justify-between gap-2 px-4 text-[var(--lamp)]"
+                disabled={busy || (!choosing && !remaining)}
+                onClick={() => { setBacking(!choosing); setFriendId(""); setStake(1); }}>
+                <strong>Back a Friend</strong>
+                <span className="text-sm text-[var(--mist)]">{choosing ? "Remove −" : remaining ? "Once per game ＋" : "All in"}</span>
+              </button>
+              {choosing && <div className="px-4 pb-4 space-y-3">
+                <p className="text-sm text-[var(--mist)]">Win your extra stake if they’re right. Lose it if they’re wrong. Your pick stays private until results.</p>
+                <div className="flex flex-wrap gap-2">
+                  {friends.map(f => <button type="button" key={f.id} disabled={busy} aria-pressed={friend === f}
+                    className={chip(friend === f) + " break-all"} onClick={() => setFriendId(f.id)}>{f.name}</button>)}
+                </div>
+                {remaining ? <div className="flex gap-2" role="group" aria-label="Extra stake">
+                  {Array.from({ length: Math.min(5, remaining) }, (_, i) => i + 1).map(n => (
+                    <button type="button" key={n} disabled={busy || !friend} aria-pressed={side === n}
+                      aria-label={`Back for ${n} points`} className={chip(side === n) + " flex-1 disabled:opacity-50"}
+                      onClick={() => setStake(n)}>{n}</button>
+                  ))}
+                </div> : <p>Lower your wager to leave points for a friend.</p>}
+              </div>}
+            </div>
+          )}
+          <button type="button" onClick={() => handlePlaceBet(false)} disabled={busy || (choosing && !side)}
             className={`w-full text-lg ${allIn ? "btn-gold" : "btn-primary"}`}>
             {placing ? <span className="inline-flex items-center gap-2"><Spinner /> Wagering</span>
+              : friend && side ? `Wager ${betAmount} + ${side} on ${friend.name}`
               : allIn ? `All in: wager ${betAmount}` : `Wager ${betAmount}`}
           </button>
         </>
