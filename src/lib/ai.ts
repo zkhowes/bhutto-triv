@@ -1,3 +1,4 @@
+import { AUTHORING_FORMATS, isAuthoringFormat, type AuthoringFormat } from "./authoring-formats";
 import Anthropic from "@anthropic-ai/sdk";
 import type { WorkshopTurn } from "./workshop-context";
 import { coversClaim, encyclopediaEvidence, FACT_SOURCES, publisherEvidence, quantitiesAgree, trustedPublisher, type FactEvidence } from "./fact-sources";
@@ -99,7 +100,7 @@ function fallbackGrading(
 export interface WorkshopVariation {
   category: string;
   questionText: string;
-  answerFormat: "multiple_choice" | "free_text" | "price_is_right" | "ordering" | "multi_select";
+  answerFormat: AuthoringFormat | "free_text";
   optionA?: string;
   optionB?: string;
   optionC?: string;
@@ -123,16 +124,19 @@ export interface WorkshopResponse {
   text?: string;
 }
 
+export const MULTI_SELECT_INSTRUCTIONS = `- "multi_select" (Select all that apply): put 4-6 distinct, short choices in orderingItems in display order. At least two must be correct and at least one false. Check every choice. Set correctOption to all correct letters A-F together in ascending order without separators (e.g. "AC" for the first and third). Do not reveal the count in the question or include orderingCorrectOrder.`;
+
 const WORKSHOP_SYSTEM_PROMPT = `You are a trivia question workshop for "Bhutto Wisdom", a competitive trivia game.
 
 Return an object containing either a concise conversational reply or playable question variations. Follow the current task for how many variations to return.
 
 Answer formats:
+${MULTI_SELECT_INSTRUCTIONS}
 - "multiple_choice": 4 options (optionA-D), one correctOption (A/B/C/D)
 - "price_is_right" (Closest Guess): numeric correctAnswer (as string). Closest guess by absolute distance wins — going over does NOT lose. ALWAYS include correctAnswerUnit when the answer has a natural unit (miles, tons, years, °F, %, dollars, etc.); use a short noun phrase. Omit only when the number is truly unitless (a count). Never embed the unit in correctAnswer itself.
 - "ordering": 3-4 items in orderingItems array, orderingCorrectOrder MUST be [1,2,3,4] in strictly ascending order — that is, list orderingItems IN THE CORRECT ORDER (position 1 first). orderingDirection is REQUIRED (e.g. "most to least", "earliest to latest", "least to most", "latest to earliest"). orderingItemValues is REQUIRED: a parallel array of the comparable scalar each item is being ordered by (year, population, GDP, etc.) — same length and index alignment as orderingItems, every entry non-null. CRITICAL self-check: sort orderingItemValues according to orderingDirection; the resulting order MUST match orderingItems. If "earliest to latest", orderingItems[0]'s value must be the smallest (earliest year); if "largest to smallest", orderingItems[0]'s value must be the largest. If you cannot produce comparable scalars for every item, do NOT use ordering — pick a different format.
 
-DO NOT generate "free_text" variations. Only multiple_choice, price_is_right, and ordering are accepted. If a topic seems to call for an open-ended answer, reframe it as multiple_choice instead.
+DO NOT generate "free_text" variations. Only ${AUTHORING_FORMATS.join(", ")} are accepted. If a topic seems to call for an open-ended answer, reframe it as multiple_choice instead.
 
 Default categories: Geography, Sports, Politics, Science, History, Entertainment, Arts & Literature, Food & Drink, Technology, General Knowledge
 
@@ -179,7 +183,6 @@ Return this exact JSON structure:
 Rules:
 - "hook" is a short 5-8 word teaser for each card
 - "imageSearchTerm": a concise, specific search query for an image that enhances the question, or null if no image would add value
-- All variations must use multiple_choice, price_is_right, or ordering. Never free_text.
 - For alternative directions, make them genuinely different. For a revision, focus on the requested edit.
 - Return ONLY valid JSON, no markdown fences, no extra text
 - If the user is having a conversation (not asking for a question), return: {"type": "conversation", "text": "your response here"}
@@ -190,7 +193,7 @@ async function workshopReply(
   request: string,
   task: string
 ): Promise<WorkshopResponse> {
-  if (aiFixturesEnabled()) return fixtureWorkshopReply(request);
+  if (aiFixturesEnabled()) return enforceOrderingValidation(fixtureWorkshopReply(request));
   if (!process.env.ANTHROPIC_API_KEY) throw new Error("Workshop unavailable");
   const response = await getClient().messages.create({
     model: "claude-haiku-4-5-20251001",
@@ -293,7 +296,7 @@ export async function enforceOrderingValidation(resp: WorkshopResponse): Promise
   for (const v of resp.variations) {
     if (!v || typeof v.questionText !== "string" || !v.questionText.trim() ||
         typeof v.category !== "string" || !v.category.trim() ||
-        !["multiple_choice", "price_is_right", "ordering"].includes(v.answerFormat)) {
+        !isAuthoringFormat(v.answerFormat)) {
       dropped++;
       continue;
     }

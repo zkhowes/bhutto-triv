@@ -23,8 +23,8 @@ export const MONK_QUIPS = {
     "The Monk carves it, carefully, into",
   ],
   ideasReady: [
-    "Three paths up the mountain. Choose the one a lesser mind would miss.",
-    "I offer three ideas. Two are excellent. You will pick the third.",
+    "Four paths up the mountain. Choose the one a lesser mind would miss.",
+    "I offer four ideas. Three are excellent. You will pick the fourth.",
     "Here. Even the yaks find these interesting.",
   ],
   hint: [

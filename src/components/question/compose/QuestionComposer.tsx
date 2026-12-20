@@ -104,7 +104,7 @@ export default function QuestionComposer({ roundId, leaguePlayerId, leagueId, on
             <StartTile title="Pick from your library" detail={drafts === null ? "Loading" : count ? `${count} saved question${count === 1 ? "" : "s"}` : "Nothing saved yet"}
               disabled={!count} onClick={() => setStage("library")} glyph={<LibraryGlyph />} />
             <StartTile title="Write your own" detail="Choose a format, then fill it in one step at a time" onClick={() => { setQuestion(null); setStage("write"); }} glyph={<PenGlyph />} />
-            <StartTile title="Consult the Monk" detail="Name a topic. Receive three ideas, and opinions" onClick={() => { setBrainstormOpened(true); setStage("brainstorm"); }} glyph={<MonkMark className="w-10 h-10" />} />
+            <StartTile title="Consult the Monk" detail="Name a topic. Get one idea for each format." onClick={() => { setBrainstormOpened(true); setStage("brainstorm"); }} glyph={<MonkMark className="w-10 h-10" />} />
           </div>
         </div>
       )}

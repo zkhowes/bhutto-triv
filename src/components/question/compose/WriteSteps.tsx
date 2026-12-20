@@ -8,8 +8,8 @@ import ImageAttachment from "../ImageAttachment";
 import { classifyOrderingDirection } from "@/lib/scoring";
 import { answerProblem } from "@/lib/question-validation";
 import type { ComposedQuestion } from "./types";
+import { AUTHORING_FORMATS, type AuthoringFormat as Format } from "@/lib/authoring-formats";
 
-type Format = "multiple_choice" | "price_is_right" | "ordering" | "multi_select";
 const STEPS = ["Format", "Question", "Answer", "Category"] as const;
 const EXAMPLES: Record<Format, string> = {
   multiple_choice: "Which country is home to Jomolhari?",
@@ -85,7 +85,7 @@ export default function WriteSteps({ initial, leagueId, onDone, onExit }: Props)
           <>
             <p className="font-display text-2xl mb-3">What kind of question?</p>
             <div className="grid gap-2.5">
-              {(Object.keys(EXAMPLES) as Format[]).map(f => (
+              {AUTHORING_FORMATS.map(f => (
                 <button key={f} type="button" onClick={() => { setQ(prev => ({ ...blank(f), questionText: prev.questionText, category: prev.category })); setStep(1); }}
                   className={`flex items-center gap-3 text-left rounded-2xl border-2 p-3.5 transition-all active:scale-[.98] ${q.answerFormat === f && initial ? "border-[var(--saffron)]" : "border-[#3a3163] bg-[var(--well)] hover:border-[#5b4f8a]"}`}>
                   <FormatGlyph format={f} className="w-8 h-8 shrink-0" />

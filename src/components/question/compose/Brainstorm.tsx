@@ -6,8 +6,7 @@ import MonkMark, { MonkSays } from "@/components/brand/MonkMark";
 import { monkQuip } from "@/lib/monk";
 import type { ComposedQuestion } from "./types";
 import ThinkingFlags from "@/components/brand/ThinkingFlags";
-
-interface Seed { format: "multiple_choice" | "price_is_right" | "ordering"; prompt: string; angle: string }
+import type { Seed } from "@/lib/authoring-formats";
 
 type Turn =
   | { kind: "guide"; text: string }

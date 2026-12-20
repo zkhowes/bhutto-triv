@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkMonkLine, fitMonkLine, leaksAnswer, monkQuip, MONK_QUIPS, MONK_VOICE, type QuipKind } from "../monk";
 import { askMonk, monkDraftRemark, monkHint, monkRequest, MONK_MAX_TOKENS, MONK_MODEL } from "../monk-server";
-import { brainstormSeeds } from "../brainstorm";
-import { gradeAnswer, generateHint, reviewQuestion, REVIEWER_MODEL } from "../ai";
+import { AUTHORING_FORMATS } from "../authoring-formats";
+import { brainstormSeeds, buildFromSeed, isSeed } from "../brainstorm";
+import { editWorkshopQuestion, gradeAnswer, generateHint, reviewQuestion, REVIEWER_MODEL } from "../ai";
 import { independentDraftReview } from "../draft-review-server";
 
 const { create } = vi.hoisted(() => ({ create: vi.fn() }));
@@ -166,23 +167,63 @@ describe("Hints", () => {
 });
 
 describe("Brainstorm seeds", () => {
+  const multi = { format: "multi_select" as const, prompt: "Which peaks are in the Himalayas?", angle: "Find every peak" };
+  const question = {
+    answerFormat: multi.format, questionText: multi.prompt, category: "Geography", hook: multi.angle, difficulty: "medium" as const,
+    orderingItems: ["Everest", "Denali", "Lhotse", "Kilimanjaro", "Aconcagua", "Makalu"], correctOption: "ACF",
+  };
   const seeds = [
     { format: "price_is_right", prompt: "How tall is Everest?", angle: "Answer in meters" },
     { format: "multiple_choice", prompt: "Which country borders Bhutan to the north?", angle: "Four neighbors" },
     { format: "ordering", prompt: "Order these peaks by height", angle: "Tallest first" },
+    multi,
   ];
   it("run on the Monk model and keep a clean reply", async () => {
     create.mockResolvedValueOnce(thought(JSON.stringify({ reply: "Mountains. How original. I live on one.", seeds })));
     const out = await brainstormSeeds("The Himalayas");
     expect(out.reply).toBe("Mountains. How original. I live on one.");
-    expect(out.seeds).toHaveLength(3);
+    expect(out.seeds).toEqual(seeds);
     expect(create.mock.lastCall![0]).toMatchObject({ model: MONK_MODEL, output_config: { effort: "medium" } });
+  });
+  it("requests every manual format, accepts a fourth valid idea after duplicates, and fills gaps without more calls", async () => {
+    create.mockResolvedValueOnce(text(JSON.stringify({ seeds: [seeds[0], seeds[0], null, seeds[2], multi] })));
+    const out = await brainstormSeeds("Himalayas", ["Previous question"], "Easier");
+    expect(create).toHaveBeenCalledTimes(1);
+    for (const format of AUTHORING_FORMATS) {
+      expect(create.mock.calls[0][0].system).toContain(`"${format}"`);
+      expect(out.seeds.filter(seed => seed.format === format)).toHaveLength(1);
+    }
+    expect(out.seeds).toContainEqual(multi);
+    expect(out.seeds.every(isSeed)).toBe(true);
+    expect(isSeed({ ...multi, format: "free_text" })).toBe(false);
+  });
+  it("keeps Select All available when the model returns the old three formats", async () => {
+    create.mockResolvedValueOnce(text(JSON.stringify({ seeds: seeds.slice(0, 3) })));
+    const out = await brainstormSeeds("Himalayas");
+    expect(out.seeds.slice(0, 3)).toEqual(seeds.slice(0, 3));
+    expect(out.seeds[3]).toMatchObject({ format: "multi_select", prompt: expect.stringContaining("Himalayas") });
+  });
+  it("builds and edits a six-choice question through the production response parser", async () => {
+    create.mockResolvedValueOnce(text(JSON.stringify(question)))
+      .mockResolvedValueOnce(text(JSON.stringify({ type: "questions", variations: [question] })));
+    const built = await buildFromSeed(multi, "Himalayas");
+    expect(built).toEqual(question);
+    expect((await editWorkshopQuestion(built, "Keep these choices")).variations).toEqual([question]);
+    for (const [request] of create.mock.calls) {
+      expect(request.system).toContain("multi_select");
+      expect(request.system).toContain("orderingItems");
+      expect(request.system).toContain("correctOption");
+    }
+  });
+  it.each(["A", "ABCDEF", "AA", "AG", "A,C"])("rejects invalid generated keys %s before preview", async correctOption => {
+    create.mockResolvedValueOnce(text(JSON.stringify({ ...question, correctOption })));
+    await expect(buildFromSeed(multi, "Himalayas")).rejects.toThrow("playable question");
   });
   it("swap a bad reply for a vetted line but keep the ideas", async () => {
     create.mockResolvedValueOnce(text(JSON.stringify({ reply: "As an AI language model, here you go!", seeds })));
     const out = await brainstormSeeds("The Himalayas");
     expect(MONK_QUIPS.ideasReady as readonly string[]).toContain(out.reply);
-    expect(out.seeds).toHaveLength(3);
+    expect(out.seeds).toEqual(seeds);
   });
   it("treat a truncated reply as a retryable failure", async () => {
     create.mockResolvedValueOnce(text('{"reply": "Moun', "max_tokens"));
