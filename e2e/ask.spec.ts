@@ -120,6 +120,14 @@ test("brainstorm with the real model @live", async ({ browser }) => {
   await expectAllFormats(ideas, 20_000);
   await ideas.getByRole("button", { name: /Select all that apply/ }).click();
   await expect(page.getByText("Ready to ask?")).toBeVisible({ timeout: 30_000 });
+  const preview = page.getByRole("figure", { name: "Question preview" });
+  const count = await preview.getByRole("listitem").count();
+  expect(count).toBeGreaterThanOrEqual(4);
+  expect(count).toBeLessThanOrEqual(6);
+  // A valid draft can still get an editorial suggestion. Keep the original in this disposable league.
+  await expect(page.getByText(/^(Answer matches|Check the answer|Check the question|Answer unconfirmed)$/)).toBeVisible({ timeout: 25_000 });
+  const keep = page.getByRole("button", { name: "Keep my version" });
+  if (await keep.isVisible()) await keep.click();
   await page.getByRole("button", { name: "Ask this question" }).click();
   await expect(page.getByText("Your question is live")).toBeVisible({ timeout: 30_000 });
   const { question, status } = await asked(s.roundId);
