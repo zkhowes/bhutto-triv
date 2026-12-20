@@ -118,7 +118,10 @@ test("brainstorm with the real model @live", async ({ browser }) => {
   await page.getByRole("button", { name: "The Himalayas" }).click();
   const ideas = page.getByRole("list", { name: "Ideas" });
   await expectAllFormats(ideas, 20_000);
+  const build = page.waitForResponse(r => r.url().endsWith("/api/questions/brainstorm/build"));
   await ideas.getByRole("button", { name: /Select all that apply/ }).click();
+  const response = await build;
+  expect(response.status(), "The real model must build a playable Select All question").toBe(200);
   await expect(page.getByText("Ready to ask?")).toBeVisible({ timeout: 30_000 });
   const preview = page.getByRole("figure", { name: "Question preview" });
   const count = await preview.getByRole("listitem").count();
