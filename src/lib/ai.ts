@@ -99,7 +99,7 @@ function fallbackGrading(
 export interface WorkshopVariation {
   category: string;
   questionText: string;
-  answerFormat: "multiple_choice" | "free_text" | "price_is_right" | "ordering";
+  answerFormat: "multiple_choice" | "free_text" | "price_is_right" | "ordering" | "multi_select";
   optionA?: string;
   optionB?: string;
   optionC?: string;
@@ -912,6 +912,7 @@ CRITICAL — asymmetric cost: A FALSE CORRECTION is far worse than a missed erro
 Heuristic: if you would not stake $100 of your own money on the correction being right, leave the field unchanged. Pop-culture (movies, TV, music lyrics, sports plays/quotes) is the danger zone — your training data on specific scene details is often wrong. Hard numerical/historical facts (dates, capitals, scientific constants) are safer.
 
 You will receive a JSON payload with one of these answerFormats:
+- "multi_select": orderingItems lists choices A through F in display order. Verify every choice. Only suggest correcting correctOption (all correct uppercase letters together, e.g. AC). Never reorder labels.
 - "multiple_choice": optionA-D + correctOption (A/B/C/D). Verify correctOption identifies the actually-correct option. If a different option is correct, change correctOption to match it. Do NOT rewrite the option texts unless one contains a clear factual error.
 - "price_is_right": correctAnswer (numeric string) + optional correctAnswerUnit. Verify the number is roughly correct for the question. Only correct if the stored value is materially wrong (>20% off for measurements, or wrong by year/integer count).
 - "ordering": orderingItems (3-4 items, in correct order per orderingDirection) + optional orderingItemValues (parallel comparable scalars per item — years, populations, etc.) + orderingDirection. Missing values are valid. Independently check the sequence, and only propose a correction with complete verified values. CRITICAL: each value must be the ACTUAL value for THAT item. Common AI failure mode: years/values bound to the wrong items. If you find this, fix the values. Then re-sort orderingItems + orderingItemValues so they match orderingDirection (orderingCorrectOrder must remain [1..n]).

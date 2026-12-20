@@ -1,3 +1,4 @@
+import { multiProblem } from "@/lib/multi-select";
 import type { ReviewablePayload } from "./ai";
 import { classifyOrderingDirection, compareOrderingValues } from "./scoring";
 
@@ -44,6 +45,7 @@ export function validateOrderingPayload(q: ReviewablePayload, requireValues = fa
 
 export function answerProblem(q: ReviewablePayload): string | null {
   switch (q.answerFormat) {
+    case "multi_select": return multiProblem(q.orderingItems, q.correctOption);
     case "multiple_choice": {
       const options = [q.optionA, q.optionB, q.optionC, q.optionD];
       if (!options.every(o => typeof o === "string" && o.trim())) return "Enter four choices.";

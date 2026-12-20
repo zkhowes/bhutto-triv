@@ -1,3 +1,4 @@
+import { multiProblem, multiWinners } from "@/lib/multi-select";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -103,7 +104,10 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const patch = body.question || {};
 
   // Validate the patch shape per format.
-  if (format === "multiple_choice") {
+  if (format === "multi_select") {
+    const problem = multiProblem(JSON.parse(round.question.orderingItems ?? "[]"), patch.correctOption);
+    if (problem) return NextResponse.json({ error: problem }, { status: 400 });
+  } else if (format === "multiple_choice") {
     if (!patch.correctOption || !["A", "B", "C", "D"].includes(patch.correctOption)) {
       return NextResponse.json({ error: "correctOption must be A, B, C, or D" }, { status: 400 });
     }
@@ -130,7 +134,10 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   // Compute each answer's new isCorrect under the proposed key.
   const newIsCorrectByAnswerId = new Map<string, boolean>();
 
-  if (format === "multiple_choice") {
+  if (format === "multi_select") {
+    const winners = multiWinners(patch.correctOption!, round.answers);
+    for (const a of round.answers) newIsCorrectByAnswerId.set(a.id, winners.has(a.id));
+  } else if (format === "multiple_choice") {
     const newCorrect = patch.correctOption!;
     for (const a of round.answers) {
       newIsCorrectByAnswerId.set(a.id, !a.isAbsent && a.selectedOption === newCorrect);
@@ -265,7 +272,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
 
   await prisma.$transaction(async (tx) => {
     const questionUpdate: Record<string, unknown> = {};
-    if (format === "multiple_choice") {
+    if (format === "multiple_choice" || format === "multi_select") {
       questionUpdate.correctOption = patch.correctOption;
       afterJsonPayload.correctOption = patch.correctOption ?? null;
     } else if (format === "free_text") {

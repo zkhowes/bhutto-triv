@@ -1,5 +1,6 @@
 "use client";
 
+import { multiProblem, letters, togglePick } from "@/lib/multi-select";
 import { useState } from "react";
 import Sheet from "@/components/ui/Sheet";
 
@@ -97,7 +98,7 @@ export default function FixAndRegradeModal({
   if (!isOpen) return null;
 
   const buildPatch = () => {
-    if (format === "multiple_choice") return { correctOption };
+    if (format === "multiple_choice" || format === "multi_select") return { correctOption };
     if (format === "free_text") {
       const acceptable = acceptableAnswers
         .split(",")
@@ -123,6 +124,10 @@ export default function FixAndRegradeModal({
     }
     if (format === "price_is_right" && isNaN(parseFloat(correctAnswer))) {
       return "Correct answer must be a number.";
+    }
+    if (format === "multi_select") {
+      const issue = multiProblem(JSON.parse(question.orderingItems ?? "[]"), correctOption);
+      if (issue) return issue;
     }
     if (format === "ordering") {
       return "Ordering-question regrade is not supported in the UI. Use a script — see /investigateQ.";
@@ -227,6 +232,16 @@ export default function FixAndRegradeModal({
         <div className="mb-4">
           <p className="text-xs text-[#8a82a8] uppercase tracking-wider mb-2">Correct answer</p>
 
+          {format === "multi_select" && <fieldset>
+            <legend>Mark every correct answer</legend>
+            {(JSON.parse(question.orderingItems ?? "[]") as string[]).map((item, i) => (
+              <label key={i} className="flex items-center min-h-11 gap-3">
+                <input type="checkbox" className="size-5 accent-amber-400" checked={correctOption.includes(letters[i])}
+                  onChange={() => { setCorrectOption(togglePick(correctOption, letters[i])); setProjection(null); }} />
+                {item}
+              </label>
+            ))}
+          </fieldset>}
           {format === "multiple_choice" && (
             <div className="space-y-2">
               {(["A", "B", "C", "D"] as const).map((letter) => (

@@ -13,12 +13,16 @@ const STATS_TTL_MS = 5 * 60_000;
 
 /** The question author's track record across leagues, shown while players wager.
  *  It changes only when a round closes, so a short per-instance cache is safe. */
-async function authorStats(atBatPlayerId: string): Promise<AuthorStats | null> {
+async function authorStats(atBatPlayerId: string, loadedUserId?: string): Promise<AuthorStats | null> {
   const hit = statsCache.get(atBatPlayerId);
   if (hit && Date.now() - hit.at < STATS_TTL_MS) return hit.value;
-  const atBatPlayer = await prisma.leaguePlayer.findUnique({ where: { id: atBatPlayerId }, select: { userId: true } });
-  if (!atBatPlayer) return null;
-  const playerIds = (await prisma.leaguePlayer.findMany({ where: { userId: atBatPlayer.userId }, select: { id: true } })).map(p => p.id);
+  // The roster already includes the author in normal games. Historical rounds
+  // can reference a player outside that roster, so keep the lookup as a fallback.
+  const userId = loadedUserId ?? (await prisma.leaguePlayer.findUnique({
+    where: { id: atBatPlayerId }, select: { userId: true },
+  }))?.userId;
+  if (!userId) return null;
+  const playerIds = (await prisma.leaguePlayer.findMany({ where: { userId }, select: { id: true } })).map(p => p.id);
   const answered = { round: { status: "graded", atBatPlayerId: { in: playerIds } }, leaguePlayerId: { notIn: playerIds }, isAbsent: false };
   const [ratingAgg, graded, correct] = await Promise.all([
     prisma.round.aggregate({
@@ -143,7 +147,10 @@ export async function buildRoundPayload(roundId: string, viewer: RoundViewer): P
       where: { leagueId, role: "commissioner", isActive: true },
       select: { user: { select: { timezone: true } } },
     }),
-    isBettingPhase && round.atBatPlayerId ? authorStats(round.atBatPlayerId) : Promise.resolve(null),
+    isBettingPhase && round.atBatPlayerId ? authorStats(
+      round.atBatPlayerId,
+      round.game.playerStates.find(ps => ps.leaguePlayerId === round.atBatPlayerId)?.leaguePlayer.userId,
+    ) : null,
     isBettingPhase ? prisma.roundAnswer.findMany({
       where: { backedGameId: round.gameId }, select: { leaguePlayerId: true },
     }) : [],

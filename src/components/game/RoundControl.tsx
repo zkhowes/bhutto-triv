@@ -1,6 +1,7 @@
 "use client";
 
 
+import { pickLabels } from "@/lib/multi-select";
 import { useState } from "react";
 import StarRating from "@/components/ui/StarRating";
 import ThrowFlagButton from "@/components/game/ThrowFlagButton";
@@ -129,6 +130,12 @@ export default function RoundControl({
   const q = round.question;
 
   let answerKey: React.ReactNode;
+  if (q.answerFormat === "multi_select") return (
+    <div>
+      <p className="font-bold text-emerald-200">{pickLabels(q.orderingItems, q.correctOption ?? "")}</p>
+      <p className="text-sm text-[var(--mist)]">Exact sets win first. Otherwise the fewest missed and extra choices wins with at least one correct pick.</p>
+    </div>
+  );
   if (q.answerFormat === "ordering") {
     let sorted: Array<{ item: string; value: string | number | null }> = [];
     try {

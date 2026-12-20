@@ -1,3 +1,4 @@
+import { multiProblem } from "@/lib/multi-select";
 import { playedIn, replayRoot, ReplayConflict } from "@/lib/replay";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
@@ -5,18 +6,20 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { validateOrderingPayload } from "@/lib/question-validation";
 
-// Block enabling auto-submit on an ordering draft that wouldn't pass submit-time
+// Block enabling auto-submit on a structured draft that wouldn't pass submit-time
 // validation — otherwise auto-submit fires at round start, silently fails (logged
 // only to server console), and the at-bat player has to manually re-submit.
-function orderingProblemForAutoSubmit(d: {
+function choiceProblemForAutoSubmit(d: {
   answerFormat?: string | null;
   category?: string | null;
   questionText?: string | null;
+  correctOption?: unknown;
   orderingItems?: unknown;
   orderingCorrectOrder?: unknown;
   orderingDirection?: string | null;
   orderingItemValues?: unknown;
 }): string | null {
+  if (d.answerFormat === "multi_select") return multiProblem(d.orderingItems, d.correctOption);
   if (d.answerFormat !== "ordering") return null;
   const items = Array.isArray(d.orderingItems) ? d.orderingItems : null;
   const order = Array.isArray(d.orderingCorrectOrder) ? d.orderingCorrectOrder : null;
@@ -76,10 +79,10 @@ export async function POST(req: NextRequest) {
   const body = await req.json();
 
   if (body.useOnNextRound) {
-    const orderingProblem = orderingProblemForAutoSubmit(body);
+    const orderingProblem = choiceProblemForAutoSubmit(body);
     if (orderingProblem) {
       return NextResponse.json(
-        { error: `Cannot enable auto-submit on this ordering draft: ${orderingProblem}` },
+        { error: `Cannot enable auto-submit on this draft: ${orderingProblem}` },
         { status: 400 }
       );
     }
@@ -163,6 +166,7 @@ export async function PUT(req: NextRequest) {
 
   if (updateData.useOnNextRound === true) {
     const merged = {
+      correctOption: "correctOption" in updateData ? updateData.correctOption : draft.correctOption,
       answerFormat:
         "answerFormat" in updateData ? updateData.answerFormat : draft.answerFormat,
       category: "category" in updateData ? updateData.category : draft.category,
@@ -191,10 +195,10 @@ export async function PUT(req: NextRequest) {
             ? JSON.parse(draft.orderingItemValues)
             : null,
     };
-    const orderingProblem = orderingProblemForAutoSubmit(merged);
+    const orderingProblem = choiceProblemForAutoSubmit(merged);
     if (orderingProblem) {
       return NextResponse.json(
-        { error: `Cannot enable auto-submit on this ordering draft: ${orderingProblem}` },
+        { error: `Cannot enable auto-submit on this draft: ${orderingProblem}` },
         { status: 400 }
       );
     }

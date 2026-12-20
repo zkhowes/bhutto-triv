@@ -1,5 +1,6 @@
 "use client";
 
+import { togglePick, letters } from "@/lib/multi-select";
 import { useState, useEffect, useRef } from "react";
 import OrderingList from "./OrderingList";
 import AnswerStopwatch from "./AnswerStopwatch";
@@ -72,14 +73,15 @@ export default function AnswerInterface({
   const [questionRating, setQuestionRating] = useState(0);
   const [error, setError] = useState("");
 
+  const isMulti = question.answerFormat === "multi_select";
   const isMultipleChoice = question.answerFormat === "multiple_choice";
   const isPriceIsRight = question.answerFormat === "price_is_right";
   const isOrdering = question.answerFormat === "ordering";
-  const isFreeText = !isMultipleChoice && !isPriceIsRight && !isOrdering;
+  const isFreeText = !isMulti && !isMultipleChoice && !isPriceIsRight && !isOrdering;
 
   // Ordering state: parse items and shuffle on mount
   const orderingItemsParsed: string[] = (() => {
-    if (!isOrdering || !question.orderingItems) return [];
+    if ((!isOrdering && !isMulti) || !question.orderingItems) return [];
     try { return JSON.parse(question.orderingItems); } catch { return []; }
   })();
   const orderingDirection = isOrdering && question.orderingDirection ? question.orderingDirection : "";
@@ -144,7 +146,7 @@ export default function AnswerInterface({
   }, [isAnswerPhase]);
 
   const handleSubmit = async () => {
-    if (isMultipleChoice && !selectedOption) {
+    if ((isMultipleChoice || isMulti) && !selectedOption) {
       setError("Please select an answer");
       return;
     }
@@ -190,7 +192,7 @@ export default function AnswerInterface({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           leaguePlayerId,
-          selectedOption: isMultipleChoice ? selectedOption : undefined,
+          selectedOption: isMultipleChoice || isMulti ? selectedOption : undefined,
           freeTextAnswer: isFreeText
             ? freeTextAnswer.trim()
             : isPriceIsRight
@@ -285,7 +287,7 @@ export default function AnswerInterface({
     ordering: "Reveal first place",
   };
 
-  const hasAnswer = isMultipleChoice ? !!selectedOption
+  const hasAnswer = isMultipleChoice || isMulti ? !!selectedOption
     : isPriceIsRight ? priceAnswer.trim() !== "" && !isNaN(parseFloat(priceAnswer))
     : isOrdering ? playerOrder.length > 0
     : freeTextAnswer.trim() !== "";
@@ -326,7 +328,20 @@ export default function AnswerInterface({
       )}
       <h2 data-question className="text-[var(--snow)] mb-5">{question.questionText}</h2>
 
-      {isMultipleChoice ? (
+      {isMulti ? (
+        <fieldset className="grid gap-2 mb-5">
+          <legend className="font-bold mb-1">Select all that apply</legend>
+          <p className="text-sm text-[var(--mist)] mb-1">Pick every correct answer. If nobody gets the full set, the fewest misses and extra picks wins. You need at least one correct pick.</p>
+          {orderingItemsParsed.map((item, i) => {
+            const picked = selectedOption.includes(letters[i]);
+            return <label key={i} className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-3 cursor-pointer ${picked ? "bg-amber-400/10 border-[var(--saffron)]" : "bg-[var(--well)] border-[#3a3163]"}`}>
+              <input type="checkbox" checked={picked} className="size-5 shrink-0 accent-amber-400" disabled={submitting}
+                onChange={() => setSelectedOption(prev => togglePick(prev, letters[i]))} />
+              <span className="break-words min-w-0">{item}</span>
+            </label>;
+          })}
+        </fieldset>
+      ) : isMultipleChoice ? (
         <div className="grid gap-2.5 mb-5" role="radiogroup" aria-label="Choices">
           {options.map((opt, i) => {
             const isEliminated = eliminatedOption === opt.key;
@@ -383,7 +398,7 @@ export default function AnswerInterface({
 
       {hint && <MonkSays className="pop-in mb-4"><span className="text-amber-200">The Monk whispers: {hint}</span></MonkSays>}
 
-      {!isBusted && !powerUpUsed && isAnswerPhase && canAffordPowerUp && (
+      {!isMulti && !isBusted && !powerUpUsed && isAnswerPhase && canAffordPowerUp && (
         <button type="button" onClick={handleBuyPowerUp} disabled={buyingPowerUp || (isPriceIsRight && !priceAnswer.trim())}
           className="mb-4 w-full flex items-center justify-between gap-3 rounded-2xl border border-dashed border-[#5b4f8a] px-4 py-2.5 text-left hover:border-[var(--saffron)] disabled:opacity-50">
           <span className="font-semibold text-[var(--snow)]">{buyingPowerUp ? "Using…" : powerUpLabel[question.answerFormat] ?? "Power-up"}</span>

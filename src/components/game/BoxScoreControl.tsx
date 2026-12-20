@@ -1,5 +1,6 @@
 "use client";
 
+import { comparePicks, pickLabels } from "@/lib/multi-select";
 import { useState } from "react";
 import Avatar from "@/components/ui/Avatar";
 import CheatSeekerEye, { parseCheatSeekerData, getHeatLevel } from "./CheatSeekerEye";
@@ -35,6 +36,7 @@ interface BoxScoreControlProps {
   eliminatedPlayerIds?: Set<string>;
   question: {
     answerFormat: string;
+    correctOption?: string | null;
     correctAnswer: string | null;
     optionA: string | null;
     optionB: string | null;
@@ -86,6 +88,12 @@ export default function BoxScoreControl({
 
   const getAnswerDisplay = (answer: typeof answers[0]): string => {
     if (answer.isAbsent) return getAbsentLabel(answer);
+    if (question.answerFormat === "multi_select" && answer.selectedOption) {
+      const { missed, extra, mistakes } = comparePicks(question.correctOption ?? "", answer.selectedOption);
+      const label = (s: string) => pickLabels(question.orderingItems, s);
+      return [label(answer.selectedOption), !mistakes && "Exact set",
+        missed.length && "Missed " + label(missed.join("")), extra.length && "Extra " + label(extra.join(""))].filter(Boolean).join(" · ");
+    }
     if (question.answerFormat === "multiple_choice") {
       return answer.selectedOption
         ? `${answer.selectedOption}. ${getOptionText(answer.selectedOption)}`

@@ -1,5 +1,6 @@
 "use client";
 
+import { pickLabels } from "@/lib/multi-select";
 import { useState } from "react";
 import Sheet from "@/components/ui/Sheet";
 import MonkMark from "@/components/brand/MonkMark";
@@ -86,7 +87,10 @@ export default function ReviewProposalBanner({ question, onDecided }: Props) {
   // Build the diff rows. For MC we show option-letter + text; for free-text
   // we show the correct answer string.
   const diffRows: Array<{ label: string; current: string; proposed: string }> = [];
-  if (question.answerFormat === "multiple_choice") {
+  if (question.answerFormat === "multi_select") {
+    const choices = JSON.stringify(proposed.orderingItems ?? []);
+    diffRows.push({ label: "Correct choices", current: pickLabels(choices, question.correctOption ?? ""), proposed: pickLabels(choices, proposed.correctOption ?? "") });
+  } else if (question.answerFormat === "multiple_choice") {
     const letterToText = (q: QuestionLite | ReviewablePayload, letter: string | undefined | null) => {
       if (!letter) return "—";
       const opts = {

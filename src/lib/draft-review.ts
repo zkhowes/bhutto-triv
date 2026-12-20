@@ -1,3 +1,4 @@
+import { letters, multiProblem } from "@/lib/multi-select";
 import { classifyOrderingDirection } from "./scoring";
 import { answerProblem } from "./question-validation";
 import type { ReviewablePayload } from "./ai";
@@ -17,6 +18,8 @@ export type DraftFinding = {
 export function reviewFields(q: ReviewablePayload): ReviewablePayload {
   const common = { imageUrl: q.imageUrl || undefined, category: q.category, questionText: q.questionText?.trim(), answerFormat: q.answerFormat };
   switch (q.answerFormat) {
+    case "multi_select":
+      return { ...common, orderingItems: q.orderingItems, correctOption: q.correctOption };
     case "multiple_choice":
       return { ...common, optionA: q.optionA, optionB: q.optionB, optionC: q.optionC, optionD: q.optionD, correctOption: q.correctOption };
     case "ordering":
@@ -28,6 +31,7 @@ export function reviewFields(q: ReviewablePayload): ReviewablePayload {
 
 export function playerView(q: ReviewablePayload) {
   const base = { ...(q.imageUrl && { hasUnseenImage: true }), category: q.category, questionText: q.questionText, answerFormat: q.answerFormat };
+  if (q.answerFormat === "multi_select") return { ...base, options: Object.fromEntries((q.orderingItems ?? []).map((label, i) => [letters[i], label])) };
   if (q.answerFormat === "multiple_choice") return { ...base, options: { A: q.optionA, B: q.optionB, C: q.optionC, D: q.optionD } };
   if (q.answerFormat === "ordering") return { ...base, direction: q.orderingDirection, items: [...(q.orderingItems ?? [])].sort() };
   if (q.answerFormat === "price_is_right") return { ...base, answerFormat: "closest numeric guess (over or under)", unit: q.correctAnswerUnit };
@@ -75,7 +79,11 @@ export function compareBlindAnswer(q: ReviewablePayload, attempt: BlindAnswer): 
       return idx === pos || (idx >= 0 && allowTies && values[idx] === values[pos]);
     });
   } else if (typeof answer === "string") {
-    if (q.answerFormat === "multiple_choice" && /^[A-D]$/.test(answer)) {
+    if (q.answerFormat === "multi_select") {
+      if (multiProblem(q.orderingItems, answer)) return { kind: "uncertain", note: "Double-check the set of correct choices." };
+      suggestedKey = [...answer].sort().join("");
+      agrees = suggestedKey === [...(q.correctOption ?? "")].sort().join("");
+    } else if (q.answerFormat === "multiple_choice" && /^[A-D]$/.test(answer)) {
       agrees = answer === q.correctOption;
       suggestedKey = answer;
     } else if (q.answerFormat === "price_is_right" && answer.trim() && Number.isFinite(Number(answer))) {
@@ -116,6 +124,7 @@ export function suggestedCorrection(q: ReviewablePayload, finding: DraftFinding)
     return answerProblem({ ...q, ...patch }) ? null : patch;
   }
   if (!finding.suggestedKey) return null;
+  if (q.answerFormat === "multi_select" && !multiProblem(q.orderingItems, finding.suggestedKey)) return { correctOption: finding.suggestedKey };
   if (q.answerFormat === "multiple_choice") return { correctOption: finding.suggestedKey };
   if (q.answerFormat === "free_text") return { correctAnswer: finding.suggestedKey, acceptableAnswers: undefined };
   if (q.answerFormat === "price_is_right") return { correctAnswer: finding.suggestedKey };

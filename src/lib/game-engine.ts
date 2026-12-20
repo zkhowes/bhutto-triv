@@ -1,3 +1,4 @@
+import { multiWinners, validPicks, multiProblem } from "@/lib/multi-select";
 import { fingerprint, playedIn, promptKey, replayEvent, replayRoot, ReplayConflict } from "./replay";
 import { answerProblem, validateOrderingPayload } from "./question-validation";
 import { prisma } from "./prisma";
@@ -301,7 +302,12 @@ export async function submitQuestion(
   //   pendingReview* fields and ship the submitter's original. Submitter
   //   accepts or rejects via a banner on the round page.
   let stashAsPendingProposal = false;
-  if (!draftReview && review?.changed && finalPayload.answerFormat === "ordering") {
+  if (beforePayload.answerFormat === "multi_select") {
+    stashAsPendingProposal = !draftReview && !!review?.changed && finalPayload.answerFormat === "multi_select" &&
+      JSON.stringify(beforePayload.orderingItems) === JSON.stringify(finalPayload.orderingItems) &&
+      !multiProblem(beforePayload.orderingItems, finalPayload.correctOption) &&
+      beforePayload.correctOption !== finalPayload.correctOption;
+  } else if (!draftReview && review?.changed && finalPayload.answerFormat === "ordering") {
     const problem = validateOrderingPayload(finalPayload, true);
     if (problem) {
       console.warn(`[reviewer] dropped correction (validation failed): ${problem}`);
@@ -651,7 +657,11 @@ export async function submitAnswer(
   let isCorrect: boolean | null = null;
   let gradedBy: string | null = "pending";
 
-  if (question.answerFormat === "multiple_choice") {
+  if (question.answerFormat === "multi_select") {
+    if (!validPicks(answer.selectedOption, JSON.parse(question.orderingItems ?? "[]").length))
+      throw new Error("Select one or more distinct choices from this question.");
+    gradedBy = null;
+  } else if (question.answerFormat === "multiple_choice") {
     isCorrect = answer.selectedOption === question.correctOption;
     gradedBy = "auto";
   } else if (question.answerFormat === "price_is_right") {
@@ -1067,6 +1077,14 @@ export async function closeRound(
     }
   }
 
+  if (round.question?.answerFormat === "multi_select") {
+    const winners = multiWinners(round.question.correctOption!, allAnswers);
+    // Persist alongside points in the existing score update below.
+    for (const answer of allAnswers) {
+      if (!answer.isAbsent && (!answer.gradedBy || answer.gradedBy === "auto")) answer.isCorrect = winners.has(answer.id);
+    }
+  }
+
   // Ordering: determine winners (most correct positions) before scoring
   if (round.question?.answerFormat === "ordering") {
     const storedCorrectOrder: number[] = JSON.parse(round.question.orderingCorrectOrder ?? "[]");
@@ -1142,6 +1160,8 @@ export async function closeRound(
       (ps) => ps.leaguePlayerId === score.leaguePlayerId
     );
 
+    const multiGrade = round.question?.answerFormat === "multi_select" && !existingAnswer.isAbsent && !existingAnswer.gradedBy
+      ? { isCorrect: existingAnswer.isCorrect, gradedBy: "auto" } : {};
     // Busted player path: no game-points change, no F1, no placement.
     // Correct answer earns +1 bonusEarned (carries to next game's startingPoints).
     if (playerState?.isEliminated) {
@@ -1149,6 +1169,7 @@ export async function closeRound(
       await prisma.roundAnswer.update({
         where: { id: existingAnswer.id },
         data: {
+          ...multiGrade,
           placement: null,
           f1Points: 0,
           pointsWon: 0,
@@ -1186,6 +1207,7 @@ export async function closeRound(
         placement: score.placement,
         f1Points: score.f1Points,
         pointsWon: betPointChange,
+        ...multiGrade,
         friendPoints,
         fastestLap: score.fastestLap,
       },

@@ -1,3 +1,5 @@
+import { pickLabels } from "./multi-select";
+
 export const SHARE_TYPES = ["invitation", "league", "season", "game", "round"] as const;
 export type ShareType = (typeof SHARE_TYPES)[number];
 
@@ -35,6 +37,8 @@ export function publicQuestion(
   }
 
   let correctAnswer = question.correctAnswer ?? null;
+  if (question.answerFormat === "multi_select" && question.correctOption)
+    correctAnswer = pickLabels(question.orderingItems, question.correctOption);
   if (question.answerFormat === "multiple_choice" && question.correctOption) {
     const options: Record<string, string | null | undefined> = {
       A: question.optionA,

@@ -1,3 +1,4 @@
+import { pickLabels } from "@/lib/multi-select";
 import type { Question } from "@prisma/client";
 import { after } from "next/server";
 import { generateFunFact, generateRecallFact } from "./ai";
@@ -11,6 +12,7 @@ type FactQuestion = Pick<Question, "id" | "updatedAt" | "questionText" | "catego
   "orderingItemValues" | "orderingCorrectOrder">;
 
 export function factAnswer(q: FactQuestion): string | null {
+  if (q.answerFormat === "multi_select") return pickLabels(q.orderingItems, q.correctOption ?? "");
   if (q.answerFormat === "multiple_choice") {
     const options: Record<string, string | null> = { A: q.optionA, B: q.optionB, C: q.optionC, D: q.optionD };
     return options[q.correctOption ?? ""] || null;
