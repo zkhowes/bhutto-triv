@@ -28,6 +28,8 @@ interface AnswerInterfaceProps {
     correctAnswerUnit?: string | null;
   };
   betAmount: number;
+  friendName?: string;
+  friendStake?: number;
   playerPoints: number; // current points before the bet
   allActivePoints: number[]; // points of all active (non-eliminated) players
   /** When this player saw the question; their answer time counts from here. */
@@ -45,6 +47,8 @@ export default function AnswerInterface({
   leaguePlayerId,
   question,
   betAmount,
+  friendName,
+  friendStake = 0,
   playerPoints,
   allActivePoints,
   answerStartedAt,
@@ -101,7 +105,7 @@ export default function AnswerInterface({
     { key: "D", text: question.optionD },
   ].filter((o) => o.text);
 
-  const availableAfterBet = playerPoints - betAmount;
+  const availableAfterBet = playerPoints - betAmount - friendStake;
   const powerUpCost = computePowerUpCost(playerPoints, allActivePoints);
   const canAffordPowerUp = availableAfterBet >= powerUpCost;
   const isAnswerPhase = roundStatus === "category_revealed" || roundStatus === "question_submitted";
@@ -307,6 +311,7 @@ export default function AnswerInterface({
         </div>
       </div>
 
+      {friendName && <p className="mb-3 text-sm text-[var(--lamp)]">Also backing {friendName} for {friendStake}</p>}
       {question.imageUrl && (
         <div className="mb-4">
           <img src={question.imageUrl} alt="Question image" className="rounded-2xl w-full max-h-64 object-cover"

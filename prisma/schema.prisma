@@ -407,6 +407,14 @@ model RoundAnswer {
   leaguePlayerId String
   userId         String
 
+  // Nullable game key reserves the one backing opportunity atomically.
+  // Clear only the key on cancellation, retaining the wager for audit.
+  backedGameId String?
+  backedPlayerId String?
+  friendStake Int @default(0)
+  friendPoints Int @default(0)
+  @@unique([backedGameId, leaguePlayerId])
+
   // Betting
   betAmount   Int?
   betPlacedAt DateTime?

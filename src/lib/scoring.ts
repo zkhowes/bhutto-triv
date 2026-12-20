@@ -446,7 +446,18 @@ export function computeQuestionComposite(
 
 // ─── Projection: simulate a commissioner regrade ───────────────────────────
 
+export function friendPayout(
+  backer: { friendStake?: number; isAbsent: boolean; answeredAt: Date | null },
+  friend?: { isAbsent: boolean; answeredAt: Date | null; isCorrect: boolean | null },
+): number {
+  if (!backer.friendStake || backer.isAbsent || !backer.answeredAt ||
+      !friend?.answeredAt || friend.isAbsent || friend.isCorrect == null) return 0;
+  return friend.isCorrect ? backer.friendStake : -backer.friendStake;
+}
+
 export interface ProjectionAnswerInput {
+  backedPlayerId?: string | null;
+  friendStake?: number;
   id: string;
   leaguePlayerId: string;
   nickname: string;
@@ -587,7 +598,9 @@ export function projectRegrade(input: {
       afterFastest = score?.fastestLap ?? false;
     } else {
       const blindMul = a.isBlindBet ? 2 : 1;
-      const raw = a.newIsCorrect ? a.betAmount * blindMul : -a.betAmount;
+      const friend = answers.find(other => other.leaguePlayerId === a.backedPlayerId);
+      const side = friendPayout(a, friend && { ...friend, isCorrect: friend.newIsCorrect });
+      const raw = side + (a.newIsCorrect ? a.betAmount * blindMul : -a.betAmount);
       const prev = prevPoints.get(a.leaguePlayerId) ?? 0;
       afterPointsWon = raw < 0 ? Math.max(raw, -prev) : raw;
       afterPlacement = score?.placement ?? null;

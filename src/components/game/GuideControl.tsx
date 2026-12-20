@@ -13,6 +13,7 @@ import ReviewProposalBanner from "@/components/game/ReviewProposalBanner";
 import WaitingCard from "@/components/game/WaitingCard";
 
 interface RoundData {
+  friendOptions?: string[];
   id: string;
   number: number;
   status: string;
@@ -47,6 +48,8 @@ interface RoundData {
     id: string;
     leaguePlayerId: string;
     userId: string;
+    backedPlayerId?: string | null;
+    friendStake?: number;
     betAmount: number | null;
     betPlacedAt: string | null;
     answeredAt: string | null;
@@ -552,6 +555,8 @@ export default function GuideControl(props: GuideControlProps) {
     return (
       <div className="mb-6">
         <BettingInterface
+          key={round.id}
+          friends={(round.friendOptions ?? []).map(id => ({ id, name: nameOf(id) }))}
           roundId={round.id}
           leaguePlayerId={myPlayerId}
           maxPoints={myPlayerState.points}
@@ -578,6 +583,8 @@ export default function GuideControl(props: GuideControlProps) {
           roundId={round.id}
           leaguePlayerId={myPlayerId}
           question={round.question}
+          friendStake={myAnswer?.friendStake}
+          friendName={myAnswer?.backedPlayerId ? nameOf(myAnswer.backedPlayerId) : undefined}
           betAmount={myAnswer?.betAmount || 0}
           playerPoints={myPlayerState?.points ?? 0}
           allActivePoints={allPlayerStates
@@ -601,7 +608,7 @@ export default function GuideControl(props: GuideControlProps) {
     return (
       <div className="mb-6">
         <WaitingCard step="answer" title="Locked in"
-          detail={<>You wagered {myAnswer?.betAmount}{myAnswer?.isBlindBet ? " blind" : ""}. Results arrive when the last answer is in.</>}
+          detail={<>You wagered {myAnswer?.betAmount}{myAnswer?.isBlindBet ? " blind" : ""}.{myAnswer?.backedPlayerId && ` You backed ${nameOf(myAnswer.backedPlayerId)} for ${myAnswer.friendStake}.`} Results arrive when the last answer is in.</>}
           waitingOn={waitingNames} finished={finishedNames}>
           {showAutoSkipTimer && <div className="mt-3">{inactivityTimer}</div>}
         </WaitingCard>

@@ -60,6 +60,7 @@ jobs:
       - name: Push database schema
         run: |
           npx prisma db execute --schema prisma/schema.prisma --file prisma/reserve-questions.sql
+          npx prisma db execute --schema prisma/schema.prisma --file prisma/back-friend.sql
           npx prisma db push
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
