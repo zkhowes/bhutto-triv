@@ -45,7 +45,7 @@ export default function VersionPage() {
                   href={githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#7fb2ff] hover:underline"
+                  className="text-[var(--saffron)] hover:underline"
                 >
                   {info.shortSha}
                 </a>

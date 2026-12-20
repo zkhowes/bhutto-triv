@@ -103,7 +103,7 @@ export default function WriteSteps({ initial, leagueId, onDone, onExit }: Props)
               placeholder={EXAMPLES[q.answerFormat as Format]} value={q.questionText} onChange={e => set({ questionText: e.target.value })} />
             <div className="mt-3">
               <ImageAttachment imageUrl={q.imageUrl ?? ""} imageSource={q.imageSource ?? ""} imageAttribution={q.imageAttribution ?? ""}
-                questionText={q.questionText} compact onChange={img => set({ imageUrl: img?.url, imageSource: img?.source, imageAttribution: img?.attribution })} />
+                questionText={q.questionText} onChange={img => set({ imageUrl: img?.url, imageSource: img?.source, imageAttribution: img?.attribution })} />
             </div>
           </>
         )}

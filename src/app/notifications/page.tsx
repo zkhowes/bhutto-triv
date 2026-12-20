@@ -113,7 +113,7 @@ export default function NotificationsPage() {
           {unreadCount > 0 && (
             <button
               onClick={markAllRead}
-              className="text-sm text-[#7fb2ff] hover:text-white transition-colors"
+              className="text-sm text-[var(--saffron)] hover:text-white transition-colors"
             >
               Mark all read
             </button>
@@ -168,7 +168,7 @@ export default function NotificationsPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="text-xs text-[#7fb2ff] font-medium uppercase tracking-wide">
+                      <span className="text-xs text-[var(--mist)] font-medium uppercase tracking-wide">
                         {TYPE_LABELS[notif.type] ?? notif.type}
                       </span>
                       <p className={`text-sm font-semibold mt-0.5 ${notif.isRead ? "text-[#c0c0d8]" : "text-white"}`}>

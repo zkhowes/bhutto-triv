@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Sheet from "@/components/ui/Sheet";
 
 interface AutoSkipAnnouncementModalProps {
   leagueId: string;
@@ -37,19 +38,10 @@ export default function AutoSkipAnnouncementModal({ leagueId }: AutoSkipAnnounce
   if (!visible) return null;
 
   return (
-    <div
-      className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
-      onClick={dismiss}
-    >
-      <div
-        className="bg-[#17132e] border border-[#3a3163] rounded-xl max-w-md w-full p-6 shadow-2xl max-h-[85vh] flex flex-col"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 className="text-lg font-bold text-white mb-4 shrink-0">
-          {isEnabled ? "24-Hour Rule is Now Active" : "24-Hour Rule Disabled"}
-        </h2>
+    <Sheet title={isEnabled ? "The 24-hour rule is on" : "The 24-hour rule is off"} onClose={dismiss}
+      footer={<button onClick={dismiss} className="btn-primary w-full">Got it</button>}>
 
-        <div className="space-y-3 overflow-y-auto min-h-0 flex-1 text-sm text-gray-400">
+        <div className="space-y-3 text-sm text-[var(--mist)]">
           {isEnabled ? (
             <>
               <p>
@@ -61,7 +53,7 @@ export default function AutoSkipAnnouncementModal({ leagueId }: AutoSkipAnnounce
                 <p>
                   If you&apos;re at bat and don&apos;t submit a question within 24 hours, you&apos;ll be auto-skipped. If that 24-hour mark lands inside the league&apos;s quiet hours, the skip is pushed to one hour after quiet hours end so nobody loses their turn overnight.
                 </p>
-                <ul className="list-disc list-inside mt-1 text-xs text-gray-500">
+                <ul className="list-disc list-inside mt-1 text-xs text-[var(--haze)]">
                   <li>First skip: you move to the end of the batting order (no point penalty)</li>
                   <li>Second skip: you lose 50% of your current points and your round is cancelled</li>
                 </ul>
@@ -74,7 +66,7 @@ export default function AutoSkipAnnouncementModal({ leagueId }: AutoSkipAnnounce
                 </p>
               </div>
 
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-[var(--haze)]">
                 A countdown timer in-game shows how much time you have left.
               </p>
             </>
@@ -93,14 +85,6 @@ export default function AutoSkipAnnouncementModal({ leagueId }: AutoSkipAnnounce
             </>
           )}
         </div>
-
-        <button
-          onClick={dismiss}
-          className="mt-5 w-full py-2 rounded-lg font-semibold text-sm text-black bg-[#ffd27f] hover:bg-[#f59e0b] transition-colors shrink-0"
-        >
-          Got it
-        </button>
-      </div>
-    </div>
+    </Sheet>
   );
 }

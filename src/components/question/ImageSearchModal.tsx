@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import Sheet from "@/components/ui/Sheet";
+import Spinner from "@/components/ui/Spinner";
 
 interface ImageResult {
   url: string;
@@ -18,14 +20,12 @@ interface SelectedImage {
 }
 
 interface ImageSearchModalProps {
-  isOpen: boolean;
   onClose: () => void;
   onSelect: (image: SelectedImage) => void;
   initialQuery: string;
 }
 
 export default function ImageSearchModal({
-  isOpen,
   onClose,
   onSelect,
   initialQuery,
@@ -51,8 +51,6 @@ export default function ImageSearchModal({
 
   // Fetch available sources on open
   useEffect(() => {
-    if (!isOpen) return;
-    setSourcesLoaded(false);
     fetch("/api/images/search")
       .then((r) => r.json())
       .then((data: { sources: ("unsplash" | "google")[] }) => {
@@ -64,29 +62,15 @@ export default function ImageSearchModal({
         setSearchAvailable(false);
         setSourcesLoaded(true);
       });
-  }, [isOpen]);
+  }, []);
 
   // Run initial search when sources load and we have a query
   useEffect(() => {
-    if (!sourcesLoaded || !isOpen) return;
+    if (!sourcesLoaded) return;
     if (searchAvailable && query.trim()) {
       runSearch("unsplash", query.trim());
     }
-  }, [sourcesLoaded, isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Reset state when modal closes
-  useEffect(() => {
-    if (!isOpen) {
-      setResults([]);
-      setSelected(null);
-      setSearchError("");
-      setUploadError("");
-      setUrlError("");
-      setPasteUrl("");
-      setShowUrlInput(false);
-      setQuery(initialQuery);
-    }
-  }, [isOpen, initialQuery]);
+  }, [sourcesLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const runSearch = useCallback(
     async (source: "unsplash" | "google", q: string) => {
@@ -104,7 +88,7 @@ export default function ImageSearchModal({
         if (!res.ok) throw new Error(data.error || "Search failed");
         setResults(data.results ?? []);
         if ((data.results ?? []).length === 0) {
-          setSearchError("No results found. Try a different search term.");
+          setSearchError("Nothing found. Try fewer or different words.");
         }
       } catch (err) {
         setSearchError(err instanceof Error ? err.message : "Search failed");
@@ -193,336 +177,120 @@ export default function ImageSearchModal({
     onClose();
   };
 
-  if (!isOpen) return null;
+
+  const fromSearch = selected?.source === "unsplash" || selected?.source === "google";
 
   return (
-    <>
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm md:flex md:items-center md:justify-center"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) onClose();
-        }}
-      >
-        {/* Modal body */}
-        <div
-          className="
-            fixed inset-0 z-50 bg-[#120f26] flex flex-col overflow-hidden
-            md:static md:inset-auto md:rounded-xl md:border md:border-[#3a3163]
-            md:max-w-2xl md:w-full md:max-h-[90vh] md:shadow-2xl
-          "
-          onClick={(e) => e.stopPropagation()}
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-[#3a3163] flex-shrink-0 bg-[#17132e]">
-            <h2 className="text-base font-semibold text-white">Add Image</h2>
-            <button
-              onClick={onClose}
-              className="w-9 h-9 flex items-center justify-center rounded-lg text-[#b9b1d3] hover:text-white hover:bg-[#3a3163] transition-colors"
-              aria-label="Close"
-            >
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-                <path
-                  d="M1 1l16 16M17 1L1 17"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
-          </div>
-
-          {/* Sticky search bar */}
-          <div className="px-4 pt-3 pb-3 border-b border-[#3a3163] flex-shrink-0 bg-[#120f26]">
-            <form onSubmit={handleSearch} className="flex gap-2">
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search for images..."
-                className="
-                  flex-1 bg-[#17132e] border border-[#3a3163] rounded-lg px-3 py-2.5
-                  text-sm text-white placeholder-[#8a82a8] outline-none
-                  focus:border-[#7fb2ff] transition-colors
-                "
-              />
-              <button
-                type="submit"
-                disabled={searchLoading || !query.trim() || !searchAvailable}
-                className="
-                  px-4 py-2.5 bg-[#7fb2ff] text-white text-sm font-medium rounded-lg
-                  hover:bg-[#3a8eef] disabled:opacity-50 disabled:cursor-not-allowed
-                  transition-colors whitespace-nowrap
-                "
-              >
-                {searchLoading ? "Searching..." : "Search"}
-              </button>
-            </form>
-
-            {sourcesLoaded && !searchAvailable && (
-              <p className="text-xs text-[#8a82a8] mt-2">
-                Image search is unavailable. Use upload or URL paste below.
-              </p>
-            )}
-          </div>
-
-          {/* Scrollable content */}
-          <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5">
-            {/* Search results grid */}
-            {(searchLoading || results.length > 0 || searchError) && (
-              <div>
-                {searchLoading && (
-                  <div className="flex items-center justify-center py-12">
-                    <div className="w-8 h-8 border-2 border-[#7fb2ff] border-t-transparent rounded-full animate-spin" />
-                  </div>
-                )}
-
-                {!searchLoading && searchError && (
-                  <div className="text-center py-8 text-[#b9b1d3] text-sm">
-                    {searchError}
-                  </div>
-                )}
-
-                {!searchLoading && results.length > 0 && (
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                    {results.map((result, idx) => {
-                      const isSelected =
-                        selected?.url === result.url &&
-                        (selected.source === "unsplash" || selected.source === "google");
-                      return (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => handleImageSelect(result, "unsplash")}
-                          className={`
-                            group relative rounded-lg overflow-hidden border-2 transition-all
-                            aspect-square focus:outline-none
-                            ${
-                              isSelected
-                                ? "border-[#7fb2ff] ring-2 ring-[#7fb2ff]/30"
-                                : "border-transparent hover:border-[#574b8a]"
-                            }
-                          `}
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={result.thumbnail || result.url}
-                            alt=""
-                            className="w-full h-full object-cover"
-                            loading="lazy"
-                          />
-                          {/* Selection overlay */}
-                          {isSelected && (
-                            <div className="absolute inset-0 bg-[#7fb2ff]/20 flex items-center justify-center">
-                              <div className="w-7 h-7 rounded-full bg-[#7fb2ff] flex items-center justify-center">
-                                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                                  <path
-                                    d="M2 7l4 4 6-6"
-                                    stroke="white"
-                                    strokeWidth="2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                  />
-                                </svg>
-                              </div>
-                            </div>
-                          )}
-                          {/* Attribution overlay */}
-                          {result.attribution && (
-                            <div className="
-                              absolute bottom-0 left-0 right-0 px-2 py-1
-                              bg-gradient-to-t from-black/80 to-transparent
-                              text-xs text-white/80 truncate
-                              opacity-0 group-hover:opacity-100 transition-opacity
-                            ">
-                              Photo by {result.attribution.name}
-                            </div>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Divider */}
-            <div className="border-t border-[#3a3163]" />
-
-            {/* Upload from device */}
-            <div>
-              <p className="text-xs font-medium text-[#b9b1d3] uppercase tracking-wider mb-2.5">
-                Upload from Device
-              </p>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleFileSelect}
-                className="hidden"
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploadLoading}
-                className="
-                  w-full min-h-[44px] flex items-center justify-center gap-2
-                  border border-dashed border-[#3a3163] rounded-lg
-                  text-sm text-[#b9b1d3] hover:text-white hover:border-[#7fb2ff]
-                  disabled:opacity-50 disabled:cursor-not-allowed
-                  transition-colors px-4 py-3
-                "
-              >
-                {uploadLoading ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-[#7fb2ff] border-t-transparent rounded-full animate-spin" />
-                    Uploading...
-                  </>
-                ) : (
-                  <>
-                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-                      <path
-                        d="M9 2v10M5 6l4-4 4 4M2 14h14"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                    Choose image file
-                  </>
-                )}
-              </button>
-              {uploadError && (
-                <p className="text-xs text-red-400 mt-1.5">{uploadError}</p>
-              )}
-              {selected?.source === "upload" && !uploadLoading && (
-                <div className="mt-2 flex items-center gap-2 p-2 bg-[#7fb2ff]/10 border border-[#7fb2ff]/30 rounded-lg">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={selected.url}
-                    alt="Uploaded preview"
-                    className="w-10 h-10 object-cover rounded"
-                  />
-                  <span className="text-xs text-[#7fb2ff] font-medium">Image uploaded</span>
-                </div>
-              )}
-            </div>
-
-            {/* URL paste section */}
-            <div>
-              <button
-                type="button"
-                onClick={() => setShowUrlInput((v) => !v)}
-                className="flex items-center gap-2 text-xs font-medium text-[#b9b1d3] hover:text-white transition-colors w-full"
-              >
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 14 14"
-                  fill="none"
-                  className={`transition-transform ${showUrlInput ? "rotate-90" : ""}`}
-                >
-                  <path
-                    d="M5 2l5 5-5 5"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span className="uppercase tracking-wider">Paste URL</span>
-              </button>
-
-              {showUrlInput && (
-                <form onSubmit={handleUrlSubmit} className="mt-2.5 space-y-2">
-                  <input
-                    type="url"
-                    value={pasteUrl}
-                    onChange={(e) => {
-                      setPasteUrl(e.target.value);
-                      setUrlError("");
-                    }}
-                    placeholder="https://example.com/image.jpg"
-                    className="
-                      w-full bg-[#17132e] border border-[#3a3163] rounded-lg px-3 py-2.5
-                      text-sm text-white placeholder-[#8a82a8] outline-none
-                      focus:border-[#7fb2ff] transition-colors
-                    "
-                  />
-                  {urlError && (
-                    <p className="text-xs text-red-400">{urlError}</p>
-                  )}
-                  <button
-                    type="submit"
-                    disabled={urlLoading || !pasteUrl.trim()}
-                    className="
-                      w-full min-h-[44px] py-2.5 px-4 rounded-lg text-sm font-medium
-                      bg-[#17132e] border border-[#3a3163] text-[#b9b1d3]
-                      hover:border-[#7fb2ff] hover:text-white
-                      disabled:opacity-50 disabled:cursor-not-allowed
-                      transition-colors
-                    "
-                  >
-                    {urlLoading ? "Validating..." : "Use this URL"}
-                  </button>
-                  {selected?.source === "url" && !urlLoading && (
-                    <div className="flex items-center gap-2 p-2 bg-[#7fb2ff]/10 border border-[#7fb2ff]/30 rounded-lg">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={selected.url}
-                        alt="URL preview"
-                        className="w-10 h-10 object-cover rounded"
-                      />
-                      <span className="text-xs text-[#7fb2ff] font-medium">URL validated</span>
-                    </div>
-                  )}
-                </form>
-              )}
-            </div>
-
-            {/* Bottom padding so content clears the sticky footer */}
-            <div className="h-2" />
-          </div>
-
-          {/* Footer */}
-          <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-[#3a3163] flex-shrink-0 bg-[#17132e]">
-            {selected ? (
-              <div className="flex items-center gap-2 min-w-0">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={selected.url}
-                  alt="Selected"
-                  className="w-9 h-9 object-cover rounded flex-shrink-0"
-                />
-                <span className="text-xs text-[#b9b1d3] truncate">
-                  {selected.source === "upload"
-                    ? "Uploaded image"
-                    : selected.source === "url"
-                    ? "Pasted URL"
-                    : "Search result"}
-                </span>
-              </div>
-            ) : (
-              <span className="text-xs text-[#8a82a8]">No image selected</span>
-            )}
-
-            <button
-              type="button"
-              onClick={handleConfirm}
-              disabled={!selected}
-              className="
-                flex-shrink-0 min-h-[44px] px-5 py-2.5 rounded-lg text-sm font-semibold
-                bg-[#7fb2ff] text-white hover:bg-[#3a8eef]
-                disabled:opacity-40 disabled:cursor-not-allowed
-                transition-colors
-              "
-            >
-              Use Selected Image
-            </button>
-          </div>
+    <Sheet
+      title="Add a picture"
+      onClose={onClose}
+      footer={
+        <div className="flex items-center gap-3">
+          {selected && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={selected.url} alt="" className="w-12 h-12 shrink-0 rounded-xl object-cover border border-[var(--line)]" />
+          )}
+          <button type="button" onClick={handleConfirm} disabled={!selected} className="btn-primary flex-1">
+            {selected ? "Use this picture" : "Choose a picture"}
+          </button>
         </div>
+      }
+    >
+      {searchAvailable && (
+        <form onSubmit={handleSearch} role="search" className="sticky top-0 z-10 -mx-5 flex gap-2 bg-[var(--ink)] px-5 pb-3">
+          <input
+            type="search"
+            enterKeyHint="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search photos"
+            aria-label="Search photos"
+            className="input-field min-w-0 flex-1"
+          />
+          <button type="submit" disabled={searchLoading || !query.trim()} className="btn-secondary shrink-0">
+            Search
+          </button>
+        </form>
+      )}
+
+      {sourcesLoaded && !searchAvailable && (
+        <p className="mb-3 text-sm text-[var(--mist)]">Photo search is unavailable right now. Upload a picture or paste a link.</p>
+      )}
+
+      {searchLoading && (
+        <div className="grid place-items-center py-10 text-[var(--mist)]" role="status">
+          <Spinner />
+          <span className="sr-only">Searching</span>
+        </div>
+      )}
+
+      {!searchLoading && searchError && (
+        <p role="status" className="py-6 text-center text-sm text-[var(--mist)]">{searchError}</p>
+      )}
+
+      {!searchLoading && results.length > 0 && (
+        <ul className="grid grid-cols-2 gap-2 md:grid-cols-3">
+          {results.map((result) => {
+            const isSelected = fromSearch && selected?.url === result.url;
+            return (
+              <li key={result.url}>
+                <button
+                  type="button"
+                  onClick={() => handleImageSelect(result, "unsplash")}
+                  aria-pressed={isSelected}
+                  aria-label={result.attribution ? `Photo by ${result.attribution.name}` : "Photo"}
+                  className={`relative block aspect-[4/3] w-full overflow-hidden rounded-xl border-2 bg-[var(--well)] transition-colors ${
+                    isSelected ? "border-[var(--saffron)]" : "border-transparent hover:border-[#5b4f8a]"
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={result.thumbnail || result.url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  {result.attribution && (
+                    <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/80 to-transparent px-2 pb-1 pt-4 text-left text-[11px] leading-tight text-white/85">
+                      {result.attribution.name}
+                    </span>
+                  )}
+                  {isSelected && (
+                    <span className="pop-in absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full bg-[var(--saffron)] font-bold text-[#1b1530]">✓</span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileSelect} className="hidden" />
+        <button type="button" onClick={() => fileInputRef.current?.click()} disabled={uploadLoading}
+          className="btn-secondary flex items-center justify-center gap-2 px-3">
+          {uploadLoading ? "Uploading..." : "Upload"}
+        </button>
+        <button type="button" onClick={() => setShowUrlInput((v) => !v)} aria-expanded={showUrlInput}
+          className="btn-secondary px-3">
+          Paste a link
+        </button>
       </div>
-    </>
+      {uploadError && <p role="alert" className="mt-2 text-sm text-red-300">{uploadError}</p>}
+
+      {showUrlInput && (
+        <form onSubmit={handleUrlSubmit} className="rise-in mt-3 flex gap-2">
+          <input
+            type="url"
+            inputMode="url"
+            autoFocus
+            value={pasteUrl}
+            onChange={(e) => { setPasteUrl(e.target.value); setUrlError(""); }}
+            placeholder="https://..."
+            aria-label="Picture link"
+            className="input-field min-w-0 flex-1"
+          />
+          <button type="submit" disabled={urlLoading || !pasteUrl.trim()} className="btn-secondary shrink-0">
+            {urlLoading ? "Checking..." : "Add"}
+          </button>
+        </form>
+      )}
+      {urlError && <p role="alert" className="mt-2 text-sm text-red-300">{urlError}</p>}
+    </Sheet>
   );
 }

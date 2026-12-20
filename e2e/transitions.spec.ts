@@ -30,7 +30,13 @@ test("end of game: final standings, the season so far, last round with its flag,
   // The last question, its answer and the flag are all still here.
   const recap = page.locator('[data-stage="recap"]');
   await expect(recap.locator("[data-answer-key]")).toContainText("Bhutan");
-  await expect(recap.getByRole("button", { name: "Throw a flag" })).toBeVisible();
+  const flag = recap.getByRole("button", { name: "Throw a flag" });
+  await flag.click();
+  const objection = page.getByRole("dialog", { name: "Throw a flag" });
+  await expect(objection.getByLabel("Your objection")).toBeFocused();
+  await expect(objection.getByRole("button", { name: "Throw flag" })).toBeDisabled();
+  await objection.getByRole("button", { name: "Cancel" }).click();
+  await expect(flag).toBeFocused();
   expect((await final.boundingBox())!.y).toBeLessThan((await recap.boundingBox())!.y);
   // No result card with the progress flags, and no commissioner tools for a player.
   await expect(page.locator("[data-result]")).toHaveCount(0);
@@ -40,7 +46,11 @@ test("end of game: final standings, the season so far, last round with its flag,
   // The commissioner starts the next game from here and lands in it.
   const commish = await playerPage(browser, s.commissioner);
   await commish.goto(`/games/${s.gameId}`);
-  await expect(commish.getByRole("button", { name: /Edit Answer Key/ })).toBeVisible();
+  await commish.getByRole("button", { name: /Edit Answer Key/ }).click();
+  const regrade = commish.getByRole("dialog", { name: "Fix the answer key" });
+  await expect(regrade.getByRole("button", { name: "Apply regrade" })).toBeDisabled();
+  await regrade.getByRole("button", { name: "Cancel" }).click();
+  await expect(regrade).toHaveCount(0);
   await commish.getByRole("button", { name: "Start game 2" }).click();
   await commish.waitForURL((url) => !url.pathname.endsWith(s.gameId));
   await expect(commish.getByRole("region", { name: "Game final" }).getByRole("heading", { name: "Game 1 final" })).toBeVisible();

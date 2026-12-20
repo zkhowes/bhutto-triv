@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Sheet from "@/components/ui/Sheet";
 import MonkMark from "@/components/brand/MonkMark";
 
 interface ReviewablePayload {
@@ -138,85 +139,58 @@ export default function ReviewProposalBanner({ question, onDecided }: Props) {
       </button>
 
       {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-          onClick={() => submitting === null && setOpen(false)}
+        <Sheet
+          title="The Monk objects"
+          onClose={() => submitting === null && setOpen(false)}
+          footer={
+            <>
+              <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                <button type="button" disabled={submitting !== null} onClick={() => decide("rejected")} className="btn-secondary flex-1">
+                  {submitting === "rejected" ? "Saving..." : "Keep my answer"}
+                </button>
+                <button type="button" disabled={submitting !== null} onClick={() => decide("accepted")} className="btn-primary flex-1">
+                  {submitting === "accepted" ? "Applying..." : "Accept the Monk's wisdom"}
+                </button>
+              </div>
+              <p className="mt-2 text-center text-sm text-[var(--haze)]">Close to decide later. Until then, your answer ships.</p>
+            </>
+          }
         >
-          <div
-            className="card max-w-lg w-full p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center gap-3 mb-2">
-              <MonkMark className="w-12 h-12 shrink-0" title="The Bhutto Monk" />
-              <h3 className="text-xl font-bold">The Monk would change your answer key</h3>
-            </div>
-            <p className="font-display text-lg text-[var(--saffron)] mb-1">
+          <div className="flex items-start gap-3 mb-3">
+            <MonkMark className="w-12 h-12 shrink-0" title="The Bhutto Monk" />
+            <p className="font-display text-lg text-[var(--saffron)]">
               &ldquo;Someone of lower intelligence would ignore this. Then again, I have been wrong once. It was 1612.&rdquo;
             </p>
-            <p className="text-sm text-[#b9b1d3] mb-4">
-              The Monk only speaks up when quite sure, but even infinite wisdom slips on pop culture and sports.
-              You decide.
-            </p>
-
-            {question.pendingReviewNotes && (
-              <div className="mb-4 p-3 rounded bg-[#1f1a3d] border border-[#2a2a4a]">
-                <div className="text-xs uppercase text-[#a299c2] mb-1">The Monk&apos;s reasoning</div>
-                <div className="text-sm text-white">{question.pendingReviewNotes}</div>
-                {confidencePct !== null && (
-                  <div className="text-xs text-[#a299c2] mt-2">Confidence: {confidencePct}%</div>
-                )}
-              </div>
-            )}
-
-            <div className="space-y-3 mb-5">
-              {diffRows.map((row) => (
-                <div key={row.label} className="grid grid-cols-2 gap-3 text-sm">
-                  <div>
-                    <div className="text-xs uppercase text-[#a299c2] mb-1">Your answer (current)</div>
-                    <div className="p-2 rounded bg-[#1f1a3d] border border-[#2a2a4a] text-white">{row.current}</div>
-                  </div>
-                  <div>
-                    <div className="text-xs uppercase text-amber-400 mb-1">The Monk proposes</div>
-                    <div className="p-2 rounded bg-amber-500/10 border border-amber-500/40 text-white">{row.proposed}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {error && (
-              <div className="mb-3 p-2 rounded bg-red-500/10 border border-red-500/40 text-sm text-red-300">
-                {error}
-              </div>
-            )}
-
-            <div className="flex flex-col sm:flex-row gap-2">
-              <button
-                type="button"
-                disabled={submitting !== null}
-                onClick={() => decide("rejected")}
-                className="btn-secondary flex-1"
-              >
-                {submitting === "rejected" ? "Saving..." : "Keep my answer"}
-              </button>
-              <button
-                type="button"
-                disabled={submitting !== null}
-                onClick={() => decide("accepted")}
-                className="btn-primary flex-1"
-              >
-                {submitting === "accepted" ? "Applying..." : "Accept the Monk's wisdom"}
-              </button>
-            </div>
-            <button
-              type="button"
-              disabled={submitting !== null}
-              onClick={() => setOpen(false)}
-              className="mt-3 w-full text-xs text-[#a299c2] hover:text-white"
-            >
-              Close (decide later)
-            </button>
           </div>
-        </div>
+          <p className="text-sm text-[var(--mist)] mb-4">
+            The Monk only speaks up when quite sure, but even infinite wisdom slips on pop culture and sports. You decide.
+          </p>
+
+          {question.pendingReviewNotes && (
+            <div className="mb-4 rounded-xl border border-[var(--line)] bg-[var(--well)] p-3">
+              <p className="text-sm text-[var(--haze)] mb-1">The Monk&apos;s reasoning</p>
+              <p className="text-[var(--snow)]">{question.pendingReviewNotes}</p>
+              {confidencePct !== null && <p className="text-sm text-[var(--haze)] mt-2">Confidence: {confidencePct}%</p>}
+            </div>
+          )}
+
+          <div className="space-y-3">
+            {diffRows.map((row) => (
+              <div key={row.label} className="grid gap-2 sm:grid-cols-2">
+                <div className="rounded-xl border border-[var(--line)] bg-[var(--well)] p-3">
+                  <p className="text-sm text-[var(--haze)] mb-1">Your answer</p>
+                  <p className="text-[var(--snow)]">{row.current}</p>
+                </div>
+                <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3">
+                  <p className="text-sm text-amber-300 mb-1">The Monk proposes</p>
+                  <p className="text-[var(--snow)]">{row.proposed}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {error && <p role="alert" className="mt-3 rounded-xl border border-red-500/40 bg-red-500/10 p-2 text-sm text-red-300">{error}</p>}
+        </Sheet>
       )}
     </>
   );

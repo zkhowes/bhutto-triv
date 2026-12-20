@@ -336,7 +336,7 @@ function ProfilePageContent() {
                   className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
                     notificationPreference === opt.value
                       ? "border-[#f2a33a] bg-[#f2a33a]/10"
-                      : "border-[#3a3163] hover:border-[#7fb2ff]/50"
+                      : "border-[#3a3163] hover:border-[#f2a33a]/50"
                   }`}
                 >
                   <input
@@ -366,7 +366,7 @@ function ProfilePageContent() {
             <select
               value={preferredSendHour ?? ""}
               onChange={(e) => setPreferredSendHour(e.target.value === "" ? null : parseInt(e.target.value, 10))}
-              className="w-full px-3 py-2 bg-[#120f26] border border-[#3a3163] rounded-lg text-white text-sm focus:outline-none focus:border-[#7fb2ff]"
+              className="w-full px-3 py-2 bg-[#120f26] border border-[#3a3163] rounded-lg text-white text-sm focus:outline-none focus:border-[var(--saffron)]"
             >
               <option value="">Right at quiet-end (default)</option>
               {Array.from({ length: 24 }, (_, h) => {

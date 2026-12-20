@@ -1,6 +1,7 @@
 "use client";
 
 import { useSession } from "next-auth/react";
+import Sheet from "@/components/ui/Sheet";
 import { useRouter, useParams } from "next/navigation";
 import { useState, useEffect, useCallback } from "react";
 import NavBar from "@/components/layout/NavBar";
@@ -921,7 +922,7 @@ export default function CommissionerPage() {
               </p>
             )}
             {savingSetting && (
-              <p className="text-[#7fb2ff] text-xs mb-3" role="status">
+              <p className="text-[var(--mist)] text-xs mb-3" role="status">
                 Saving {savingSetting}…
               </p>
             )}
@@ -937,7 +938,7 @@ export default function CommissionerPage() {
                   <button
                     onClick={() => saveMaxPlayers(Math.max(2, league.maxPlayers - 1))}
                     disabled={league.maxPlayers <= league.players.length}
-                    className="w-7 h-7 rounded bg-[#120f26] border border-[#4a3f78] text-white text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:border-[#7fb2ff]"
+                    className="w-7 h-7 rounded bg-[#120f26] border border-[#4a3f78] text-white text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:border-[var(--saffron)]"
                   >
                     -
                   </button>
@@ -945,7 +946,7 @@ export default function CommissionerPage() {
                   <button
                     onClick={() => saveMaxPlayers(Math.min(10, league.maxPlayers + 1))}
                     disabled={league.maxPlayers >= 10}
-                    className="w-7 h-7 rounded bg-[#120f26] border border-[#4a3f78] text-white text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:border-[#7fb2ff]"
+                    className="w-7 h-7 rounded bg-[#120f26] border border-[#4a3f78] text-white text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:border-[var(--saffron)]"
                   >
                     +
                   </button>
@@ -960,7 +961,7 @@ export default function CommissionerPage() {
                   <button
                     onClick={() => saveSeasonSetting("gamesPerSeason", league.gamesPerSeason - 1, "Games per Season")}
                     disabled={hasActiveSeason || league.gamesPerSeason <= 1 || savingSetting !== null}
-                    className="w-7 h-7 rounded bg-[#120f26] border border-[#4a3f78] text-white text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:border-[#7fb2ff]"
+                    className="w-7 h-7 rounded bg-[#120f26] border border-[#4a3f78] text-white text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:border-[var(--saffron)]"
                     aria-label="Decrease games per season"
                   >
                     -
@@ -969,7 +970,7 @@ export default function CommissionerPage() {
                   <button
                     onClick={() => saveSeasonSetting("gamesPerSeason", league.gamesPerSeason + 1, "Games per Season")}
                     disabled={hasActiveSeason || league.gamesPerSeason >= 50 || savingSetting !== null}
-                    className="w-7 h-7 rounded bg-[#120f26] border border-[#4a3f78] text-white text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:border-[#7fb2ff]"
+                    className="w-7 h-7 rounded bg-[#120f26] border border-[#4a3f78] text-white text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:border-[var(--saffron)]"
                     aria-label="Increase games per season"
                   >
                     +
@@ -1098,7 +1099,7 @@ export default function CommissionerPage() {
                       className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
                         league.notificationMode === opt.value
                           ? "border-[#f2a33a] bg-[#f2a33a]/10"
-                          : "border-[#3a3163] hover:border-[#7fb2ff]/50"
+                          : "border-[#3a3163] hover:border-[#f2a33a]/50"
                       }`}
                     >
                       <input
@@ -1209,16 +1210,14 @@ export default function CommissionerPage() {
       </div>
 
       {resumeModal && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={() => setResumeModal(null)}>
-          <div className="bg-[#120f26] border border-[#4a3f78] rounded-lg p-6 max-w-md w-full" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-semibold text-white mb-2">Resume Round</h3>
-            <p className="text-sm text-[#b9b1d3] mb-5">
+        <Sheet title="Resume round" onClose={() => setResumeModal(null)}>
+            <p className="text-sm text-[#b9b1d3] mb-4">
               How should the 24-hour auto-skip clock be set?
             </p>
-            <div className="space-y-2 mb-5">
+            <div className="space-y-2">
               <button
                 onClick={() => resumeRound("preserve")}
-                className="w-full text-left p-3 rounded-lg border border-[#3a3163] hover:border-[#7fb2ff] transition"
+                className="w-full text-left p-3 rounded-xl border border-[#3a3163] hover:border-[var(--saffron)] transition"
               >
                 <div className="text-white text-sm font-medium">Preserve remaining time</div>
                 <div className="text-xs text-[#b9b1d3] mt-0.5">
@@ -1227,7 +1226,7 @@ export default function CommissionerPage() {
               </button>
               <button
                 onClick={() => resumeRound("reset")}
-                className="w-full text-left p-3 rounded-lg border border-[#3a3163] hover:border-[#7fb2ff] transition"
+                className="w-full text-left p-3 rounded-xl border border-[#3a3163] hover:border-[var(--saffron)] transition"
               >
                 <div className="text-white text-sm font-medium">Reset to 24h</div>
                 <div className="text-xs text-[#b9b1d3] mt-0.5">
@@ -1235,14 +1234,7 @@ export default function CommissionerPage() {
                 </div>
               </button>
             </div>
-            <button
-              onClick={() => setResumeModal(null)}
-              className="text-xs text-[#b9b1d3] hover:text-white"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
+        </Sheet>
       )}
     </div>
   );

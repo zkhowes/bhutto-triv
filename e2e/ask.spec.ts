@@ -191,3 +191,43 @@ test("an unavailable Monk requires an explicit choice and preserves the author's
   await expect(page.getByText("Your question is live")).toBeVisible();
   expect((await asked(s.roundId)).question?.correctOption).toBe("B");
 });
+
+test("picture picker covers the viewport and resets on dismissal @desktop", async ({ browser }) => {
+  const { page } = await askerPage(browser);
+  await page.route("**/api/images/search", route => route.fulfill({ json: { sources: [] } }));
+  await page.getByRole("button", { name: /Write your own/ }).click();
+  await page.getByRole("button", { name: /Closest guess/ }).click();
+  const opener = page.getByRole("button", { name: /Add a picture/ });
+  await opener.click();
+  const picker = page.getByRole("dialog", { name: "Add a picture" });
+  await picker.getByRole("button", { name: "Paste a link" }).click();
+  await picker.getByLabel("Picture link").fill("https://example.com/photo.jpg");
+  expect(await picker.boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize() });
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  await opener.click();
+  await expect(picker).toBeVisible();
+  await expect(picker.getByLabel("Picture link")).toHaveCount(0);
+  await picker.click({ position: { x: 5, y: 5 } });
+  await expect(picker).toHaveCount(0);
+});
+
+test("Escape dismisses one announcement at a time and keeps the page locked", async ({ browser }) => {
+  const s = await seedLeague(3);
+  const page = await playerPage(browser, s.author);
+  await page.route("**/api/users/whats-new", route => route.fulfill({ json: { show: true } }));
+  await page.route("**/api/notifications/list?unread=true", route => route.fulfill({
+    json: { notifications: [{ id: "rule", type: "auto_skip_enabled", leagueId: s.leagueId, isRead: false }], total: 1 },
+  }));
+  await page.route("**/api/notifications/click/rule", route => route.fulfill({ json: {} }));
+  await page.goto(`/games/${s.gameId}`);
+  const overlays = page.locator("dialog[open]");
+  await expect(overlays).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  await expect(overlays).toHaveCount(1);
+  await expect(page.locator("html")).toHaveCSS("overflow", "hidden");
+  await page.keyboard.press("Escape");
+  await expect(overlays).toHaveCount(0);
+  await expect(page.locator("html")).not.toHaveCSS("overflow", "hidden");
+});
