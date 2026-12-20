@@ -73,7 +73,7 @@ test("a flag counts for the challenger even after the round is cancelled", async
   const path = page.getByRole("region", { name: /monkdom/i });
   await expect(path).toContainText(/1\s*\/\s*10/);
   await prisma.flagReview.update({ where: { id: flag.id }, data: { status: "agreed" } });
-  await prisma.round.update({ where: { id: s.roundId }, data: { status: "cancelled" } });
+  await prisma.round.update({ where: { id: s.roundId }, data: { status: "cancelled", isCancelled: true } });
   await page.reload();
   await expect(path).toContainText(/7\s*\/\s*10/);
   const author = await playerPage(browser, s.author);
