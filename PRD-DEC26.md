@@ -244,3 +244,11 @@ Commissioner tools on a graded round (Edit Grades, Edit Answer Key) sit at the b
 | `transitions.spec`: test league | Acting as a fake player hides commissioner tools; the commissioner as themselves sees them. |
 | `scoring.test` | A wager tie goes to the faster per-player answer time, not the earlier opener. |
 | `round-fact.test` | Claim prevents a second job; backfill only for recent, graded, never-attempted rounds; unsourced fallback when sourced and editorial cards fail. |
+
+## Relaunch 1 • Back a Friend
+
+Once per game after choosing Reveal category, a player can add a private 1–5 point wager on another active, non-busted answerer. No author, self, blind combo or extra phase. Hide the option with no eligible friend. Lock both wagers together before seeing the prompt, enforce once per game on the server even on retries, and reserve both stakes when pricing aids. Keep the ordinary path as fast as today.
+
+The friend's final grade pays +stake or −stake independently of the player's own answer. Refund the side stake on missing friend or absent backer. A cancelled round voids both wagers and restores the opportunity. Show who backed whom and the signed breakdown at grading, including a zero net. Apply the net to balances and standings, keep Fastest Lap based on the main wager. Corrections and flag reversals must account for both parts.
+
+Acceptance covers a 10 point wrong answer plus 3 on a correct friend (−7), opposite outcomes, refunds, privacy before grading, overspending, repeated use, corrections, and two-player and blind behavior. Check phone and desktop and retain existing latency budgets.
