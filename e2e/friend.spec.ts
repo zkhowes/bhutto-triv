@@ -68,3 +68,30 @@ test("no friend wager in a two-person game, even by direct request", async ({ br
     expect(result.status()).toBe(400);
   }
 });
+
+test("a commissioner correction settles both sides again", async ({ browser }) => {
+  const s = await seedLeague(3);
+  await authorSubmits(s);
+  const [me, friend] = s.others;
+  const { placeBet, submitAnswer } = await import("../src/lib/game-engine");
+  await placeBet(s.roundId, me.leaguePlayerId, me.userId, 6, false, friend.leaguePlayerId, 2);
+  await submitAnswer(s.roundId, me.leaguePlayerId, { selectedOption: "A", questionRating: 4 });
+  await betAndAnswer(s, friend, 2, "B");
+  const read = () => prisma.roundAnswer.findFirstOrThrow({ where: { roundId: s.roundId, leaguePlayerId: me.leaguePlayerId } });
+  expect(await read()).toMatchObject({ pointsWon: -4, friendPoints: 2 });
+  const admin = await playerPage(browser, s.commissioner);
+  for (const preview of [true, false]) {
+    const response = await admin.request.post(`/api/rounds/${s.roundId}/regrade`, { data: {
+      question: { correctOption: "A" }, reason: "Testing a corrected key", preview, notify: false,
+    } });
+    expect(response.ok()).toBe(true);
+    if (preview) {
+      expect((await response.json()).projection.answers).toContainEqual(expect.objectContaining({
+        leaguePlayerId: me.leaguePlayerId, after: expect.objectContaining({ pointsWon: 4 }),
+      }));
+      expect(await read()).toMatchObject({ pointsWon: -4, friendPoints: 2 });
+    }
+  }
+  expect(await read()).toMatchObject({ pointsWon: 4, friendPoints: -2 });
+  expect((await prisma.gamePlayerState.findFirstOrThrow({ where: { gameId: s.gameId, leaguePlayerId: me.leaguePlayerId } })).points).toBe(24);
+});
