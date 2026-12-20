@@ -146,7 +146,7 @@ export default function QuestionsPage() {
               {notice && <p role="status" className="pop-in text-emerald-300 font-semibold">{notice}</p>}
               <StartTile title="Write your own" detail="Choose a format, then fill it in one step at a time" glyph={<PenGlyph />}
                 onClick={() => { setNotice(""); setMade(null); setStage("write"); }} />
-              <StartTile title="Consult the Monk" detail="Name a topic. Receive three ideas, and opinions" glyph={<MonkMark className="w-10 h-10" />}
+              <StartTile title="Consult the Monk" detail="Name a topic. Get one idea for each format." glyph={<MonkMark className="w-10 h-10" />}
                 onClick={() => { setNotice(""); setBrainstormOpened(true); setStage("brainstorm"); }} />
             </div>
           )}

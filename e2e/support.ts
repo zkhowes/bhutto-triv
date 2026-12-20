@@ -81,8 +81,8 @@ export async function signIn(context: BrowserContext, p: Player) {
 
 /** A signed-in page for a player, in its own context with the project's device. */
 export async function playerPage(browser: Browser, p: Player): Promise<Page> {
-  const { viewport, userAgent, isMobile, hasTouch, deviceScaleFactor } = test.info().project.use;
-  const context = await browser.newContext({ viewport, userAgent, isMobile, hasTouch, deviceScaleFactor, baseURL: "http://localhost:3100" });
+  const { viewport, userAgent, isMobile, hasTouch, deviceScaleFactor, baseURL } = test.info().project.use;
+  const context = await browser.newContext({ viewport, userAgent, isMobile, hasTouch, deviceScaleFactor, baseURL });
   await signIn(context, p);
   return context.newPage();
 }

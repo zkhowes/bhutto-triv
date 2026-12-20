@@ -1,6 +1,16 @@
+import type { Locator } from "@playwright/test";
 import { test, expect, seedLeague, playerPage, prisma } from "./support";
 
 // The asker's turn, done the way a player does it: one tile, one flow, one question asked.
+
+// Assert the player-facing contract independently of the server's format list.
+// A duplicate or a missing format must fail even when the card count is right.
+async function expectAllFormats(ideas: Locator, timeout = 10_000) {
+  await expect(ideas.getByRole("button")).toHaveCount(4, { timeout });
+  for (const label of ["Multiple choice", "Closest guess", "Put in order", "Select all that apply"]) {
+    await expect(ideas.getByRole("button").filter({ hasText: label })).toHaveCount(1);
+  }
+}
 
 async function askerPage(browser: Parameters<typeof playerPage>[0]) {
   const s = await seedLeague(3);
@@ -48,11 +58,12 @@ test("brainstorm: pick none, then build an ordering question from an idea @deskt
   await page.getByRole("button", { name: "The Himalayas" }).click();
 
   const ideas = page.getByRole("list", { name: "Ideas" });
-  await expect(ideas.last().getByRole("button")).toHaveCount(3);
+  await expectAllFormats(ideas.last());
   await page.screenshot({ path: `test-results/shots/${test.info().project.name}-brainstorm-1-ideas.png`, fullPage: true, animations: "disabled" });
   await page.getByRole("button", { name: "More obscure" }).click();
   await expect(page.getByText("None of these. More obscure.")).toBeVisible();
   await expect(ideas).toHaveCount(2);
+  await expectAllFormats(ideas.last());
 
   await ideas.last().getByRole("button", { name: /Order the four highest peaks/ }).click();
   await expect(page.getByText("Ready to ask?")).toBeVisible();
@@ -106,12 +117,26 @@ test("brainstorm with the real model @live", async ({ browser }) => {
   await page.getByRole("button", { name: /Consult the Monk/ }).click();
   await page.getByRole("button", { name: "The Himalayas" }).click();
   const ideas = page.getByRole("list", { name: "Ideas" });
-  await expect(ideas.getByRole("button")).toHaveCount(3, { timeout: 20_000 });
-  await ideas.getByRole("button").first().click();
+  await expectAllFormats(ideas, 20_000);
+  const build = page.waitForResponse(r => r.url().endsWith("/api/questions/brainstorm/build"));
+  await ideas.getByRole("button", { name: /Select all that apply/ }).click();
+  const response = await build;
+  expect(response.status(), "The real model must build a playable Select All question").toBe(200);
   await expect(page.getByText("Ready to ask?")).toBeVisible({ timeout: 30_000 });
+  const preview = page.getByRole("figure", { name: "Question preview" });
+  const count = await preview.getByRole("listitem").count();
+  expect(count).toBeGreaterThanOrEqual(4);
+  expect(count).toBeLessThanOrEqual(6);
+  // A valid draft can still get an editorial suggestion. Keep the original in this disposable league.
+  await expect(page.getByText(/^(Answer matches|Check the answer|Check the question|Answer unconfirmed)$/)).toBeVisible({ timeout: 25_000 });
+  const keep = page.getByRole("button", { name: "Keep my version" });
+  if (await keep.isVisible()) await keep.click();
   await page.getByRole("button", { name: "Ask this question" }).click();
   await expect(page.getByText("Your question is live")).toBeVisible({ timeout: 30_000 });
-  expect((await asked(s.roundId)).status).toBe("question_submitted");
+  const { question, status } = await asked(s.roundId);
+  expect(status).toBe("question_submitted");
+  expect(question?.answerFormat).toBe("multi_select");
+  expect(question?.correctOption).toMatch(/^[A-F]{2,5}$/);
 });
 
 test("manual ordering uses the listed order without values @desktop", async ({ browser }) => {
@@ -278,4 +303,53 @@ test("Monk checks a legacy written answer before asking and the author decides",
   await ask.click();
   await expect(page.getByText("Your question is live")).toBeVisible();
   expect((await asked(s.roundId)).question).toMatchObject({ correctAnswer: "Thimphu", acceptableAnswers: "[]" });
+});
+
+test("Consult the Monk builds Select All after a reroll and publishes the key @desktop", async ({ browser }) => {
+  const { s, page } = await askerPage(browser);
+  await page.getByRole("button", { name: /Consult the Monk/ }).click();
+  await page.getByRole("button", { name: "The Himalayas" }).click();
+  await page.getByRole("button", { name: "None of these" }).click();
+  const ideas = page.getByRole("list", { name: "Ideas" });
+  await expect(ideas).toHaveCount(2);
+  await expectAllFormats(ideas.last());
+  await ideas.last().getByRole("button", { name: /Select all that apply/ }).click();
+  const preview = page.getByRole("figure", { name: "Question preview" });
+  await expect(preview).toContainText("Select all that apply");
+  await expect(preview.getByRole("listitem").filter({ hasText: "✓" })).toHaveText([/Everest/, /Lhotse/]);
+  await page.getByRole("button", { name: "Ask this question" }).click();
+  await expect(page.getByText("Your question is live")).toBeVisible();
+  const { question } = await asked(s.roundId);
+  expect(question).toMatchObject({ answerFormat: "multi_select", correctOption: "AC" });
+  expect(JSON.parse(question!.orderingItems!)).toEqual(["Everest", "Kilimanjaro", "Lhotse", "Denali"]);
+  const player = await playerPage(browser, s.others[0]);
+  await player.goto(`/games/${s.gameId}`);
+  await player.getByRole("button", { name: "Reveal category" }).click();
+  await player.getByRole("button", { name: /^Wager/ }).click();
+  await expect(player.getByRole("checkbox")).toHaveCount(4);
+  await expect(player.getByRole("checkbox", { checked: true })).toHaveCount(0);
+});
+
+test("Questions lets a player edit and save the Monk's Select All idea @desktop", async ({ browser }) => {
+  const s = await seedLeague();
+  const page = await playerPage(browser, s.author);
+  await page.goto("/questions/workshop");
+  await page.getByRole("button", { name: /Consult the Monk/ }).click();
+  await page.getByLabel("Topic").fill("The Himalayas");
+  await page.getByRole("button", { name: "Go" }).click();
+  const ideas = page.getByRole("list", { name: "Ideas" });
+  await expectAllFormats(ideas);
+  await ideas.getByRole("button", { name: /Select all that apply/ }).click();
+  await page.getByRole("button", { name: "Edit it" }).click();
+  const next = page.getByRole("button", { name: "Next" });
+  await next.click();
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(2);
+  await page.getByLabel("Choice 4", { exact: true }).fill("Aconcagua");
+  await next.click();
+  await page.getByRole("button", { name: "Preview" }).click();
+  await page.getByRole("button", { name: "Save to library" }).click();
+  await expect(page.getByText("Saved to your library")).toBeVisible();
+  const draft = await prisma.questionDraft.findFirstOrThrow({ where: { userId: s.author.userId } });
+  expect(draft).toMatchObject({ answerFormat: "multi_select", correctOption: "AC" });
+  expect(JSON.parse(draft.orderingItems!)).toEqual(["Everest", "Kilimanjaro", "Lhotse", "Aconcagua"]);
 });

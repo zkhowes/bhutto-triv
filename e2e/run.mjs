@@ -18,6 +18,9 @@ const noBuild = args.includes("--no-build");
 const live = args.includes("--live");
 const passthrough = args.filter((a) => !["--no-build", "--live"].includes(a));
 
+// Concurrent worktrees need separate servers as well as separate test databases.
+const port = Number(process.env.E2E_PORT ?? 3100);
+if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("Invalid E2E_PORT");
 const env = { ...process.env };
 for (const file of [".env", ".env.local", ".env.production", ".env.production.local"]) {
   if (!existsSync(file)) continue;
@@ -29,7 +32,8 @@ for (const file of [".env", ".env.local", ".env.production", ".env.production.lo
 const liveKey = live ? process.env.BWIZ_LIVE_ANTHROPIC_KEY || readKey() : "";
 Object.assign(env, {
   DATABASE_URL: process.env.E2E_DATABASE_URL || `postgresql://${userInfo().username}@localhost:5432/bwiz_e2e`,
-  NEXTAUTH_URL: "http://localhost:3100",
+  NEXTAUTH_URL: `http://localhost:${port}`,
+  E2E_PORT: String(port),
   NEXTAUTH_SECRET: "e2e-only-secret",
   CRON_SECRET: "e2e-cron",
   BWIZ_AI_FIXTURES: live ? "" : "1",
