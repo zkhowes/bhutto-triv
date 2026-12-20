@@ -51,3 +51,35 @@ test("write six options, select a set and win against a partial set @desktop", a
     expect(row.pointsWon).toBe((i === 1 ? 1 : -1) * row.betAmount!);
   }
 });
+
+test("fewest mistakes ties, friend payout and correction use the same key", async ({ browser }) => {
+  const { authorSubmits, betAndAnswer } = await import("./support");
+  const { placeBet, submitAnswer } = await import("../src/lib/game-engine");
+  const s = await seedLeague(4);
+  await authorSubmits(s, {
+    category: "Geography", questionText: "Which of these countries border Bhutan?",
+    answerFormat: "multi_select", orderingItems: ["India", "Nepal", "China", "Japan"], correctOption: "AC",
+  });
+  const [me, friend, other] = s.others;
+  await placeBet(s.roundId, me.leaguePlayerId, me.userId, 3, false, friend.leaguePlayerId, 2);
+  const page = await playerPage(browser, me);
+  const response = await page.request.get(`/api/rounds/${s.roundId}`);
+  expect((await response.json()).question).toMatchObject({ correctOption: null, orderingItems: JSON.stringify(["India", "Nepal", "China", "Japan"]) });
+  for (const picks of ["AA", "AE", ""]) {
+    await expect(submitAnswer(s.roundId, me.leaguePlayerId, { selectedOption: picks, questionRating: 4 })).rejects.toThrow();
+  }
+  await submitAnswer(s.roundId, me.leaguePlayerId, { selectedOption: "A", questionRating: 4 });
+  await betAndAnswer(s, friend, 3, "ABC");
+  await betAndAnswer(s, other, 3, "AD");
+  const results = async () => {
+    const rows = await prisma.roundAnswer.findMany({ where: { roundId: s.roundId } });
+    return s.others.map(p => rows.find(row => row.leaguePlayerId === p.leaguePlayerId)?.pointsWon);
+  };
+  expect(await results()).toEqual([5, 3, -3]);
+  const admin = await playerPage(browser, s.commissioner);
+  const correction = await admin.request.post(`/api/rounds/${s.roundId}/regrade`, { data: {
+    question: { correctOption: "AD" }, reason: "Exercise key changes after a partial tie", notify: false,
+  } });
+  expect(correction.ok()).toBe(true);
+  expect(await results()).toEqual([-5, -3, 3]);
+});
